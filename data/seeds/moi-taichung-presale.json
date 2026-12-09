@@ -1,0 +1,27 @@
+{
+  "description": "內政部預售屋備查清冊（臺中市）種子與同步對帳清冊 — Track A 會比對 data/pages.json 找出尚未綁定粉專之案名進行搜尋，亦支援透過 --moi-csv 或內政部開放資料 API 自動更新。",
+  "source": "MOI Pre-Sale Housing Filing Registry (Taichung City)",
+  "updated_at": "2026-12-09T00:00:00+08:00",
+  "projects": [
+    { "project_name": "雙橡園4117", "district": "西屯區", "zone": "單元二", "developer": "雙橡園開發", "filing_id": "TC-PS-001" },
+    { "project_name": "精銳WORLD", "district": "西屯區", "zone": "中科特區", "developer": "精銳建設", "filing_id": "TC-PS-002" },
+    { "project_name": "聯聚理安大廈", "district": "西屯區", "zone": "七期重劃區", "developer": "聯聚建設", "filing_id": "TC-PS-003" },
+    { "project_name": "寶輝THE TOWER", "district": "西屯區", "zone": "中科特區", "developer": "寶輝建設", "filing_id": "TC-PS-004" },
+    { "project_name": "國泰MOST+", "district": "北屯區", "zone": "十四期重劃區", "developer": "國泰建設", "filing_id": "TC-PS-005" },
+    { "project_name": "惠宇MY PARK", "district": "南屯區", "zone": "十三期重劃區", "developer": "惠宇建設", "filing_id": "TC-PS-006" },
+    { "project_name": "順天MR.L", "district": "北屯區", "zone": "十四期重劃區", "developer": "順天建設", "filing_id": "TC-PS-007" },
+    { "project_name": "陸府續森", "district": "北屯區", "zone": "水湳經貿園區", "developer": "陸府建設", "filing_id": "TC-PS-008" },
+    { "project_name": "達麗新高鐵", "district": "烏日區", "zone": "烏日高鐵特區", "developer": "達麗建設", "filing_id": "TC-PS-009" },
+    { "project_name": "遠雄幸福成", "district": "梧棲區", "zone": "台中港市鎮中心", "developer": "遠雄建設", "filing_id": "TC-PS-010" },
+    { "project_name": "富宇富好", "district": "北屯區", "zone": "機捷特區", "developer": "富宇建設", "filing_id": "TC-PS-011" },
+    { "project_name": "漢宇雲衍", "district": "北屯區", "zone": "機捷特區", "developer": "漢宇建設", "filing_id": "TC-PS-012" },
+    { "project_name": "鉅虹天蒔", "district": "北屯區", "zone": "十四期重劃區", "developer": "鉅虹建設", "filing_id": "TC-PS-013" },
+    { "project_name": "久樘雋陽", "district": "豐原區", "zone": "豐原豐富專案", "developer": "久樘開發", "filing_id": "TC-PS-014" },
+    { "project_name": "坤悅領秀", "district": "南屯區", "zone": "十三期重劃區", "developer": "坤悅開發", "filing_id": "TC-PS-015" },
+    { "project_name": "櫻花昕光之櫻", "district": "太平區", "zone": "太平新光重劃區", "developer": "櫻花建設", "filing_id": "TC-PS-016" },
+    { "project_name": "大城知丘", "district": "北屯區", "zone": "廓子重劃區", "developer": "大城營建", "filing_id": "TC-PS-017" },
+    { "project_name": "華固頂匯", "district": "北屯區", "zone": "十四期重劃區", "developer": "華固建設", "filing_id": "TC-PS-018" },
+    { "project_name": "大陸豐蒔", "district": "北屯區", "zone": "十四期重劃區", "developer": "大陸建設", "filing_id": "TC-PS-019" },
+    { "project_name": "茂洋天玥", "district": "沙鹿區", "zone": "沙鹿新站重劃區", "developer": "茂洋建設", "filing_id": "TC-PS-020" }
+  ]
+}

@@ -1,0 +1,447 @@
+import { PLATFORM_LABELS } from '../config/constants.js';
+import { mergeUniqueTexts, stripMetaPlaceholders } from '../utils/text.js';
+import { normalizeMetaDate } from '../utils/time.js';
+
+/**
+ * Meta Ad Library SSR JSON & `/api/graphql` Response Parser.
+ *
+ * Capabilities:
+ * - Compatible with both `snake_case` and `camelCase` Meta schema variants.
+ * - Recursively locates ad nodes inside SSR HTML `<script type="application/json">` blocks
+ *   and `/api/graphql` JSON responses (including newline-delimited multi-JSON responses).
+ * - Properly expands `collated_results` / `collatedResults` and preserves `collation_count`.
+ * - Merges carousel `cards` and `extra_texts` / `extra_images` / `extra_videos`.
+ * - Strips Meta dynamic template placeholders `{{...}}`.
+ */
+
+/** Picks the first defined non-null property from an object among candidate keys. */
+function pick(obj, ...keys) {
+  if (!obj || typeof obj !== 'object') return undefined;
+  for (const key of keys) {
+    if (obj[key] !== undefined && obj[key] !== null) {
+      return obj[key];
+    }
+  }
+  return undefined;
+}
+
+/** Extracts text string whether field is a plain string or `{ text: "..." }` object. */
+function extractTextValue(val) {
+  if (!val) return '';
+  if (typeof val === 'string') return stripMetaPlaceholders(val);
+  if (typeof val === 'object') {
+    if (typeof val.text === 'string') return stripMetaPlaceholders(val.text);
+    if (typeof val.markup === 'string') return stripMetaPlaceholders(val.markup);
+    if (typeof val.value === 'string') return stripMetaPlaceholders(val.value);
+  }
+  return '';
+}
+
+/** Normalizes publisher platform names into canonical uppercase keys. */
+export function normalizePlatforms(rawPlatforms) {
+  if (!Array.isArray(rawPlatforms)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of rawPlatforms) {
+    const upper = String(item || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[\s-]+/g, '_');
+    if (!upper) continue;
+    const canonical =
+      upper === 'FB' ? 'FACEBOOK' : upper === 'IG' ? 'INSTAGRAM' : upper;
+    if (!seen.has(canonical)) {
+      seen.add(canonical);
+      out.push(canonical);
+    }
+  }
+  return out;
+}
+
+/** Maps canonical platform keys to UI display labels. */
+export function formatPlatformLabels(platforms) {
+  return (platforms || []).map((p) => PLATFORM_LABELS[p] || p);
+}
+
+/**
+ * Checks whether an arbitrary JS object looks like a raw Meta Ad Library ad record.
+ */
+function isRawAdRecord(node) {
+  if (!node || typeof node !== 'object' || Array.isArray(node)) return false;
+  const archiveId = pick(node, 'ad_archive_id', 'adArchiveID', 'adArchiveId');
+  const pageId = pick(node, 'page_id', 'pageID', 'pageId');
+  const snapshot = pick(node, 'snapshot', 'ad_snapshot', 'adSnapshot');
+  return Boolean(archiveId && (pageId || snapshot));
+}
+
+/**
+ * Recursively walks a parsed JSON tree to extract all raw Meta ad records
+ * (expanding `collated_results` / `collatedResults` while preserving collation counts).
+ */
+export function extractRawAdRecordsFromObject(root) {
+  const results = [];
+  const visited = new WeakSet();
+
+  function walk(node, inheritedCollationCount = null) {
+    if (!node || typeof node !== 'object') return;
+    if (visited.has(node)) return;
+    visited.add(node);
+
+    if (Array.isArray(node)) {
+      for (const item of node) {
+        walk(item, inheritedCollationCount);
+      }
+      return;
+    }
+
+    // Check for collation container (e.g., { collated_results: [...], collation_count: 4 })
+    const collated = pick(node, 'collated_results', 'collatedResults');
+    const ownCollationCount = pick(node, 'collation_count', 'collationCount');
+    const numericCollation =
+      typeof ownCollationCount === 'number' && ownCollationCount > 0
+        ? ownCollationCount
+        : Array.isArray(collated) && collated.length > 0
+          ? collated.length
+          : inheritedCollationCount;
+
+    if (Array.isArray(collated) && collated.length > 0) {
+      for (const item of collated) {
+        if (item && typeof item === 'object') {
+          walk(item, numericCollation);
+        }
+      }
+      // Continue walking other keys except collated_results to avoid duplicate work
+    }
+
+    if (isRawAdRecord(node)) {
+      results.push({
+        raw: node,
+        collationCount:
+          typeof ownCollationCount === 'number' && ownCollationCount > 0
+            ? ownCollationCount
+            : numericCollation || 1,
+      });
+      return;
+    }
+
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'collated_results' || key === 'collatedResults') continue;
+      if (value && typeof value === 'object') {
+        walk(value, inheritedCollationCount);
+      }
+    }
+  }
+
+  walk(root, null);
+  return results;
+}
+
+/**
+ * Normalizes a single raw Meta ad record into the tracker's canonical internal ad schema.
+ */
+export function normalizeRawAdRecord(raw, collationCountOverride = null) {
+  const adArchiveId = String(pick(raw, 'ad_archive_id', 'adArchiveID', 'adArchiveId') || '').trim();
+  if (!adArchiveId) return null;
+
+  const snapshot = pick(raw, 'snapshot', 'ad_snapshot', 'adSnapshot') || {};
+  const pageId = String(
+    pick(raw, 'page_id', 'pageID', 'pageId') ||
+      pick(snapshot, 'page_id', 'pageID', 'pageId') ||
+      '',
+  ).trim();
+  const pageName = stripMetaPlaceholders(
+    String(
+      pick(raw, 'page_name', 'pageName') ||
+        pick(snapshot, 'page_name', 'pageName') ||
+        '',
+    ),
+  );
+
+  const collationCountRaw = pick(raw, 'collation_count', 'collationCount');
+  const collationCount = Math.max(
+    1,
+    Number(collationCountRaw) || Number(collationCountOverride) || 1,
+  );
+
+  const isActiveRaw = pick(raw, 'is_active', 'isActive');
+  const startDate = normalizeMetaDate(
+    pick(raw, 'start_date', 'startDate', 'start_date_formatted', 'startDateFormatted'),
+  );
+  const endDate = normalizeMetaDate(
+    pick(raw, 'end_date', 'endDate', 'end_date_formatted', 'endDateFormatted'),
+  );
+  const platforms = normalizePlatforms(
+    pick(raw, 'publisher_platform', 'publisherPlatform', 'publisher_platforms', 'publisherPlatforms') ||
+      [],
+  );
+
+  // Extract top-level snapshot fields
+  const snapshotBody = extractTextValue(pick(snapshot, 'body', 'ad_body', 'adBody'));
+  const snapshotTitle = extractTextValue(pick(snapshot, 'title', 'link_title', 'linkTitle'));
+  const snapshotCaption = extractTextValue(pick(snapshot, 'caption', 'link_caption', 'linkCaption'));
+  const snapshotLinkDesc = extractTextValue(
+    pick(snapshot, 'link_description', 'linkDescription'),
+  );
+  const ctaText = extractTextValue(pick(snapshot, 'cta_text', 'ctaText'));
+  const linkUrl = String(pick(snapshot, 'link_url', 'linkUrl') || '').trim();
+  const pageProfileUri = String(
+    pick(snapshot, 'page_profile_uri', 'pageProfileUri', 'page_profile_picture_url', 'pageProfilePictureUrl') ||
+      '',
+  ).trim();
+
+  // Extract extra_texts (dynamic creative / multi-text variations)
+  const rawExtraTexts = pick(snapshot, 'extra_texts', 'extraTexts') || [];
+  const extraTexts = [];
+  if (Array.isArray(rawExtraTexts)) {
+    for (const t of rawExtraTexts) {
+      const cleaned = extractTextValue(t);
+      if (cleaned) extraTexts.push(cleaned);
+    }
+  }
+
+  // Extract carousel cards
+  const rawCards = pick(snapshot, 'cards', 'carousel_cards', 'carouselCards') || [];
+  const cards = [];
+  const imageUrls = [];
+  const videoUrls = [];
+  const videoPosterUrls = [];
+
+  const pushUnique = (arr, url) => {
+    if (typeof url === 'string' && /^https?:\/\//i.test(url.trim())) {
+      const cleaned = url.trim();
+      if (!arr.includes(cleaned)) arr.push(cleaned);
+    }
+  };
+
+  if (Array.isArray(rawCards)) {
+    for (const card of rawCards) {
+      if (!card || typeof card !== 'object') continue;
+      const cardTitle = extractTextValue(pick(card, 'title', 'link_title', 'linkTitle'));
+      const cardBody = extractTextValue(pick(card, 'body', 'text'));
+      const cardCaption = extractTextValue(pick(card, 'caption', 'link_caption', 'linkCaption'));
+      const cardLinkDesc = extractTextValue(
+        pick(card, 'link_description', 'linkDescription'),
+      );
+      const cardImage =
+        pick(card, 'original_image_url', 'originalImageUrl', 'resized_image_url', 'resizedImageUrl', 'image_url', 'imageUrl') ||
+        '';
+      const cardVideo =
+        pick(card, 'video_hd_url', 'videoHdUrl', 'video_sd_url', 'videoSdUrl', 'video_url', 'videoUrl') ||
+        '';
+      const cardVideoPoster =
+        pick(card, 'video_preview_image_url', 'videoPreviewImageUrl', 'poster_url', 'posterUrl') ||
+        '';
+      const cardLinkUrl = String(pick(card, 'link_url', 'linkUrl') || '').trim();
+
+      pushUnique(imageUrls, cardImage);
+      pushUnique(videoUrls, cardVideo);
+      pushUnique(videoPosterUrls, cardVideoPoster);
+
+      cards.push({
+        title: cardTitle,
+        body: cardBody,
+        caption: cardCaption,
+        link_description: cardLinkDesc,
+        image_url: cardImage,
+        video_url: cardVideo,
+        video_poster_url: cardVideoPoster,
+        link_url: cardLinkUrl,
+      });
+    }
+  }
+
+  // Extract snapshot images & extra_images
+  const rawImages = [
+    ...(Array.isArray(pick(snapshot, 'images')) ? pick(snapshot, 'images') : []),
+    ...(Array.isArray(pick(snapshot, 'extra_images', 'extraImages'))
+      ? pick(snapshot, 'extra_images', 'extraImages')
+      : []),
+  ];
+  for (const img of rawImages) {
+    if (typeof img === 'string') {
+      pushUnique(imageUrls, img);
+    } else if (img && typeof img === 'object') {
+      pushUnique(
+        imageUrls,
+        pick(
+          img,
+          'original_image_url',
+          'originalImageUrl',
+          'resized_image_url',
+          'resizedImageUrl',
+          'watermarked_resized_image_url',
+          'url',
+        ),
+      );
+    }
+  }
+
+  // Extract snapshot videos & extra_videos
+  const rawVideos = [
+    ...(Array.isArray(pick(snapshot, 'videos')) ? pick(snapshot, 'videos') : []),
+    ...(Array.isArray(pick(snapshot, 'extra_videos', 'extraVideos'))
+      ? pick(snapshot, 'extra_videos', 'extraVideos')
+      : []),
+  ];
+  for (const vid of rawVideos) {
+    if (!vid || typeof vid !== 'object') continue;
+    pushUnique(
+      videoUrls,
+      pick(vid, 'video_hd_url', 'videoHdUrl', 'video_sd_url', 'videoSdUrl', 'url'),
+    );
+    pushUnique(
+      videoPosterUrls,
+      pick(
+        vid,
+        'video_preview_image_url',
+        'videoPreviewImageUrl',
+        'preview_image_url',
+        'poster_url',
+      ),
+    );
+  }
+
+  // Merge body text from top-level snapshot, extra_texts, and carousel cards cleanly
+  const mergedBody = mergeUniqueTexts([
+    snapshotBody,
+    ...extraTexts,
+    ...cards.map((c) => c.body),
+  ]);
+
+  const mergedLinkTitle = mergeUniqueTexts(
+    [snapshotTitle, ...cards.map((c) => c.title)],
+    ' | ',
+  );
+
+  const mergedLinkCaption = mergeUniqueTexts(
+    [snapshotCaption, ...cards.map((c) => c.caption)],
+    ' | ',
+  );
+
+  const mergedLinkDesc = mergeUniqueTexts(
+    [snapshotLinkDesc, ...cards.map((c) => c.link_description)],
+    ' | ',
+  );
+
+  const mediaType =
+    videoUrls.length > 0
+      ? 'video'
+      : cards.length > 1 || imageUrls.length > 1
+        ? 'carousel'
+        : imageUrls.length > 0
+          ? 'image'
+          : 'unknown';
+
+  return {
+    ad_archive_id: adArchiveId,
+    page_id: pageId,
+    page_name: pageName,
+    status: isActiveRaw === false ? 'ended' : 'active',
+    is_active: isActiveRaw !== false,
+    start_date: startDate,
+    end_date: isActiveRaw === false ? endDate : null,
+    collation_count: collationCount,
+    platforms,
+    body: mergedBody,
+    link_title: mergedLinkTitle,
+    link_caption: mergedLinkCaption,
+    link_description: mergedLinkDesc,
+    cta_text: ctaText,
+    link_url: linkUrl || cards.find((c) => c.link_url)?.link_url || '',
+    page_profile_uri: pageProfileUri,
+    extra_texts: extraTexts,
+    cards,
+    media_type: mediaType,
+    source_image_urls: imageUrls,
+    source_video_urls: videoUrls,
+    source_video_poster_urls: videoPosterUrls,
+    ad_library_url: `https://www.facebook.com/ads/library/?id=${encodeURIComponent(adArchiveId)}`,
+    page_library_url: pageId
+      ? `https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=TW&view_all_page_id=${encodeURIComponent(pageId)}`
+      : '',
+  };
+}
+
+/**
+ * Parses a `/api/graphql` HTTP response body (handles Meta's `for (;;);` prefix and NDJSON chunks).
+ * Returns deduplicated normalized ad records.
+ */
+export function parseGraphQLResponseText(responseText) {
+  if (typeof responseText !== 'string' || !responseText.trim()) return [];
+  const cleaned = responseText.replace(/^\s*for\s*\(\s*;\s*;\s*\)\s*;\s*/, '').trim();
+  const parsedObjects = [];
+
+  // Try whole-body JSON first; fall back to newline-delimited JSON chunks
+  try {
+    parsedObjects.push(JSON.parse(cleaned));
+  } catch {
+    for (const line of cleaned.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) continue;
+      try {
+        parsedObjects.push(JSON.parse(trimmed));
+      } catch {
+        // Ignore non-JSON chunk
+      }
+    }
+  }
+
+  return deduplicateNormalizedAds(parsedObjects);
+}
+
+/**
+ * Parses initial SSR HTML from Meta Ad Library page, extracting embedded `<script type="application/json">`
+ * payloads and normalizing all ad records found.
+ */
+export function parseSsrHtml(html) {
+  if (typeof html !== 'string' || !html) return [];
+  const parsedObjects = [];
+  const scriptRe = /<script[^>]*type=["']application\/json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let match;
+  while ((match = scriptRe.exec(html)) !== null) {
+    const content = match[1].trim();
+    if (!content || (!content.includes('ad_archive_id') && !content.includes('adArchiveID') && !content.includes('adArchiveId'))) {
+      continue;
+    }
+    try {
+      parsedObjects.push(JSON.parse(content));
+    } catch {
+      // Ignore malformed script tag
+    }
+  }
+  return deduplicateNormalizedAds(parsedObjects);
+}
+
+/**
+ * Deduplicates and merges normalized ad records by `ad_archive_id` (keeping max collation_count and richest media/text).
+ */
+export function deduplicateNormalizedAds(parsedObjects) {
+  const byId = new Map();
+
+  for (const obj of parsedObjects) {
+    const rawEntries = extractRawAdRecordsFromObject(obj);
+    for (const { raw, collationCount } of rawEntries) {
+      const normalized = normalizeRawAdRecord(raw, collationCount);
+      if (!normalized) continue;
+      const existing = byId.get(normalized.ad_archive_id);
+      if (!existing) {
+        byId.set(normalized.ad_archive_id, normalized);
+      } else {
+        existing.collation_count = Math.max(existing.collation_count, normalized.collation_count);
+        if (!existing.body && normalized.body) existing.body = normalized.body;
+        if (!existing.link_title && normalized.link_title) existing.link_title = normalized.link_title;
+        if (existing.source_image_urls.length === 0 && normalized.source_image_urls.length > 0) {
+          existing.source_image_urls = normalized.source_image_urls;
+        }
+        if (existing.source_video_urls.length === 0 && normalized.source_video_urls.length > 0) {
+          existing.source_video_urls = normalized.source_video_urls;
+        }
+        if (existing.platforms.length === 0 && normalized.platforms.length > 0) {
+          existing.platforms = normalized.platforms;
+        }
+      }
+    }
+  }
+
+  return Array.from(byId.values());
+}

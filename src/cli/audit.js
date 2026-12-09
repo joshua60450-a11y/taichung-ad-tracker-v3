@@ -1,0 +1,176 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import { TAICHUNG_DISTRICTS, VALID_DISTRICT_VALUES } from '../config/constants.js';
+import { getConfig, loadDotEnv } from '../config/env.js';
+import { findUnboundMoiProjects, loadMoiTaichungProjects } from '../discovery/track-a-moi.js';
+import { buildSystemMeta } from '../pipeline/run-pipeline.js';
+import { StateStore } from '../pipeline/state-store.js';
+import { formatTaipeiISO } from '../utils/time.js';
+
+loadDotEnv();
+
+/**
+ * Coverage & Data Integrity Audit Report Generator (`npm run audit`).
+ */
+export function runCoverageAudit(config) {
+  const stateStore = new StateStore(config.paths);
+  const pagesState = stateStore.loadPages();
+  const pendingState = stateStore.loadPending();
+  const rejectedState = stateStore.loadRejectedAds();
+  const ads = stateStore.loadPublishedAds();
+
+  const pages = Object.values(pagesState.pages || {});
+  const activeAds = ads.filter((a) => a.status === 'active');
+  const endedAds = ads.filter((a) => a.status === 'ended');
+
+  // 1. MOI Taichung pre-sale reconciliation
+  const moiProjects = loadMoiTaichungProjects(config.paths.seedsDir);
+  const { bound: moiBound, unbound: moiUnbound } = findUnboundMoiProjects(moiProjects, pagesState);
+
+  // 2. 29-district coverage matrix
+  const districtCounts = Object.fromEntries(TAICHUNG_DISTRICTS.map((d) => [d, 0]));
+  for (const ad of activeAds) {
+    if (districtCounts[ad.district] !== undefined) {
+      districtCounts[ad.district] += 1;
+    }
+  }
+  const coveredDistricts = TAICHUNG_DISTRICTS.filter((d) => districtCounts[d] > 0);
+  const zeroDistricts = TAICHUNG_DISTRICTS.filter((d) => districtCounts[d] === 0);
+
+  // 3. Strict Gatekeeper & Data Integrity Checks on web/data/ads.json
+  const issues = [];
+  for (const ad of ads) {
+    if (ad.gemini_audited !== true || ad.is_taichung_new_project !== true) {
+      issues.push(`Ad ${ad.ad_archive_id} lacks gemini_audited=true / is_taichung_new_project=true`);
+    }
+    if (!VALID_DISTRICT_VALUES.includes(ad.district)) {
+      issues.push(`Ad ${ad.ad_archive_id} has invalid district: "${ad.district}"`);
+    }
+    if (/\{\{[^}]+\}\}/.test(`${ad.body || ''} ${ad.link_title || ''}`)) {
+      issues.push(`Ad ${ad.ad_archive_id} still contains Meta {{...}} placeholder`);
+    }
+    if ((ad.secondary_appeals || []).length > 3) {
+      issues.push(`Ad ${ad.ad_archive_id} has > 3 secondary_appeals`);
+    }
+    for (const img of ad.images || []) {
+      if (img.startsWith('media/')) {
+        const localFile = path.join(config.paths.webDir, img);
+        if (!fs.existsSync(localFile)) {
+          issues.push(`Ad ${ad.ad_archive_id} missing local media file: ${img}`);
+        }
+      }
+    }
+  }
+
+  // 4. Pending queue & cached media check
+  const pendingItems = Object.values(pendingState.items || {});
+  const pendingWithCachedMedia = pendingItems.filter(
+    (p) =>
+      (p.cached_media?.images?.length || 0) > 0 ||
+      Boolean(p.cached_media?.video) ||
+      Boolean(p.cached_media?.videoPoster),
+  ).length;
+
+  const report = {
+    audited_at: formatTaipeiISO(),
+    storage_mode: config.r2.enabled ? 'r2' : 'local',
+    pages: {
+      total: pages.length,
+      taichung_project: pages.filter((p) => p.category === 'taichung_project').length,
+      multi_city_developer: pages.filter((p) => p.category === 'multi_city_developer').length,
+      manual_watchlist: pages.filter((p) => p.category === 'manual_watchlist').length,
+      rejected: pages.filter((p) => p.category === 'rejected').length,
+    },
+    ads: {
+      total: ads.length,
+      active: activeAds.length,
+      ended: endedAds.length,
+      active_variants: activeAds.reduce((s, a) => s + Math.max(1, Number(a.collation_count) || 1), 0),
+    },
+    queues: {
+      pending: pendingItems.length,
+      pending_with_cached_media: pendingWithCachedMedia,
+      rejected_forever: Object.keys(rejectedState.rejected || {}).length,
+    },
+    moi_reconciliation: {
+      total_moi_projects: moiProjects.length,
+      bound: moiBound.length,
+      unbound: moiUnbound.length,
+      coverage_pct:
+        moiProjects.length > 0 ? Math.round((moiBound.length / moiProjects.length) * 100) : 0,
+      sample_unbound: moiUnbound.slice(0, 8).map((p) => `${p.project_name} (${p.district})`),
+    },
+    district_coverage: {
+      covered_count: coveredDistricts.length,
+      total_districts: TAICHUNG_DISTRICTS.length,
+      covered_districts: coveredDistricts,
+      zero_districts: zeroDistricts,
+    },
+    integrity: {
+      passed: issues.length === 0,
+      issue_count: issues.length,
+      issues,
+    },
+  };
+
+  // Update web/data/meta.json with latest audit summary
+  const meta = buildSystemMeta({ stateStore, config });
+  meta.audit_summary = {
+    audited_at: report.audited_at,
+    moi_bound: report.moi_reconciliation.bound,
+    moi_total: report.moi_reconciliation.total_moi_projects,
+    moi_coverage_pct: report.moi_reconciliation.coverage_pct,
+    districts_covered: report.district_coverage.covered_count,
+    districts_total: report.district_coverage.total_districts,
+    integrity_passed: report.integrity.passed,
+    integrity_issues: report.integrity.issue_count,
+  };
+  stateStore.saveMeta(meta);
+
+  return report;
+}
+
+// Run when invoked directly via CLI
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const config = getConfig();
+  const report = runCoverageAudit(config);
+
+  console.log('==============================================================');
+  console.log(' 台中新建案 Meta 廣告追蹤系統 — 覆蓋率與資料完整性稽核報告');
+  console.log('==============================================================');
+  console.log(`稽核時間（台灣時間）：${report.audited_at}`);
+  console.log(`媒體儲存模式：${report.storage_mode === 'r2' ? 'Cloudflare R2' : '本機 web/media/'}`);
+  console.log('\n[Layer 1 粉專清單 data/pages.json]');
+  console.log(
+    `  taichung_project: ${report.pages.taichung_project} | multi_city_developer: ${report.pages.multi_city_developer} | manual_watchlist: ${report.pages.manual_watchlist} | rejected: ${report.pages.rejected}`,
+  );
+  console.log('\n[Layer 3 審核與發布狀態]');
+  console.log(
+    `  已發布廣告：${report.ads.total} 組（投放中 ${report.ads.active} 組 / 含多版本 ${report.ads.active_variants} 筆 / 已下架 ${report.ads.ended} 組）`,
+  );
+  console.log(
+    `  待審佇列 (pending.json)：${report.queues.pending} 筆（含暫存媒體 ${report.queues.pending_with_cached_media} 筆）| 終身排除 (rejected-ads.json)：${report.queues.rejected_forever} 筆`,
+  );
+  console.log('\n[Track A 內政部預售屋備查清冊對帳]');
+  console.log(
+    `  已綁定：${report.moi_reconciliation.bound} / ${report.moi_reconciliation.total_moi_projects} (${report.moi_reconciliation.coverage_pct}%)`,
+  );
+  if (report.moi_reconciliation.sample_unbound.length > 0) {
+    console.log(`  待追蹤範例：${report.moi_reconciliation.sample_unbound.join('、')}`);
+  }
+  console.log('\n[台中市 29 行政區覆蓋率]');
+  console.log(
+    `  已有投放中廣告：${report.district_coverage.covered_count} / ${report.district_coverage.total_districts} 區`,
+  );
+  console.log('\n[資料完整性把關檢查]');
+  if (report.integrity.passed) {
+    console.log('  ✓ 100% 通過（全數經 Gemini 審核、無未審廣告、無 {{...}} 佔位符、行政區皆合法）');
+  } else {
+    console.log(`  ✗ 發現 ${report.integrity.issue_count} 項異常：`);
+    for (const issue of report.integrity.issues.slice(0, 20)) {
+      console.log(`    - ${issue}`);
+    }
+    process.exitCode = 1;
+  }
+}

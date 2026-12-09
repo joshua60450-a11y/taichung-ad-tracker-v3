@@ -1,0 +1,389 @@
+import { TAICHUNG_DISTRICTS, TAICHUNG_ZONES } from '../config/constants.js';
+import { extractTaiwanLandlines, normalizeForMatch } from '../utils/text.js';
+
+/**
+ * Zero False-Positive Pre-Filter for Taichung New Housing Meta Ads.
+ *
+ * CRITICAL INVARIANTS:
+ * 1. Non-real-estate industry blacklist ONLY scans `page_name` — NEVER scans `link_title`,
+ *    `body`, `caption`, or carousel cards (protects "買房送裝潢", "大客餐廳", 健身房, 瑜伽,
+ *    身心靈, 廚具, 家具, 診所, 補習班, 咖啡廳 as housing amenities/lifestyle copy).
+ * 2. Distinguishes 「信義代銷」(ALLOW) vs 「信義房屋」(EXCLUDE).
+ * 3. Outer-county matcher strictly FORBIDS colliding bare words:
+ *    新市, 新屋, 文山, 副都心, 三重, 平實, 大安.
+ * 4. Catches "15分鐘到台中高鐵" outer-county commute-bait ads (彰化/南投/苗栗/竹北/青埔).
+ * 5. Catches secondary/resale homes, individual brokers, and overseas real-estate seminars
+ *    even when held in Taichung hotels (李方艾美 / 林酒店 / 長榮桂冠 / 裕元 / 日月千禧).
+ */
+
+/**
+ * Explicitly allowed developer / primary sales-agency brand patterns.
+ * Crucially includes 「信義代銷」 so it is NEVER confused with 「信義房屋」.
+ */
+export const ALLOWED_SALES_AGENCIES_RE =
+  /信義代銷|海悅國際|海悅廣告|海悅代銷|甲山林|新聯陽|創意家|萬群地產|上揚國際|聯碩地產|華磐國際|圓石灘|敦璟|大橘代銷|寶佳|興富發|聯聚|寶輝|由鉅|龍寶|精銳|雙橡園|惠宇|富宇|豐邑|總太|國泰建設|遠雄|長虹|冠德|潤泰|華固|達麗|順天建設|陸府|久樘|鉅虹|坤悅|漢宇|大城營建|櫻花建設|登陽|勝美|聚合發|親家|澄石|允將|時代建設|慶仁|理仁|德鑫|亞昕|皇普|麗寶|宏普|新潤|太子建設|鄉林/i;
+
+/**
+ * Industry blacklist — MUST ONLY BE EVALUATED AGAINST `page_name`!
+ */
+export const PAGE_NAME_INDUSTRY_BLACKLIST_RE = new RegExp(
+  [
+    // Interior / furniture / kitchenware / home goods (page_name only!)
+    '室內設計', '空間設計', '裝潢設計', '裝修工程', '統包工程', '系統櫃', '系統家具',
+    '廚具', '櫥櫃', '衛浴設備', '家具', '傢俱', '沙發工廠', '名床', '床墊', '窗簾', '木地板', '燈飾', '軟裝設計',
+    // Fitness / yoga / wellness / spiritual (page_name only!)
+    '健身房', '健身俱樂部', '健身工作室', '運動中心', '體適能', '瑜珈', '瑜伽', '皮拉提斯', '拳擊館',
+    '身心靈', '靈性療癒', '能量療癒', '頌缽', '塔羅', '占卜', '命理', '紫微', '算命',
+    // Medical / beauty / clinics (page_name only!)
+    '診所', '醫美', '美學診所', '牙醫', '牙科', '中醫', '皮膚科', '眼科', '復健科', '骨科', '婦產科', '藥局',
+    '美甲', '美睫', '霧眉', '美容工作室', '美髮', '髮廊', '沙龍', 'SPA會館', '足體養生', '按摩館', '整復推拿', '物理治療所',
+    // Cram schools / tutoring / education (page_name only!)
+    '補習班', '文理補習', '安親班', '課輔班', '美語教室', '才藝班', '幼兒園', '托嬰中心', '駕訓班',
+    // Dining / cafes / retail (page_name only!)
+    '咖啡廳', '咖啡館', '咖啡烘焙', '早午餐', '火鍋店', '燒肉店', '餐酒館', '義式餐廳', '日式料理', '餐廳', '烘焙坊', '甜點店', '手搖飲',
+    // Hotels (exclude hotel pages, but not 飯店宅 / 飯店式住宅)
+    '(?:大飯店|商旅|文旅|民宿|渡假村|溫泉會館)(?!宅|寓|住宅)',
+    // Automotive / finance / legal / pets / travel (page_name only!)
+    '汽車美容', '中古車', '二手車', '車業', '機車行', '輪胎館',
+    '人壽', '保險經紀', '產險', '貸款', '代書貸款', '當舖', '融資', '銀行(?!旁|對面)',
+    '律師事務所', '會計師事務所', '婚紗攝影', '寵物美容', '動物醫院', '獸醫院', '旅行社',
+  ].join('|'),
+  'i',
+);
+
+/**
+ * Resale / secondary-market brokerage chains (EXCLUDED).
+ * Notice: 信義房屋 is excluded, while 信義代銷 is NOT in this list and is explicitly allowed.
+ */
+export const RESALE_BROKER_CHAIN_RE =
+  /信義房屋|永慶房屋|永慶不動產|台灣房屋|住商不動產|中信房屋|21世紀不動產|東森房屋|太平洋房屋|有巢氏房屋|台慶不動產|大家房屋|全國不動產|群義房屋|中信仲介|樂屋網|好房網|591中古屋|幸福家不動產|南北房屋/i;
+
+/**
+ * Strong single-trigger resale / individual-broker ad copy indicators.
+ */
+export const RESALE_STRONG_SIGNALS_RE =
+  /屋主急售|屋主自售|屋主割愛|屋主直售|專任委託|低於實價登錄|低於實登|比實價登錄還便宜|AI清空|AI虛擬清空|AI家具清空|中古屋|二手屋|法拍屋|急售降價|歡迎配件|同業配件|同業聯賣|仲介勿擾|免仲介費|降價求售|破盤急售|賠售/i;
+
+/**
+ * Secondary compound resale indicators (require >= 2 matches to reject so new-project copy isn't harmed).
+ */
+export const RESALE_COMPOUND_SIGNALS = [
+  /開價\s*[\d,.]+\s*萬/i,
+  /屋齡\s*(?:約\s*)?\d+\s*年/i,
+  /增建滿|滿增建|頂加增建|增建到滿/i,
+  /活巷|死巷|靜巷透天|臨路透天/i,
+  /室內實坪|使用坪數大|前後陽台外推/i,
+  /買賣找[^\s]{1,5}|不動產營業員|經紀人證號|\(\d{2,3}\)登字第\d+號/i,
+  /社區稀有釋出|稀有釋出|獨家專任|屋況極佳|一卡皮箱入住/i,
+];
+
+/**
+ * Overseas real-estate seminar / cross-border property investment patterns.
+ * Catches seminars held even at Taichung hotels (李方艾美, 林酒店, 長榮桂冠, 裕元, 日月千禧, 金典, 萬楓, 福華).
+ */
+export const OVERSEAS_EXPLICIT_RE =
+  /海外房產|海外置產|海外不動產|跨國置產|日本置產|東京置產|大阪置產|日本房產|東京房產|大阪房產|日本不動產|馬來西亞置產|馬來西亞房產|吉隆坡置產|泰國置產|泰國房產|曼谷置產|曼谷房產|越南置產|越南房產|柬埔寨置產|杜拜置產|杜拜房產|澳洲置產|澳洲房產|英國置產|英國房產|倫敦置產|美國置產|美國房產|菲律賓置產|第二家園|MM2H|黃金簽證投資/i;
+
+const OVERSEAS_COUNTRIES_PATTERN =
+  '(?:日本|東京|大阪|京都|福岡|沖繩|北海道|馬來西亞|吉隆坡|檳城|柔佛|新山|新加坡|泰國|曼谷|普吉島|芭達雅|清邁|越南|胡志明|河內|柬埔寨|金邊|澳洲|雪梨|墨爾本|布里斯本|英國|倫敦|曼徹斯特|杜拜|阿聯酋|美國|加州|西雅圖|德州|紐約|加拿大|溫哥華|多倫多|菲律賓|馬尼拉|希臘|葡萄牙|賽普勒斯)';
+
+const OVERSEAS_INTENT_PATTERN =
+  '(?:說明會|投資講座|置產講座|賞屋說明會|包租代管|保證回酬|租金投報|投報率|高投報|永久產權|移民置產|移居置產|買房說明|海外投資|置產首選|房市趨勢講座)';
+
+const TAICHUNG_SEMINAR_VENUES_RE =
+  /李方艾美|林酒店|長榮桂冠|裕元花園|日月千禧|台中金典|台中萬楓|台中福華|台中勤美洲際|台中老爺/i;
+
+export const OVERSEAS_COMBO_RE = new RegExp(
+  `(${OVERSEAS_COUNTRIES_PATTERN}.{0,30}${OVERSEAS_INTENT_PATTERN})|(${OVERSEAS_INTENT_PATTERN}.{0,30}${OVERSEAS_COUNTRIES_PATTERN})`,
+  'i',
+);
+
+/**
+ * Outer-county unmistakable location regex.
+ *
+ * FORBIDDEN BARE WORDS (explicitly NOT included as bare terms):
+ * - 新市 (collides with 台中新市政中心 / 台中港新市鎮) -> only match 台南(市)?新市 / 臺南(市)?新市 / 新市區
+ * - 新屋 (collides with 新成屋 / 買新屋) -> only match 桃園(市)?新屋(區)?
+ * - 文山 (collides with 台中南屯文山里 / 文山重劃區) -> only match 台北(市)?文山(區)? / 臺北(市)?文山(區)?
+ * - 副都心 (collides with 台中副都心 / 烏日副都心 / 水湳副都心) -> only match 新莊副都心 / 新北副都心
+ * - 三重 (collides with 三重優惠 / 三重好禮 / 三重奏) -> only match 新北(市)?三重(區)? / 三重重劃區 / 仁義重劃區
+ * - 平實 (collides with 平實價格 / 價格平實) -> only match 台南(市)?平實 / 臺南(市)?平實 / 平實重劃區 / 平實營區
+ * - 大安 (collides with 台中市大安區!) -> only match 台北(市)?大安(區)? / 臺北(市)?大安(區)? / 大安森林公園
+ */
+export const OUTER_COUNTY_PATTERNS = [
+  // Qualified versions of the 7 colliding terms
+  '台南市?新市區?', '臺南市?新市區?', '新市區',
+  '桃園市?新屋區?',
+  '台北市?文山區?', '臺北市?文山區?', '木柵', '景美',
+  '新莊副都心', '新北副都心',
+  '新北市?三重區?', '三重重劃區', '仁義重劃區', '二重疏洪道',
+  '台南市?平實', '臺南市?平實', '平實重劃區', '平實營區', '平實轉運站',
+  '台北市?大安區?', '臺北市?大安區?', '大安森林公園',
+
+  // Adjacent counties (Changhua / Nantou / Miaoli) — most common commute-bait offenders
+  '彰化縣', '彰化市', '員林市?', '和美鎮?', '鹿港鎮?', '溪湖鎮?', '田中鎮?', '北斗鎮?',
+  '花壇鄉?', '大村鄉?', '伸港鄉?', '福興鄉?', '秀水鄉?', '社頭鄉?', '二林鎮?', '埔心鄉?', '埔鹽鄉?', '永靖鄉?', '芬園鄉?',
+  '南投縣', '南投市', '草屯鎮?', '埔里鎮?', '竹山鎮?', '集集鎮?', '名間鄉?', '水里鄉?', '魚池鄉?', '中興新村',
+  '苗栗縣', '苗栗市', '竹南鎮?', '頭份市?', '苑裡鎮?', '通霄鎮?', '後龍鎮?', '三義鄉?', '銅鑼鄉?', '卓蘭鎮?',
+
+  // Northern Taiwan
+  '台北市', '臺北市', '新北市', '基隆市?', '桃園市', '桃園區', '中壢區?', '青埔', '八德區?', '蘆竹區?', '南崁',
+  '龜山區?', 'A7重劃區', '林口區?', '板橋區?', '中和區', '永和區', '新店區', '新莊區', '淡水區?', '土城區?',
+  '汐止區?', '三峽區?', '鶯歌區?', '樹林區?', '五股區?', '泰山區?', '蘆洲區?', '內湖區?', '南港區?', '士林區?', '北投區?',
+  '信義計畫區', '松山區?', '萬華區?', '中山區(?!路)', '大同區',
+  '新竹市', '新竹縣', '竹北市?', '竹東鎮?', '湖口鄉?', '新豐鄉?', '關埔重劃區?', '高鐵新竹', '竹科(?!台中)',
+
+  // Southern / Eastern / Offshore Taiwan
+  '雲林縣', '斗六市?', '虎尾鎮?', '斗南鎮?', '麥寮',
+  '嘉義市', '嘉義縣', '太保市?', '朴子市?', '民雄鄉?',
+  '台南市', '臺南市', '安平區?', '善化區?', '南科特區?', '歸仁區?', '仁德區?', '永康區?', '安南區', '東區虎尾寮', '九份子',
+  '高雄市', '左營區?', '楠梓區?', '鼓山區?', '橋頭區?', '仁武區?', '鳳山區?', '苓雅區?', '前鎮區?', '三民區?', '小港區?', '岡山區?', '亞灣區?', '美術館特區高雄',
+  '屏東縣', '屏東市', '潮州鎮?', '東港鎮?',
+  '宜蘭縣', '宜蘭市', '羅東鎮?', '礁溪鄉?',
+  '花蓮縣', '花蓮市', '吉安鄉?',
+  '台東縣', '臺東縣', '台東市', '臺東市',
+  '澎湖縣', '金門縣', '連江縣', '馬祖',
+];
+
+export const OUTER_COUNTY_RE = new RegExp(`(${OUTER_COUNTY_PATTERNS.join('|')})`, 'i');
+
+/**
+ * Commute-time bait phrases where outer-county projects borrow Taichung's name.
+ * e.g. "15分鐘到台中高鐵", "10分鐘進台中", "12分鐘直達台中烏日高鐵", "距台中僅8分鐘"
+ */
+export const TAICHUNG_COMMUTE_BAIT_RE =
+  /(?:\d+\s*(?:分鐘|分|min|公里|km)[^\n。，,]{0,12}(?:到|達|直達|進|抵|接軌|銜接|前進|暢行)?\s*(?:臺中|台中)(?:高鐵|市區|烏日|七期|中科|生活圈)?)|(?:(?:近|鄰近|緊鄰|距|距離|一橋之隔|一橋直達|跨橋|銜接|接軌|直達|往返)\s*(?:臺中|台中)(?:高鐵|市區|烏日|七期|生活圈|後花園))|(?:台中後花園)/i;
+
+/**
+ * Explicit site-address indicator for an outer county, e.g. "基地位於彰化員林", "接待會館：南投草屯"
+ */
+const OUTER_SITE_PREFIX_RE = new RegExp(
+  `(?:基地|位置|地址|接待會館|賞屋地址|座落|坐落|位於|插旗|首推|重磅進駐)[^\\n。]{0,14}(?:${OUTER_COUNTY_PATTERNS.join('|')})`,
+  'i',
+);
+
+/**
+ * Strong positive Taichung physical-site evidence (29 districts or exclusive Taichung zones).
+ * Excludes bare "大安區" unless prefixed by 台中/臺中 so Taipei 大安區 never triggers positive Taichung evidence.
+ */
+const TAICHUNG_EXPLICIT_DISTRICTS_PATTERN = TAICHUNG_DISTRICTS.filter((d) => d !== '大安區')
+  .map((d) => `(?:臺中市?|台中市?)?${d}`)
+  .join('|');
+
+const TAICHUNG_ZONES_PATTERN = TAICHUNG_ZONES.join('|');
+
+export const TAICHUNG_SITE_EVIDENCE_RE = new RegExp(
+  `(?:(?:臺中市|台中市)(?:大安區)?|${TAICHUNG_EXPLICIT_DISTRICTS_PATTERN}|${TAICHUNG_ZONES_PATTERN})`,
+  'i',
+);
+
+/**
+ * Runs the zero-false-positive pre-filter on a normalized ad candidate.
+ *
+ * @param {object} ad - Normalized ad object ({ ad_archive_id, page_id, page_name, body, link_title, link_caption, link_description, cards, extra_texts })
+ * @param {object} [options]
+ * @param {string} [options.pageCategory] - Layer 1 page category ('taichung_project' | 'multi_city_developer' | 'manual_watchlist' | 'rejected')
+ * @returns {{ pass: boolean, reason: string | null, details: string | null, signals: object }}
+ */
+export function prefilterAd(ad, options = {}) {
+  const pageCategory = options.pageCategory || null;
+  const pageName = normalizeForMatch(ad?.page_name || '');
+  const body = normalizeForMatch(ad?.body || '');
+  const linkTitle = normalizeForMatch(ad?.link_title || '');
+  const linkCaption = normalizeForMatch(ad?.link_caption || '');
+  const linkDesc = normalizeForMatch(ad?.link_description || '');
+  const cardsText = Array.isArray(ad?.cards)
+    ? ad.cards
+        .map((c) => [c.title, c.body, c.caption, c.link_description].filter(Boolean).join(' '))
+        .join('\n')
+    : '';
+  const extraTexts = Array.isArray(ad?.extra_texts) ? ad.extra_texts.join('\n') : '';
+
+  const allCopyText = normalizeForMatch(
+    [body, linkTitle, linkCaption, linkDesc, cardsText, extraTexts].filter(Boolean).join('\n'),
+  );
+  const fullText = normalizeForMatch([pageName, allCopyText].filter(Boolean).join('\n'));
+
+  const signals = {
+    pageCategory,
+    isAllowedAgency: ALLOWED_SALES_AGENCIES_RE.test(pageName),
+    hasText: allCopyText.length > 0,
+  };
+
+  // 0. If page is already marked rejected in Layer 1, reject immediately
+  if (pageCategory === 'rejected') {
+    return {
+      pass: false,
+      reason: 'rejected_page',
+      details: `Page ${ad?.page_id || ''} (${pageName}) is categorized as rejected`,
+      signals,
+    };
+  }
+
+  // 1. Non-real-estate industry blacklist: STRICTLY scans ONLY `page_name`!
+  //    Never scans link_title / body / cards / extra_texts to protect lifestyle/amenity copy.
+  if (pageCategory !== 'taichung_project' && !signals.isAllowedAgency && pageName) {
+    const industryMatch = pageName.match(PAGE_NAME_INDUSTRY_BLACKLIST_RE);
+    if (industryMatch) {
+      return {
+        pass: false,
+        reason: 'non_real_estate_industry',
+        details: `page_name matched industry blacklist: "${industryMatch[0]}"`,
+        signals,
+      };
+    }
+  }
+
+  // 2. Resale brokerage chains: distinguish 「信義代銷」(ALLOW) vs 「信義房屋」(EXCLUDE)
+  const isSinyiAgency = /信義代銷/.test(pageName) || /信義代銷/.test(allCopyText);
+  if (!isSinyiAgency) {
+    const brokerMatch = fullText.match(RESALE_BROKER_CHAIN_RE);
+    if (brokerMatch) {
+      return {
+        pass: false,
+        reason: 'resale_broker_chain',
+        details: `Matched resale brokerage chain: "${brokerMatch[0]}"`,
+        signals,
+      };
+    }
+  }
+
+  // 3. Overseas real-estate seminars (even if hosted at Taichung hotels like 李方艾美 / 林酒店)
+  const overseasExplicit = fullText.match(OVERSEAS_EXPLICIT_RE);
+  if (overseasExplicit) {
+    return {
+      pass: false,
+      reason: 'overseas_property',
+      details: `Matched explicit overseas property term: "${overseasExplicit[0]}"`,
+      signals,
+    };
+  }
+  const overseasCombo = fullText.match(OVERSEAS_COMBO_RE);
+  if (overseasCombo) {
+    const hasVenue = TAICHUNG_SEMINAR_VENUES_RE.test(fullText);
+    return {
+      pass: false,
+      reason: 'overseas_property',
+      details: `Matched overseas property seminar combo: "${overseasCombo[0]}"${hasVenue ? ' (Taichung hotel venue)' : ''}`,
+      signals,
+    };
+  }
+  // Special case: Taichung hotel seminar + overseas country + property/investment wording
+  if (
+    TAICHUNG_SEMINAR_VENUES_RE.test(fullText) &&
+    new RegExp(OVERSEAS_COUNTRIES_PATTERN, 'i').test(fullText) &&
+    /說明會|講座|房產|置產|不動產|投資|收租|投報/i.test(fullText)
+  ) {
+    return {
+      pass: false,
+      reason: 'overseas_property',
+      details: 'Matched overseas real-estate seminar hosted at a Taichung hotel',
+      signals,
+    };
+  }
+
+  // 4. Individual resale / secondary-market home signals
+  //    Skip for verified `taichung_project` pages unless explicit resale signal appears
+  const strongResale = allCopyText.match(RESALE_STRONG_SIGNALS_RE);
+  if (strongResale && pageCategory !== 'taichung_project') {
+    return {
+      pass: false,
+      reason: 'resale_property',
+      details: `Matched strong resale signal: "${strongResale[0]}"`,
+      signals,
+    };
+  }
+  if (pageCategory !== 'taichung_project') {
+    const compoundHits = RESALE_COMPOUND_SIGNALS.filter((re) => re.test(allCopyText));
+    if (compoundHits.length >= 2) {
+      return {
+        pass: false,
+        reason: 'resale_property',
+        details: `Matched ${compoundHits.length} compound resale signals (開價/屋齡/增建滿/活巷/房仲)`,
+        signals,
+      };
+    }
+  }
+
+  // 5. Outer-county exclusion (with forbidden colliding bare words respected!)
+  //    Wait: If this is a known `taichung_project` page with 0-text creative, pass directly to Gemini!
+  if (pageCategory === 'taichung_project' && !signals.hasText) {
+    return {
+      pass: true,
+      reason: null,
+      details: 'Known taichung_project zero-text creative forwarded to Gemini multimodal audit',
+      signals,
+    };
+  }
+
+  const landlines = extractTaiwanLandlines(fullText);
+  const hasTaichungPhone = landlines.some((p) => p.isTaichung);
+  const hasOutsidePhone = landlines.some((p) => p.isOutsideTaichung);
+  signals.hasTaichungPhone = hasTaichungPhone;
+  signals.hasOutsidePhone = hasOutsidePhone;
+
+  const outerMatch = fullText.match(OUTER_COUNTY_RE);
+  const hasCommuteBait = TAICHUNG_COMMUTE_BAIT_RE.test(allCopyText);
+  const hasOuterSiteAddress = OUTER_SITE_PREFIX_RE.test(fullText);
+  signals.outerMatch = outerMatch ? outerMatch[0] : null;
+  signals.hasCommuteBait = hasCommuteBait;
+
+  // 5a. Outer-county commute-bait trap: e.g. 彰化/南投/苗栗/竹北/青埔 claiming "15分鐘到台中高鐵"
+  if (outerMatch && hasCommuteBait && !hasTaichungPhone) {
+    return {
+      pass: false,
+      reason: 'outside_taichung_commute_bait',
+      details: `Outer county "${outerMatch[0]}" using Taichung commute-time marketing`,
+      signals,
+    };
+  }
+
+  // 5b. Explicit outer-county site address or outer-county phone without Taichung phone
+  if (hasOuterSiteAddress && !hasTaichungPhone) {
+    return {
+      pass: false,
+      reason: 'outside_taichung',
+      details: `Explicit outer-county site/reception location detected (${outerMatch?.[0] || 'unknown'})`,
+      signals,
+    };
+  }
+
+  if (hasOutsidePhone && !hasTaichungPhone) {
+    return {
+      pass: false,
+      reason: 'outside_taichung_phone',
+      details: `Non-Taichung landline detected (${landlines.find((p) => p.isOutsideTaichung)?.raw}) without Taichung 04-2/04-3 phone`,
+      signals,
+    };
+  }
+
+  // 5c. Outer-county location mentioned without positive Taichung physical-site evidence
+  if (outerMatch) {
+    // Strip commute-bait clauses before testing if genuine Taichung site evidence remains
+    const textWithoutCommuteBait = allCopyText.replace(
+      new RegExp(TAICHUNG_COMMUTE_BAIT_RE.source, 'gi'),
+      '',
+    );
+    const hasPositiveTaichungSite =
+      hasTaichungPhone ||
+      TAICHUNG_SITE_EVIDENCE_RE.test(pageName) ||
+      TAICHUNG_SITE_EVIDENCE_RE.test(textWithoutCommuteBait);
+
+    if (!hasPositiveTaichungSite) {
+      return {
+        pass: false,
+        reason: 'outside_taichung',
+        details: `Matched outer-county location "${outerMatch[0]}" with no Taichung site evidence`,
+        signals,
+      };
+    }
+  }
+
+  // Pass to Layer 3 mandatory Gemini multimodal audit
+  return {
+    pass: true,
+    reason: null,
+    details: 'Passed prefilter; queued for mandatory Gemini multimodal audit',
+    signals,
+  };
+}

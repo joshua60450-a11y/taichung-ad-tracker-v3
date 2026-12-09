@@ -1,0 +1,99 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  DEFAULT_GEMINI_PRIMARY_MODEL,
+  DEFAULT_GEMINI_FALLBACK_MODEL,
+} from './constants.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+export const ROOT_DIR = path.resolve(__dirname, '../..');
+
+/**
+ * Lightweight zero-dependency .env parser.
+ * Does not override environment variables already set in process.env.
+ */
+export function loadDotEnv(envFilePath = path.join(ROOT_DIR, '.env')) {
+  if (!fs.existsSync(envFilePath)) return {};
+  const loaded = {};
+  const raw = fs.readFileSync(envFilePath, 'utf8');
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eqIndex = trimmed.indexOf('=');
+    if (eqIndex <= 0) continue;
+    const key = trimmed.slice(0, eqIndex).trim();
+    let value = trimmed.slice(eqIndex + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    loaded[key] = value;
+    if (process.env[key] === undefined) {
+      process.env[key] = value;
+    }
+  }
+  return loaded;
+}
+
+/**
+ * Returns normalized runtime configuration from environment variables.
+ */
+export function getConfig(env = process.env) {
+  const r2AccountId = (env.R2_ACCOUNT_ID || '').trim();
+  const r2AccessKeyId = (env.R2_ACCESS_KEY_ID || '').trim();
+  const r2SecretAccessKey = (env.R2_SECRET_ACCESS_KEY || '').trim();
+  const r2Bucket = (env.R2_BUCKET || '').trim();
+  const r2PublicUrl = (env.R2_PUBLIC_URL || '').trim().replace(/\/+$/, '');
+
+  const r2Enabled = Boolean(
+    r2AccountId && r2AccessKeyId && r2SecretAccessKey && r2Bucket && r2PublicUrl,
+  );
+
+  return {
+    rootDir: ROOT_DIR,
+    paths: {
+      dataDir: path.join(ROOT_DIR, 'data'),
+      seedsDir: path.join(ROOT_DIR, 'data', 'seeds'),
+      pagesFile: path.join(ROOT_DIR, 'data', 'pages.json'),
+      pendingFile: path.join(ROOT_DIR, 'data', 'pending.json'),
+      rejectedAdsFile: path.join(ROOT_DIR, 'data', 'rejected-ads.json'),
+      discoveryStateFile: path.join(ROOT_DIR, 'data', 'discovery-state.json'),
+      cacheMediaDir: path.join(ROOT_DIR, '.cache', 'media'),
+      webDir: path.join(ROOT_DIR, 'web'),
+      webDataDir: path.join(ROOT_DIR, 'web', 'data'),
+      webAdsFile: path.join(ROOT_DIR, 'web', 'data', 'ads.json'),
+      webMetaFile: path.join(ROOT_DIR, 'web', 'data', 'meta.json'),
+      webMediaDir: path.join(ROOT_DIR, 'web', 'media'),
+    },
+    gemini: {
+      apiKey: (env.GEMINI_API_KEY || '').trim(),
+      primaryModel: (env.GEMINI_PRIMARY_MODEL || DEFAULT_GEMINI_PRIMARY_MODEL).trim(),
+      fallbackModel: (env.GEMINI_FALLBACK_MODEL || DEFAULT_GEMINI_FALLBACK_MODEL).trim(),
+      maxPerRun: Number.parseInt(env.GEMINI_MAX_PER_RUN || '120', 10) || 120,
+      delayMs: Number.parseInt(env.GEMINI_DELAY_MS || '1200', 10) || 1200,
+    },
+    r2: {
+      enabled: r2Enabled,
+      accountId: r2AccountId,
+      accessKeyId: r2AccessKeyId,
+      secretAccessKey: r2SecretAccessKey,
+      bucket: r2Bucket,
+      publicUrl: r2PublicUrl,
+      endpoint: r2AccountId ? `https://${r2AccountId}.r2.cloudflarestorage.com` : '',
+    },
+    crawler: {
+      headless: (env.PLAYWRIGHT_HEADLESS || 'true').toLowerCase() !== 'false',
+      maxScrolls: Number.parseInt(env.CRAWLER_MAX_SCROLLS || '80', 10) || 80,
+      scrollWaitMs: Number.parseInt(env.CRAWLER_SCROLL_WAIT_MS || '1800', 10) || 1800,
+    },
+    discovery: {
+      trackABatch: Number.parseInt(env.DISCOVERY_TRACK_A_BATCH || '10', 10) || 10,
+      trackBBatch: Number.parseInt(env.DISCOVERY_TRACK_B_BATCH || '8', 10) || 8,
+      trackCBatch: Number.parseInt(env.DISCOVERY_TRACK_C_BATCH || '8', 10) || 8,
+    },
+  };
+}

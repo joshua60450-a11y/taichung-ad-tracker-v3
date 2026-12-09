@@ -1,0 +1,116 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { TAICHUNG_DISTRICTS } from '../src/config/constants.js';
+import {
+  extractCanonicalPageIdFromHtml,
+  parsePageInput,
+  resolveCanonicalPageId,
+} from '../src/crawler/resolve-page-id.js';
+import {
+  buildTrackAQueries,
+  findUnboundMoiProjects,
+  parseMoiCsv,
+} from '../src/discovery/track-a-moi.js';
+import { buildTrackBQueries } from '../src/discovery/track-b-developers.js';
+import { buildFullTrackCPool, buildTrackCQueries } from '../src/discovery/track-c-geo.js';
+
+describe('4-Track Discovery & profile.php?id=615... Reverse Lookup', () => {
+  it('parses profile.php?id=615... and reverse-looks up real view_all_page_id', async () => {
+    const parsed = parsePageInput('https://www.facebook.com/profile.php?id=61551234567890');
+    assert.equal(parsed.kind, 'profile_615');
+    assert.equal(parsed.id, '61551234567890');
+
+    const resolved = await resolveCanonicalPageId(
+      'https://www.facebook.com/profile.php?id=61551234567890',
+      {
+        fetchImpl: async () => ({
+          text: async () =>
+            '<html><head><meta property="og:title" content="惠宇MY PARK | Facebook"></head>' +
+            '<body>{"delegate_page":{"id":"108372615294012"}}</body></html>',
+        }),
+      },
+    );
+
+    assert.equal(resolved.pageId, '108372615294012');
+    assert.equal(resolved.pageName, '惠宇MY PARK');
+    assert.equal(resolved.convertedFromProfileId, '61551234567890');
+  });
+
+  it('extracts direct view_all_page_id from Meta Ad Library URL without network call', async () => {
+    const res = await resolveCanonicalPageId(
+      'https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=TW&view_all_page_id=108372615294012',
+    );
+    assert.equal(res.pageId, '108372615294012');
+    assert.equal(res.source, 'direct');
+  });
+
+  it('Track A parses MOI CSV filtering strictly to 臺中市 and reconciles unbound projects', () => {
+    const csv = `\uFEFF縣市,鄉鎮市區,建案名稱,起造人,備查編號
+臺中市,北屯區,國泰MOST+,國泰建設,B001
+彰化縣,員林市,員林幸福城,彰化建設,N002
+台中市,西屯區,雙橡園4117,雙橡園開發,B003`;
+
+    const projects = parseMoiCsv(csv);
+    assert.equal(projects.length, 2);
+    assert.deepEqual(
+      projects.map((p) => p.project_name),
+      ['國泰MOST+', '雙橡園4117'],
+    );
+
+    const pagesState = {
+      pages: {
+        '1001': { page_id: '1001', category: 'taichung_project', project_name: '雙橡園4117' },
+      },
+    };
+    const { bound, unbound } = findUnboundMoiProjects(projects, pagesState);
+    assert.equal(bound.length, 1);
+    assert.equal(unbound.length, 1);
+    assert.equal(unbound[0].project_name, '國泰MOST+');
+
+    const batch = buildTrackAQueries(projects, pagesState, { cursor: 0, batchSize: 5 });
+    assert.equal(batch.queries.length, 1);
+    assert.equal(batch.queries[0].query, '國泰MOST+');
+  });
+
+  it('Track B rotates developer/agency roster and appends 台中 for multi-city developers', () => {
+    const roster = [
+      { name: '惠宇建設', role: 'taichung_developer' },
+      { name: '信義代銷', role: 'sales_agency' },
+      { name: '國泰建設', role: 'multi_city_developer' },
+    ];
+    const b1 = buildTrackBQueries(roster, { cursor: 0, batchSize: 2 });
+    assert.equal(b1.queries[0].query, '惠宇建設');
+    assert.equal(b1.queries[1].query, '信義代銷 台中');
+    assert.equal(b1.nextCursor, 2);
+  });
+
+  it('Track C pool covers all 29 Taichung districts, zones, and 04-2/04-3 phone prefixes', () => {
+    const pool = buildFullTrackCPool();
+    const districtEntries = pool.filter((x) => x.subtype === 'district');
+    assert.equal(districtEntries.length, 29);
+    for (const d of TAICHUNG_DISTRICTS) {
+      assert.ok(
+        districtEntries.some((x) => x.hint.district === d),
+        `Track C missing Taichung district: ${d}`,
+      );
+    }
+    assert.ok(pool.some((x) => x.subtype === 'phone_prefix' && x.query.includes('04-2')));
+    assert.ok(pool.some((x) => x.subtype === 'phone_prefix' && x.query.includes('04-3')));
+
+    // Verify disambiguation for 大安區
+    const daan = districtEntries.find((x) => x.hint.district === '大安區');
+    assert.ok(daan.query.includes('台中大安區'));
+
+    const batch = buildTrackCQueries({ cursor: 0, batchSize: 8 });
+    assert.equal(batch.queries.length, 8);
+    assert.equal(batch.nextCursor, 8);
+  });
+
+  it('extractCanonicalPageIdFromHtml prefers non-615 delegate ID over original 615 ID', () => {
+    const res = extractCanonicalPageIdFromHtml(
+      '{"page_id":"61550000111122","delegate_page":{"id":"109876543210"}}',
+      '61550000111122',
+    );
+    assert.equal(res.pageId, '109876543210');
+  });
+});

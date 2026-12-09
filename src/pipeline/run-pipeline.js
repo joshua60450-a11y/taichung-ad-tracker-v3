@@ -1,0 +1,335 @@
+import { GeminiAuditor } from '../ai/gemini-auditor.js';
+import { crawlAdLibraryTarget, launchCrawlerBrowser } from '../crawler/meta-ad-library.js';
+import { buildTrackAQueries, loadMoiTaichungProjects } from '../discovery/track-a-moi.js';
+import { buildTrackBQueries, loadDeveloperRoster } from '../discovery/track-b-developers.js';
+import { buildTrackCQueries } from '../discovery/track-c-geo.js';
+import { prefilterAd } from '../filters/prefilter.js';
+import { MediaStore } from '../storage/media-store.js';
+import { formatTaipeiISO } from '../utils/time.js';
+import { processPendingQueue } from './audit-queue.js';
+import { reconcilePageAdLifecycle } from './lifecycle.js';
+import { StateStore } from './state-store.js';
+
+/**
+ * Main 3-Layer Pipeline Orchestrator.
+ *
+ * Execution order:
+ * 1. Priority drain existing `data/pending.json` backlog (from any prior 429 pause).
+ * 2. Layer 1 Crawl: Crawl all known pages in `data/pages.json` (`taichung_project`,
+ *    `multi_city_developer`, `manual_watchlist`; strictly skip `rejected`).
+ *    - Known `taichung_project` pages scroll ALL THE WAY TO BOTTOM to capture 0-text teasers too.
+ *    - Strictly check `reachedEnd === true` before marking unseen active ads `ended`.
+ * 3. Layer 2 Discovery (Tracks A + B + C):
+ *    - Track A: Unbound MOI Taichung pre-sale projects
+ *    - Track B: Taichung developer & sales agency roster rotation
+ *    - Track C: Taichung zones × 04-2/04-3 × all 29 districts batch rotation
+ * 4. Queue new candidates that pass zero-false-positive prefilter (and aren't in `rejected-ads.json`
+ *    or `web/data/ads.json`) into `data/pending.json`.
+ * 5. Layer 3 Mandatory Gemini Multimodal Audit:
+ *    - Drain newly queued items through Gemini (3.5-flash-lite -> 3.1-flash-lite fallback).
+ *    - Update `web/data/meta.json` system monitor telemetry (accurate Asia/Taipei `last_updated`).
+ */
+
+export function buildSystemMeta({ stateStore, config, lastRunSummary = null }) {
+  const ads = stateStore.loadPublishedAds();
+  const pages = Object.values(stateStore.loadPages().pages || {});
+  const pendingCount = Object.keys(stateStore.loadPending().items || {}).length;
+  const rejectedAdsCount = Object.keys(stateStore.loadRejectedAds().rejected || {}).length;
+
+  const activeAds = ads.filter((a) => a.status === 'active');
+  const endedAds = ads.filter((a) => a.status === 'ended');
+
+  const pageCounts = {
+    taichung_project: pages.filter((p) => p.category === 'taichung_project').length,
+    multi_city_developer: pages.filter((p) => p.category === 'multi_city_developer').length,
+    manual_watchlist: pages.filter((p) => p.category === 'manual_watchlist').length,
+    rejected: pages.filter((p) => p.category === 'rejected').length,
+    total_tracked: pages.filter((p) => p.category !== 'rejected').length,
+  };
+
+  const uniqueProjects = new Set(
+    ads.map((a) => `${a.page_id}::${a.project_name || a.page_name}`),
+  ).size;
+
+  const totalVariants = activeAds.reduce(
+    (sum, a) => sum + Math.max(1, Number(a.collation_count) || 1),
+    0,
+  );
+
+  return {
+    version: '3.0.0',
+    timezone: 'Asia/Taipei',
+    last_updated: formatTaipeiISO(),
+    media_storage_mode: config.r2?.enabled ? 'r2' : 'local',
+    gemini_models: {
+      primary: config.gemini.primaryModel,
+      fallback: config.gemini.fallbackModel,
+    },
+    counts: {
+      total_ads: ads.length,
+      active_ads: activeAds.length,
+      ended_ads: endedAds.length,
+      active_variants: totalVariants,
+      unique_projects: uniqueProjects,
+      pending_queue: pendingCount,
+      rejected_ads_forever: rejectedAdsCount,
+      pages: pageCounts,
+    },
+    last_run: lastRunSummary || stateStore.loadMeta().last_run || null,
+  };
+}
+
+export async function runPipeline(config, options = {}) {
+  const {
+    skipDiscovery = false,
+    discoverOnly = false,
+    auditOnly = false,
+    moiCsvPath = null,
+    logger = console,
+  } = options;
+
+  const stateStore = new StateStore(config.paths);
+  const mediaStore = new MediaStore(config);
+  const startedAt = formatTaipeiISO();
+
+  const summary = {
+    started_at: startedAt,
+    finished_at: null,
+    pages_crawled: 0,
+    pages_reached_end: 0,
+    discovery_queries_run: 0,
+    candidates_found: 0,
+    prefilter_rejected: 0,
+    queued_for_gemini: 0,
+    ads_marked_ended: 0,
+    gemini_audit: { attempted: 0, approved: 0, rejected: 0, deferredQuota: 0, errors: 0, quotaHit: false },
+  };
+
+  const auditor = config.gemini.apiKey
+    ? new GeminiAuditor({
+        apiKey: config.gemini.apiKey,
+        primaryModel: config.gemini.primaryModel,
+        fallbackModel: config.gemini.fallbackModel,
+      })
+    : null;
+
+  const enqueueCandidates = (ads, { pageCategory = null, discoveryTrack = null, discoveryHint = null } = {}) => {
+    const pendingState = stateStore.loadPending();
+    const rejectedState = stateStore.loadRejectedAds();
+    const publishedIds = new Set(stateStore.loadPublishedAds().map((a) => String(a.ad_archive_id)));
+    const pagesState = stateStore.loadPages();
+
+    for (const ad of ads) {
+      const id = String(ad.ad_archive_id || '');
+      if (!id) continue;
+      summary.candidates_found += 1;
+
+      // Skip already published, permanently rejected, or already queued
+      if (publishedIds.has(id) || rejectedState.rejected[id] || pendingState.items[id]) {
+        continue;
+      }
+
+      const knownPage = ad.page_id ? pagesState.pages[String(ad.page_id)] : null;
+      const effectiveCategory = pageCategory || knownPage?.category || null;
+
+      const check = prefilterAd(ad, { pageCategory: effectiveCategory });
+      if (!check.pass) {
+        summary.prefilter_rejected += 1;
+        stateStore.markAdPermanentlyRejected(id, {
+          reason: check.reason,
+          details: check.details,
+          pageId: ad.page_id,
+          pageName: ad.page_name,
+          source: 'prefilter',
+        });
+        continue;
+      }
+
+      pendingState.items[id] = {
+        ...ad,
+        queued_at: formatTaipeiISO(),
+        retry_count: 0,
+        last_error: null,
+        discovery_track: discoveryTrack,
+        discovery_hint: discoveryHint,
+      };
+      summary.queued_for_gemini += 1;
+    }
+
+    stateStore.savePending(pendingState);
+  };
+
+  // Phase 0: Priority drain existing pending.json backlog first
+  const initialPendingCount = Object.keys(stateStore.loadPending().items || {}).length;
+  if (initialPendingCount > 0 && auditor && !discoverOnly) {
+    logger.log(`[Phase 0] Draining ${initialPendingCount} pending items from data/pending.json first...`);
+    const drainStats = await processPendingQueue({
+      stateStore,
+      mediaStore,
+      auditor,
+      maxPerRun: config.gemini.maxPerRun,
+      delayMs: config.gemini.delayMs,
+      logger,
+    });
+    Object.assign(summary.gemini_audit, drainStats);
+  }
+
+  // Phase 1 & 2: Playwright Crawling (Layer 1 known pages + Layer 2 Discovery Tracks A/B/C)
+  if (!auditOnly) {
+    const { browser, context } = await launchCrawlerBrowser({
+      headless: config.crawler.headless,
+    });
+
+    try {
+      // Layer 1: Known pages crawl
+      if (!discoverOnly) {
+        const pagesState = stateStore.loadPages();
+        const activePages = Object.values(pagesState.pages || {}).filter(
+          (p) => p.category !== 'rejected',
+        );
+        logger.log(`[Layer 1] Crawling ${activePages.length} tracked pages...`);
+
+        let publishedAds = stateStore.loadPublishedAds();
+
+        for (const pageRec of activePages) {
+          summary.pages_crawled += 1;
+          const result = await crawlAdLibraryTarget(context, {
+            pageId: pageRec.page_id,
+            activeStatus: 'active',
+            maxScrolls: config.crawler.maxScrolls,
+            scrollWaitMs: config.crawler.scrollWaitMs,
+          });
+
+          if (result.reachedEnd) {
+            summary.pages_reached_end += 1;
+          }
+
+          logger.log(
+            `  [Page ${pageRec.page_id} | ${pageRec.page_name || pageRec.project_name || 'unnamed'}] ` +
+              `ads=${result.ads.length} reachedEnd=${result.reachedEnd} (${result.endReason})`,
+          );
+
+          // Update lifecycle ONLY marking ended when reachedEnd === true
+          const reconciled = reconcilePageAdLifecycle(publishedAds, {
+            pageId: pageRec.page_id,
+            activeAds: result.ads,
+            reachedEnd: result.reachedEnd,
+            error: result.error,
+          });
+          publishedAds = reconciled.updatedAds;
+          summary.ads_marked_ended += reconciled.markedEndedIds.length;
+
+          // Update page crawl telemetry
+          pagesState.pages[pageRec.page_id] = {
+            ...pageRec,
+            page_name: pageRec.page_name || result.ads[0]?.page_name || '',
+            last_crawled_at: formatTaipeiISO(),
+            last_reached_end: result.reachedEnd,
+            last_active_ad_count: result.ads.length,
+          };
+
+          // Queue unseen ads from this page for mandatory Gemini audit
+          enqueueCandidates(result.ads, {
+            pageCategory: pageRec.category,
+            discoveryTrack: 'layer1_known_page',
+          });
+        }
+
+        stateStore.savePages(pagesState);
+        if (publishedAds.length > 0) {
+          stateStore.savePublishedAds(publishedAds);
+        }
+      }
+
+      // Layer 2: Systematic Discovery Tracks A + B + C
+      if (!skipDiscovery) {
+        const discoveryState = stateStore.loadDiscoveryState();
+        const pagesState = stateStore.loadPages();
+
+        const moiProjects = loadMoiTaichungProjects(config.paths.seedsDir, {
+          importCsvPath: moiCsvPath,
+        });
+        const trackA = buildTrackAQueries(moiProjects, pagesState, {
+          cursor: discoveryState.track_a_cursor,
+          batchSize: config.discovery.trackABatch,
+        });
+
+        const roster = loadDeveloperRoster(config.paths.seedsDir);
+        const trackB = buildTrackBQueries(roster, {
+          cursor: discoveryState.track_b_cursor,
+          batchSize: config.discovery.trackBBatch,
+        });
+
+        const trackC = buildTrackCQueries({
+          cursor: discoveryState.track_c_cursor,
+          batchSize: config.discovery.trackCBatch,
+        });
+
+        const allQueries = [...trackA.queries, ...trackB.queries, ...trackC.queries];
+        logger.log(
+          `[Layer 2 Discovery] Running ${allQueries.length} queries (Track A: ${trackA.queries.length}, Track B: ${trackB.queries.length}, Track C: ${trackC.queries.length})`,
+        );
+
+        for (const qItem of allQueries) {
+          summary.discovery_queries_run += 1;
+          const res = await crawlAdLibraryTarget(context, {
+            query: qItem.query,
+            activeStatus: 'active',
+            maxScrolls: Math.min(25, config.crawler.maxScrolls),
+            scrollWaitMs: config.crawler.scrollWaitMs,
+          });
+          logger.log(`  [${qItem.track}] "${qItem.query}" -> ${res.ads.length} raw ads`);
+          enqueueCandidates(res.ads, {
+            discoveryTrack: qItem.track,
+            discoveryHint: qItem.hint,
+          });
+        }
+
+        stateStore.saveDiscoveryState({
+          ...discoveryState,
+          track_a_cursor: trackA.nextCursor,
+          track_b_cursor: trackB.nextCursor,
+          track_c_cursor: trackC.nextCursor,
+          last_discovery_at: formatTaipeiISO(),
+        });
+      }
+    } finally {
+      await browser.close().catch(() => {});
+    }
+  }
+
+  // Phase 3: Mandatory Gemini Audit for remaining/new pending items
+  const remainingBudget = Math.max(0, config.gemini.maxPerRun - summary.gemini_audit.attempted);
+  if (!discoverOnly && !summary.gemini_audit.quotaHit && remainingBudget > 0) {
+    if (!auditor) {
+      logger.warn(
+        '[Layer 3] GEMINI_API_KEY not set — candidates safely preserved in data/pending.json and NOT written to web/data/ads.json.',
+      );
+    } else {
+      const pendingNow = Object.keys(stateStore.loadPending().items || {}).length;
+      if (pendingNow > 0) {
+        logger.log(`[Layer 3] Auditing up to ${Math.min(remainingBudget, pendingNow)} pending ads with Gemini...`);
+        const stats = await processPendingQueue({
+          stateStore,
+          mediaStore,
+          auditor,
+          maxPerRun: remainingBudget,
+          delayMs: config.gemini.delayMs,
+          logger,
+        });
+        summary.gemini_audit.attempted += stats.attempted;
+        summary.gemini_audit.approved += stats.approved;
+        summary.gemini_audit.rejected += stats.rejected;
+        summary.gemini_audit.deferredQuota += stats.deferredQuota;
+        summary.gemini_audit.errors += stats.errors;
+        summary.gemini_audit.quotaHit = summary.gemini_audit.quotaHit || stats.quotaHit;
+      }
+    }
+  }
+
+  summary.finished_at = formatTaipeiISO();
+  const meta = buildSystemMeta({ stateStore, config, lastRunSummary: summary });
+  stateStore.saveMeta(meta);
+
+  return { summary, meta };
+}

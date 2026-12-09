@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台中新建案 Meta 付費廣告追蹤儀表板｜FB / IG / Threads</title>
+  <meta
+    name="description"
+    content="專注台中市 29 行政區預售屋、新成屋與建商代銷推案之 Meta Ad Library 公開廣告追蹤儀表板，結合三層爬蟲架構與 Gemini 多模態審核。"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- System Monitor Status Bar -->
+  <div class="status-strip" role="region" aria-label="系統監控狀態列">
+    <div class="container status-strip__inner">
+      <div class="status-strip__items">
+        <span class="status-chip" id="status-updated">
+          <span class="status-label">更新時間（台灣）</span>
+          <strong id="meta-last-updated">載入中…</strong>
+        </span>
+        <span class="status-chip">
+          <span class="status-label">追蹤粉專</span>
+          <strong id="meta-pages-count">0</strong>
+        </span>
+        <span class="status-chip">
+          <span class="status-label">待審佇列</span>
+          <strong id="meta-pending-count">0</strong>
+        </span>
+        <span class="status-chip">
+          <span class="status-label">媒體模式</span>
+          <strong id="meta-storage-mode">本機 web/media/</strong>
+        </span>
+        <span class="status-chip status-chip--hide-sm">
+          <span class="status-label">AI 把關</span>
+          <strong id="meta-gemini-model">gemini-3.5-flash-lite</strong>
+        </span>
+      </div>
+      <div class="status-strip__actions">
+        <button type="button" class="btn btn--ghost-xs" id="btn-open-audit">
+          覆蓋率稽核 CLI
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preview Mode Notice Banner (Hidden unless preview mode active) -->
+  <div class="preview-banner hidden" id="preview-banner" role="status">
+    <div class="container preview-banner__inner">
+      <span>
+        目前為 <strong>介面展示預覽模式</strong>（瀏覽器記憶體範例資料，<code>web/data/ads.json</code> 嚴格維持 0 筆未審資料）。
+      </span>
+      <button type="button" class="btn btn--secondary-xs" id="btn-exit-preview">
+        返回真實資料視圖
+      </button>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <div class="brand-block">
+        <p class="eyebrow">TAICHUNG 29 DISTRICTS · META AD LIBRARY INTELLIGENCE</p>
+        <h1 class="site-title">台中新建案 Meta 付費廣告追蹤儀表板</h1>
+        <p class="site-subtitle">
+          嚴格鎖定實體基地位於台中市 29 行政區之預售屋、新成屋與建商／代銷推案（FB / IG / Threads），100% 經 Gemini 多模態把關。
+        </p>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn--outline" id="btn-export-csv">
+          匯出 CSV（UTF-8 BOM）
+        </button>
+        <button type="button" class="btn btn--primary" id="btn-toggle-favorites">
+          我的收藏（<span id="favorites-count-badge">0</span>）
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Project Deep-Link Banner (Shown when ?project=...&page_id=... is active) -->
+    <section class="project-banner hidden" id="project-banner" aria-label="單一建案檢視">
+      <div class="project-banner__top">
+        <div>
+          <span class="project-banner__kicker">建案專屬檢視（可分享連結）</span>
+          <h2 class="project-banner__title" id="project-banner-title">建案名稱</h2>
+          <p class="project-banner__meta" id="project-banner-meta"></p>
+        </div>
+        <div class="project-banner__actions">
+          <a
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--primary"
+            id="project-banner-meta-link"
+          >
+            直連 Meta 粉專檔案庫 ↗
+          </a>
+          <button type="button" class="btn btn--outline" id="btn-copy-project-link">
+            複製分享連結
+          </button>
+          <button type="button" class="btn btn--ghost" id="btn-clear-project">
+            返回全案總覽
+          </button>
+        </div>
+      </div>
+      <div class="project-banner__stats">
+        <div class="mini-stat">
+          <span class="mini-stat__label">投放中組數</span>
+          <strong class="mini-stat__value" id="project-stat-active">0</strong>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat__label">含多版本總數</span>
+          <strong class="mini-stat__value" id="project-stat-variants">0</strong>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat__label">已下架組數</span>
+          <strong class="mini-stat__value" id="project-stat-ended">0</strong>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat__label">最長投放天數</span>
+          <strong class="mini-stat__value" id="project-stat-longest">0 天</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Overview KPI Strip -->
+    <section class="kpi-grid" aria-label="總覽核心指標">
+      <button type="button" class="kpi-card" data-kpi-action="active" id="kpi-active">
+        <span class="kpi-card__label">投放中廣告組數</span>
+        <strong class="kpi-card__value" id="val-kpi-active">0</strong>
+        <span class="kpi-card__sub">點擊篩選投放中</span>
+      </button>
+      <button type="button" class="kpi-card" data-kpi-action="all" id="kpi-variants">
+        <span class="kpi-card__label">含多版本總數</span>
+        <strong class="kpi-card__value" id="val-kpi-variants">0</strong>
+        <span class="kpi-card__sub">合計 collation_count</span>
+      </button>
+      <button type="button" class="kpi-card" data-kpi-action="all" id="kpi-projects">
+        <span class="kpi-card__label">涵蓋新建案數</span>
+        <strong class="kpi-card__value" id="val-kpi-projects">0</strong>
+        <span class="kpi-card__sub">已通過 Gemini 審核</span>
+      </button>
+      <button type="button" class="kpi-card" data-kpi-action="all" id="kpi-districts">
+        <span class="kpi-card__label">台中行政區覆蓋</span>
+        <strong class="kpi-card__value" id="val-kpi-districts">0 / 29</strong>
+        <span class="kpi-card__sub">僅限台中市 29 區</span>
+      </button>
+      <button type="button" class="kpi-card" data-kpi-action="ended" id="kpi-ended">
+        <span class="kpi-card__label">已下架歷史素材</span>
+        <strong class="kpi-card__value" id="val-kpi-ended">0</strong>
+        <span class="kpi-card__sub">點擊檢視歷史下架</span>
+      </button>
+      <button type="button" class="kpi-card" data-kpi-action="longest" id="kpi-avg-days">
+        <span class="kpi-card__label">投放中平均天數</span>
+        <strong class="kpi-card__value" id="val-kpi-avg-days">0 天</strong>
+        <span class="kpi-card__sub">點擊依投放最久排序</span>
+      </button>
+    </section>
+
+    <!-- Linked Analytical Charts Section -->
+    <section class="charts-grid" aria-label="互動聯動分析圖表">
+      <article class="panel">
+        <div class="panel__header">
+          <div>
+            <h2 class="panel__title">訴求分佈圖</h2>
+            <p class="panel__hint">點擊長條聯動篩選核心與次要訴求</p>
+          </div>
+          <span class="panel__badge" id="badge-appeal-total">0 筆</span>
+        </div>
+        <div class="bar-chart" id="chart-appeals"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel__header">
+          <div>
+            <h2 class="panel__title">台中行政區分佈圖</h2>
+            <p class="panel__hint">點擊任一行政區聯動篩選素材庫</p>
+          </div>
+          <span class="panel__badge" id="badge-district-total">0 區</span>
+        </div>
+        <div class="bar-chart" id="chart-districts"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel__header">
+          <div>
+            <h2 class="panel__title">投放平台分佈</h2>
+            <p class="panel__hint">FB / IG / Threads 點擊聯動篩選</p>
+          </div>
+        </div>
+        <div class="platform-chart" id="chart-platforms"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel__header">
+          <div>
+            <h2 class="panel__title">長青廣告 Top 5</h2>
+            <p class="panel__hint">投放天數最長素材，點擊檢視建案或詳情</p>
+          </div>
+        </div>
+        <ol class="top-list" id="chart-evergreen"></ol>
+      </article>
+    </section>
+
+    <!-- Creative Library Filter Toolbar -->
+    <section class="library-section" aria-label="新建案廣告素材庫">
+      <div class="toolbar">
+        <div class="toolbar__row">
+          <div class="search-wrap">
+            <label for="filter-search" class="sr-only">搜尋建案、建商、重劃區或文案</label>
+            <input
+              type="search"
+              id="filter-search"
+              class="input-control"
+              placeholder="搜尋建案名、建商／代銷、重劃區、文案關鍵字或 Ad ID…"
+            />
+          </div>
+
+          <div class="segmented" role="group" aria-label="投放狀態篩選">
+            <button type="button" class="segmented__btn is-active" data-status="active">投放中</button>
+            <button type="button" class="segmented__btn" data-status="all">全部</button>
+            <button type="button" class="segmented__btn" data-status="ended">已下架</button>
+          </div>
+        </div>
+
+        <div class="toolbar__row toolbar__row--selects">
+          <select id="filter-district" class="select-control" aria-label="篩選台中行政區">
+            <option value="">全部行政區（台中 29 區）</option>
+          </select>
+
+          <select id="filter-platform" class="select-control" aria-label="篩選投放平台">
+            <option value="">全部平台（FB / IG / Threads）</option>
+            <option value="FACEBOOK">Facebook</option>
+            <option value="INSTAGRAM">Instagram</option>
+            <option value="THREADS">Threads</option>
+            <option value="MESSENGER">Messenger</option>
+            <option value="AUDIENCE_NETWORK">Audience Network</option>
+          </select>
+
+          <select id="filter-appeal" class="select-control" aria-label="篩選主打訴求">
+            <option value="">全部核心訴求</option>
+          </select>
+
+          <select id="filter-sort" class="select-control" aria-label="排序方式">
+            <option value="newest">排序：最新上線</option>
+            <option value="longest">排序：投放最久（長青）</option>
+            <option value="variants">排序：多版本最多</option>
+            <option value="updated">排序：最近觀測</option>
+          </select>
+
+          <button type="button" class="btn btn--ghost" id="btn-reset-filters">
+            重設篩選
+          </button>
+        </div>
+
+        <div class="active-filters" id="active-filters">
+          <span class="result-count" id="result-count">共 0 組素材</span>
+          <div class="filter-chips" id="filter-chips"></div>
+        </div>
+      </div>
+
+      <!-- Empty / Onboarding State -->
+      <div class="empty-state hidden" id="empty-state">
+        <h3 class="empty-state__title" id="empty-state-title">尚無符合條件的已審核台中新建案廣告</h3>
+        <p class="empty-state__desc" id="empty-state-desc">
+          本儀表板嚴格遵守「未經 Gemini 多模態審核絕不寫入 <code>web/data/ads.json</code>」原則。請於本機完成第一次爬蟲與審核，或先啟用離線範例資料體驗完整互動介面。
+        </p>
+        <div class="empty-state__commands" id="empty-state-commands">
+          <pre><code>cp .env.example .env      # 填入 GEMINI_API_KEY
+npx playwright install chromium
+npm run crawl             # 執行三層爬蟲 + Gemini 強制多模態把關
+npm run audit             # 檢視覆蓋率與資料完整性報告</code></pre>
+        </div>
+        <div class="empty-state__actions">
+          <button type="button" class="btn btn--primary" id="btn-load-preview">
+            啟用介面展示預覽（範例資料）
+          </button>
+          <button type="button" class="btn btn--outline hidden" id="btn-empty-reset">
+            清除目前篩選條件
+          </button>
+        </div>
+      </div>
+
+      <!-- Creative Cards Grid -->
+      <div class="cards-grid" id="cards-grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <p>
+        台中新建案 Meta 付費廣告追蹤儀表板 v3 · 資料來源為公開 Meta Ad Library · 嚴格限定台中市 29 行政區新建案
+      </p>
+      <p class="site-footer__mono">
+        Zero-Build Static RWD · Playwright + @google/genai &gt;= 3.5.0 · Dual-Mode Local / Cloudflare R2
+      </p>
+    </div>
+  </footer>
+
+  <!-- Large Creative Detail Modal -->
+  <div class="modal-backdrop hidden" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal__header">
+        <div>
+          <div class="modal__badges" id="modal-badges"></div>
+          <h2 class="modal__title" id="modal-title">建案素材詳情</h2>
+        </div>
+        <button type="button" class="modal__close" id="btn-close-modal" aria-label="關閉視窗">✕</button>
+      </div>
+      <div class="modal__body">
+        <div class="modal__media-col">
+          <div class="modal-stage" id="modal-stage"></div>
+          <div class="modal-media-bar">
+            <div class="modal-carousel-nav" id="modal-carousel-nav"></div>
+            <a
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn--outline btn--sm"
+              id="modal-original-link"
+            >
+              開新分頁看原圖 ↗
+            </a>
+          </div>
+        </div>
+        <div class="modal__info-col">
+          <div class="ai-summary-box">
+            <span class="ai-summary-box__label">Gemini 多模態情報摘要</span>
+            <p id="modal-ai-summary"></p>
+          </div>
+
+          <dl class="detail-grid" id="modal-detail-grid"></dl>
+
+          <div class="copy-box">
+            <h3 class="copy-box__title">完整廣告文案</h3>
+            <p class="copy-box__headline" id="modal-link-title"></p>
+            <div class="copy-box__body" id="modal-ad-body"></div>
+          </div>
+
+          <div class="notes-box">
+            <div class="notes-box__head">
+              <label for="modal-note-input" class="notes-box__label">個人收藏與研究筆記（存於瀏覽器 localStorage）</label>
+              <button type="button" class="btn btn--ghost-xs" id="modal-fav-btn">☆ 加入收藏</button>
+            </div>
+            <textarea
+              id="modal-note-input"
+              class="notes-textarea"
+              rows="3"
+              placeholder="記錄此素材的創意亮點、受眾推測、競品比較筆記…"
+            ></textarea>
+            <div class="notes-box__foot">
+              <span class="save-indicator" id="modal-save-indicator">自動儲存至本機瀏覽器</span>
+            </div>
+          </div>
+
+          <div class="modal__links">
+            <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn--primary" id="modal-ad-lib-link">
+              前往 Meta 廣告檔案庫原帖 ↗
+            </a>
+            <a href="#" class="btn btn--outline" id="modal-project-link">
+              檢視本建案全部素材
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Coverage Audit CLI Modal -->
+  <div class="modal-backdrop hidden" id="audit-modal" role="dialog" aria-modal="true" aria-labelledby="audit-modal-title">
+    <div class="modal modal--narrow">
+      <div class="modal__header">
+        <div>
+          <span class="eyebrow">COVERAGE & INTEGRITY AUDIT</span>
+          <h2 class="modal__title" id="audit-modal-title">覆蓋率與資料完整性稽核 CLI</h2>
+        </div>
+        <button type="button" class="modal__close" id="btn-close-audit" aria-label="關閉稽核提示">✕</button>
+      </div>
+      <div class="modal__body modal__body--single">
+        <div class="audit-metrics" id="audit-metrics"></div>
+        <div class="cli-card">
+          <div class="cli-card__head">
+            <span>於專案根目錄執行覆蓋率稽核指令：</span>
+            <button type="button" class="btn btn--ghost-xs" id="btn-copy-audit-cmd">複製指令</button>
+          </div>
+          <pre><code>npm run audit</code></pre>
+          <p class="cli-card__desc">
+            此指令會檢查 Layer 1 <code>data/pages.json</code> 分類統計、Track A 內政部臺中市預售屋備查清冊未綁定比率、台中市 29 行政區覆蓋率、<code>data/pending.json</code> 暫存媒體健康度，並驗證 <code>web/data/ads.json</code> 100% 通過 Gemini 把關與零 <code>{{...}}</code> 佔位符殘留，同時刷新 <code>web/data/meta.json</code>。
+          </p>
+        </div>
+        <div class="cli-card">
+          <div class="cli-card__head">
+            <span>常用營運指令速查</span>
+          </div>
+          <pre><code># Track D 手動新增粉專（自動反查 profile.php?id=615...）
+npm run add-page -- "https://www.facebook.com/profile.php?id=615..." --category taichung_project --district "北屯區"
+
+# 429 額度恢復後優先補審待審佇列
+npm run audit-ai
+
+# 日後一鍵無痛搬遷本機 web/media/ 至 Cloudflare R2
+npm run migrate-r2 -- --clean-local</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

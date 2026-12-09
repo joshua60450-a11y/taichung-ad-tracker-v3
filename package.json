@@ -1,0 +1,23 @@
+{
+  "name": "taichung-ad-tracker-v3",
+  "version": "3.0.0",
+  "description": "台中新建案 Meta 付費廣告追蹤儀表板（FB / IG / Threads）— 三層架構 + Gemini 多模態把關 + 零誤殺過濾 + 純靜態 RWD 儀表板",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "crawl": "node src/cli/crawl.js",
+    "discover": "node src/cli/crawl.js --discover-only",
+    "audit-ai": "node src/cli/crawl.js --audit-only",
+    "add-page": "node src/cli/add-page.js",
+    "audit": "node src/cli/audit.js",
+    "migrate-r2": "node src/cli/migrate-r2.js",
+    "test": "node --test test/*.test.js",
+    "preview": "npx --yes serve web -l 4173"
+  },
+  "dependencies": {
+    "@google/genai": ">=3.5.0",
+    "playwright": "^1.65.2"
+  }
+}

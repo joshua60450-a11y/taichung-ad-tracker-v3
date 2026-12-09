@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1125" width="900" height="1125">
+  <defs>
+    <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E3540"/>
+      <stop offset="60%" stop-color="#355866"/>
+      <stop offset="100%" stop-color="#D8C7B4"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="1125" fill="url(#sky1)"/>
+  <!-- Architectural Tower Silhouette -->
+  <rect x="190" y="210" width="230" height="650" fill="#EAE3D8" opacity="0.95"/>
+  <rect x="420" y="290" width="250" height="570" fill="#D4C7B5" opacity="0.96"/>
+  <!-- Architectural Balcony Grid -->
+  <g stroke="#2C3E47" stroke-width="2" opacity="0.35">
+    <line x1="205" y1="260" x2="405" y2="260"/><line x1="205" y1="310" x2="405" y2="310"/>
+    <line x1="205" y1="360" x2="405" y2="360"/><line x1="205" y1="410" x2="405" y2="410"/>
+    <line x1="205" y1="460" x2="405" y2="460"/><line x1="205" y1="510" x2="405" y2="510"/>
+    <line x1="205" y1="560" x2="405" y2="560"/><line x1="205" y1="610" x2="405" y2="610"/>
+    <line x1="205" y1="660" x2="405" y2="660"/><line x1="205" y1="710" x2="405" y2="710"/>
+    <line x1="435" y1="340" x2="655" y2="340"/><line x1="435" y1="395" x2="655" y2="395"/>
+    <line x1="435" y1="450" x2="655" y2="450"/><line x1="435" y1="505" x2="655" y2="505"/>
+    <line x1="435" y1="560" x2="655" y2="560"/><line x1="435" y1="615" x2="655" y2="615"/>
+    <line x1="435" y1="670" x2="655" y2="670"/><line x1="435" y1="725" x2="655" y2="725"/>
+  </g>
+  <!-- Greenery Park Foreground -->
+  <path d="M0 840 Q220 790 450 830 T900 815 L900 1125 L0 1125 Z" fill="#1F4A45"/>
+  <rect x="0" y="885" width="900" height="240" fill="#172026" opacity="0.94"/>
+  <!-- Editorial Typography -->
+  <text x="72" y="955" fill="#D59B78" font-family="sans-serif" font-size="24" letter-spacing="6">TAICHUNG 14TH REDEVELOPMENT ZONE</text>
+  <text x="72" y="1020" fill="#FFFFFF" font-family="sans-serif" font-size="52" font-weight="700">北屯十四期・低密度森態首排</text>
+  <text x="72" y="1074" fill="#CBD5DC" font-family="sans-serif" font-size="26">38–52 坪均質三房｜接待會館 (04) 2422-0000（UI 範例預覽圖）</text>
+</svg>

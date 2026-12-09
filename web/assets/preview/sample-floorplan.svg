@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+  <rect width="1200" height="675" fill="#F2ECE2"/>
+  <rect x="52" y="52" width="1096" height="571" fill="#FFFFFF" stroke="#1F5E5B" stroke-width="2"/>
+  <!-- Schematic Floorplan Lines -->
+  <g stroke="#171C22" stroke-width="3" fill="none">
+    <rect x="110" y="120" width="440" height="420"/>
+    <line x1="110" y1="300" x2="350" y2="300"/>
+    <line x1="350" y1="120" x2="350" y2="540"/>
+    <line x1="350" y1="350" x2="550" y2="350"/>
+  </g>
+  <rect x="114" y="124" width="232" height="172" fill="#E8EFEA"/>
+  <rect x="354" y="124" width="192" height="222" fill="#F6EBE4"/>
+  <text x="195" y="218" fill="#1F5E5B" font-family="sans-serif" font-size="22" font-weight="600">大客餐廳</text>
+  <text x="415" y="242" fill="#B85D3B" font-family="sans-serif" font-size="22" font-weight="600">主臥套房</text>
+  <text x="195" y="425" fill="#475467" font-family="sans-serif" font-size="20">次臥雙面採光</text>
+  <text x="412" y="455" fill="#475467" font-family="sans-serif" font-size="20">獨立廚房</text>
+  <!-- Right Info Column -->
+  <text x="615" y="175" fill="#B85D3B" font-family="sans-serif" font-size="20" font-weight="700" letter-spacing="3">FLOORPLAN ANALYSIS</text>
+  <text x="615" y="245" fill="#171C22" font-family="sans-serif" font-size="44" font-weight="700">西屯水湳・雙面採光三房</text>
+  <text x="615" y="310" fill="#52606D" font-family="sans-serif" font-size="24">零走道浪費｜雙衛浴開窗｜景觀大陽台</text>
+  <rect x="615" y="365" width="460" height="110" rx="8" fill="#171C22"/>
+  <text x="645" y="415" fill="#F2ECE2" font-family="sans-serif" font-size="22">工程零付款方案・首付 88 萬起</text>
+  <text x="645" y="452" fill="#D59B78" font-family="sans-serif" font-size="18">object-fit: contain 完整呈現格局圖不裁切（範例預覽）</text>
+</svg>
