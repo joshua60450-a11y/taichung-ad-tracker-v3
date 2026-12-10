@@ -36,10 +36,10 @@
     "developer": "精銳建設",
     "district": "西屯區",
     "zone": "中科特區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "空間格局",
-      "景觀綠意",
+      "格局建材",
+      "公園綠地",
       "品牌建商"
     ],
     "room_types": [
@@ -86,10 +86,10 @@
     "developer": "精銳建設",
     "district": "西屯區",
     "zone": "中科特區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "重劃區遠景",
-      "景觀綠意",
+      "商圈機能",
+      "公園綠地",
       "品牌建商"
     ],
     "room_types": [
@@ -139,9 +139,9 @@
     "zone": "十四期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "重劃區遠景",
-      "景觀綠意",
-      "地段交通"
+      "商圈機能",
+      "公園綠地",
+      "高鐵/快道"
     ],
     "room_types": [
       "2房",
@@ -192,8 +192,8 @@
     "zone": "十四期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "景觀綠意",
-      "地段交通"
+      "公園綠地",
+      "高鐵/快道"
     ],
     "room_types": [
       "2房",
@@ -244,8 +244,8 @@
     "zone": "十四期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "景觀綠意",
-      "地段交通"
+      "公園綠地",
+      "高鐵/快道"
     ],
     "room_types": [
       "2房",
@@ -296,9 +296,9 @@
     "zone": "十四期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "重劃區遠景",
-      "景觀綠意",
-      "地段交通"
+      "商圈機能",
+      "公園綠地",
+      "高鐵/快道"
     ],
     "room_types": [
       "2房",
@@ -349,9 +349,9 @@
     "zone": "十四期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "地段交通",
-      "重劃區遠景",
-      "景觀綠意"
+      "高鐵/快道",
+      "商圈機能",
+      "公園綠地"
     ],
     "room_types": [
       "2房",
@@ -400,10 +400,10 @@
     "developer": "惠宇建設",
     "district": "北屯區",
     "zone": "十四期重劃區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "高鐵/快道",
     "secondary_appeals": [
-      "景觀綠意",
-      "空間格局",
+      "公園綠地",
+      "格局建材",
       "品牌建商"
     ],
     "room_types": [],
@@ -451,8 +451,8 @@
     "zone": "十四期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "景觀綠意",
-      "地段交通"
+      "公園綠地",
+      "高鐵/快道"
     ],
     "room_types": [
       "2房",
@@ -503,9 +503,9 @@
     "zone": "十四期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "重劃區遠景",
-      "景觀綠意",
-      "地段交通"
+      "商圈機能",
+      "公園綠地",
+      "高鐵/快道"
     ],
     "room_types": [
       "2房",
@@ -556,8 +556,8 @@
     "zone": "十四期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "景觀綠意",
-      "地段交通"
+      "公園綠地",
+      "高鐵/快道"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -604,9 +604,9 @@
     "zone": "十四期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "重劃區遠景",
-      "景觀綠意",
-      "地段交通"
+      "商圈機能",
+      "公園綠地",
+      "高鐵/快道"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -653,9 +653,9 @@
     "zone": "十四期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "地段交通",
-      "景觀綠意",
-      "空間格局"
+      "高鐵/快道",
+      "公園綠地",
+      "格局建材"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -705,8 +705,8 @@
     "zone": "13期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "地段交通",
-      "景觀綠意"
+      "捷運",
+      "公園綠地"
     ],
     "room_types": [
       "45坪",
@@ -759,9 +759,9 @@
     "zone": "13期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "地段交通",
-      "景觀綠意",
-      "空間格局"
+      "捷運",
+      "公園綠地",
+      "格局建材"
     ],
     "room_types": [
       "45坪",
@@ -814,9 +814,9 @@
     "zone": "13期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "景觀綠意",
-      "空間格局",
-      "重劃區遠景"
+      "公園綠地",
+      "格局建材",
+      "商圈機能"
     ],
     "room_types": [
       "45坪",
@@ -868,8 +868,8 @@
     "zone": "13期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "景觀綠意",
-      "地段交通"
+      "公園綠地",
+      "捷運"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -918,8 +918,8 @@
     "zone": "13期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "地段交通",
-      "景觀綠意"
+      "捷運",
+      "公園綠地"
     ],
     "room_types": [
       "45坪",
@@ -971,9 +971,9 @@
     "zone": "13期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "地段交通",
-      "景觀綠意",
-      "建築美學"
+      "捷運",
+      "公園綠地",
+      "格局建材"
     ],
     "room_types": [
       "45坪",
@@ -1024,8 +1024,8 @@
     "zone": "13期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "地段交通",
-      "景觀綠意"
+      "捷運",
+      "公園綠地"
     ],
     "room_types": [
       "3房",
@@ -1075,9 +1075,9 @@
     "zone": "13期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "景觀綠意",
-      "地段交通",
-      "空間格局"
+      "公園綠地",
+      "捷運",
+      "格局建材"
     ],
     "room_types": [
       "3房",
@@ -1126,11 +1126,11 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "景觀綠意",
+      "公園綠地",
       "品牌建商",
-      "前導預告"
+      "早鳥/賞屋優惠"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -1176,9 +1176,9 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期重劃區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "景觀綠意",
+      "公園綠地",
       "品牌建商"
     ],
     "room_types": [],
@@ -1225,9 +1225,9 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期重劃區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "景觀綠意",
+      "公園綠地",
       "品牌建商"
     ],
     "room_types": [],
@@ -1274,10 +1274,10 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期重劃區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "重劃區遠景",
-      "景觀綠意",
+      "商圈機能",
+      "公園綠地",
       "品牌建商"
     ],
     "room_types": [],
@@ -1324,11 +1324,11 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "景觀綠意",
+      "公園綠地",
       "品牌建商",
-      "前導預告"
+      "早鳥/賞屋優惠"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -1374,9 +1374,9 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期重劃區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "景觀綠意",
+      "公園綠地",
       "品牌建商"
     ],
     "room_types": [],
@@ -1423,11 +1423,11 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期重劃區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "重劃區遠景",
+      "商圈機能",
       "品牌建商",
-      "景觀綠意"
+      "公園綠地"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -1473,10 +1473,10 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "十三期重劃區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
       "品牌建商",
-      "景觀綠意"
+      "公園綠地"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -1522,11 +1522,11 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期重劃區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
       "品牌建商",
-      "景觀綠意",
-      "學區機能"
+      "公園綠地",
+      "商圈機能"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -1572,10 +1572,10 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期重劃區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "重劃區遠景",
-      "景觀綠意",
+      "商圈機能",
+      "公園綠地",
       "品牌建商"
     ],
     "room_types": [],
@@ -1622,10 +1622,10 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期重劃區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "景觀綠意",
-      "學區機能",
+      "公園綠地",
+      "商圈機能",
       "品牌建商"
     ],
     "room_types": [],
@@ -1672,10 +1672,10 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
       "品牌建商",
-      "景觀綠意"
+      "公園綠地"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -1719,10 +1719,10 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
       "品牌建商",
-      "景觀綠意"
+      "公園綠地"
     ],
     "room_types": [
       "3房",
@@ -1768,11 +1768,11 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期重劃區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
       "品牌建商",
-      "空間格局",
-      "景觀綠意"
+      "格局建材",
+      "公園綠地"
     ],
     "room_types": [
       "3房",
@@ -1819,11 +1819,11 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期重劃區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
       "品牌建商",
-      "景觀綠意",
-      "空間格局"
+      "公園綠地",
+      "格局建材"
     ],
     "room_types": [
       "3房",
@@ -1869,11 +1869,11 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期重劃區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "景觀綠意",
+      "公園綠地",
       "品牌建商",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "3房",
@@ -1919,11 +1919,11 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "13期",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "景觀綠意",
+      "公園綠地",
       "品牌建商",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "3房",
@@ -1973,10 +1973,10 @@
     "developer": "陸府建設",
     "district": "南屯區",
     "zone": "單元二",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
       "品牌建商",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "58坪",
@@ -2024,10 +2024,10 @@
     "developer": "陸府建設",
     "district": "南屯區",
     "zone": "新市政綠特區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
       "品牌建商",
-      "建築美學"
+      "格局建材"
     ],
     "room_types": [
       "58坪",
@@ -2077,10 +2077,10 @@
     "developer": "陸府建設",
     "district": "南屯區",
     "zone": "單元二",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
       "品牌建商",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "58坪",
@@ -2129,10 +2129,10 @@
     "developer": "海悅國際開發股份有限公司",
     "district": "烏日區",
     "zone": "高鐵特區",
-    "primary_appeal": "空間格局",
+    "primary_appeal": "格局建材",
     "secondary_appeals": [
-      "地段交通",
-      "重劃區遠景"
+      "高鐵/快道",
+      "商圈機能"
     ],
     "room_types": [
       "2房",
@@ -2184,11 +2184,11 @@
     "developer": "遠雄房地產",
     "district": "梧棲區",
     "zone": "台中港特定區",
-    "primary_appeal": "低總價首購",
+    "primary_appeal": "總價優勢",
     "secondary_appeals": [
-      "付款優惠",
+      "低付款",
       "品牌建商",
-      "景觀綠意"
+      "公園綠地"
     ],
     "room_types": [
       "2房",
@@ -2241,9 +2241,9 @@
     "developer": "遠雄房地產",
     "district": "梧棲區",
     "zone": "台中港特定區",
-    "primary_appeal": "低總價首購",
+    "primary_appeal": "總價優勢",
     "secondary_appeals": [
-      "付款優惠",
+      "低付款",
       "品牌建商"
     ],
     "room_types": [
@@ -2297,10 +2297,10 @@
     "developer": "遠雄房地產",
     "district": "梧棲區",
     "zone": "台中港特定區",
-    "primary_appeal": "低總價首購",
+    "primary_appeal": "總價優勢",
     "secondary_appeals": [
-      "付款優惠",
-      "空間格局",
+      "低付款",
+      "格局建材",
       "品牌建商"
     ],
     "room_types": [
@@ -2352,11 +2352,11 @@
     "developer": "遠雄建設",
     "district": "西屯區",
     "zone": "水湳經貿園區",
-    "primary_appeal": "付款優惠",
+    "primary_appeal": "低付款",
     "secondary_appeals": [
-      "空間格局",
+      "格局建材",
       "品牌建商",
-      "重劃區遠景"
+      "商圈機能"
     ],
     "room_types": [
       "2房",
@@ -2407,11 +2407,11 @@
     "developer": "遠雄房地產",
     "district": "西屯區",
     "zone": "水湳經貿園區",
-    "primary_appeal": "付款優惠",
+    "primary_appeal": "低付款",
     "secondary_appeals": [
-      "空間格局",
+      "格局建材",
       "品牌建商",
-      "重劃區遠景"
+      "商圈機能"
     ],
     "room_types": [
       "2房",
@@ -2462,10 +2462,10 @@
     "developer": "遠雄建設",
     "district": "西屯區",
     "zone": "水湳經貿園區",
-    "primary_appeal": "付款優惠",
+    "primary_appeal": "低付款",
     "secondary_appeals": [
-      "空間格局",
-      "重劃區遠景",
+      "格局建材",
+      "商圈機能",
       "品牌建商"
     ],
     "room_types": [
@@ -2517,10 +2517,10 @@
     "developer": "遠雄建設",
     "district": "西屯區",
     "zone": "水湳經貿園區",
-    "primary_appeal": "付款優惠",
+    "primary_appeal": "低付款",
     "secondary_appeals": [
-      "重劃區遠景",
-      "空間格局",
+      "商圈機能",
+      "格局建材",
       "品牌建商"
     ],
     "room_types": [
@@ -2574,11 +2574,11 @@
     "developer": "遠雄房地產",
     "district": "梧棲區",
     "zone": "台中港特定區",
-    "primary_appeal": "低總價首購",
+    "primary_appeal": "總價優勢",
     "secondary_appeals": [
-      "付款優惠",
+      "低付款",
       "品牌建商",
-      "景觀綠意"
+      "公園綠地"
     ],
     "room_types": [
       "2房",
@@ -2631,11 +2631,11 @@
     "developer": "遠雄建設",
     "district": "梧棲區",
     "zone": "台中港市鎮中心",
-    "primary_appeal": "低總價首購",
+    "primary_appeal": "總價優勢",
     "secondary_appeals": [
-      "付款優惠",
+      "低付款",
       "品牌建商",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "2房",
@@ -2688,11 +2688,11 @@
     "developer": "遠雄房地產",
     "district": "梧棲區",
     "zone": "台中港特定區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
       "品牌建商",
-      "付款優惠",
-      "空間格局"
+      "低付款",
+      "格局建材"
     ],
     "room_types": [
       "2房",
@@ -2744,10 +2744,10 @@
     "developer": "遠雄房地產",
     "district": "梧棲區",
     "zone": "台中港特區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "空間格局",
-      "付款優惠",
+      "格局建材",
+      "低付款",
       "品牌建商"
     ],
     "room_types": [
@@ -2801,11 +2801,11 @@
     "developer": "遠雄房地產",
     "district": "梧棲區",
     "zone": "台中港特定區",
-    "primary_appeal": "低總價首購",
+    "primary_appeal": "總價優勢",
     "secondary_appeals": [
-      "付款優惠",
+      "低付款",
       "品牌建商",
-      "景觀綠意"
+      "公園綠地"
     ],
     "room_types": [
       "2房",
@@ -2858,10 +2858,10 @@
     "developer": "遠雄建設",
     "district": "梧棲區",
     "zone": "台中港特區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "空間格局",
-      "付款優惠",
+      "格局建材",
+      "低付款",
       "品牌建商"
     ],
     "room_types": [
@@ -2915,11 +2915,11 @@
     "developer": "遠雄房地產",
     "district": "梧棲區",
     "zone": "台中港特區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "付款優惠",
+      "低付款",
       "品牌建商",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "2房",
@@ -2972,11 +2972,11 @@
     "developer": "遠雄房地產",
     "district": "梧棲區",
     "zone": "台中港特定區",
-    "primary_appeal": "低總價首購",
+    "primary_appeal": "總價優勢",
     "secondary_appeals": [
-      "付款優惠",
+      "低付款",
       "品牌建商",
-      "景觀綠意"
+      "公園綠地"
     ],
     "room_types": [
       "2房",
@@ -3029,11 +3029,11 @@
     "developer": "遠雄建設",
     "district": "梧棲區",
     "zone": "台中港特區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "付款優惠",
+      "低付款",
       "品牌建商",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "2房",
@@ -3086,11 +3086,11 @@
     "developer": "遠雄房地產",
     "district": "梧棲區",
     "zone": "台中港特定區",
-    "primary_appeal": "低總價首購",
+    "primary_appeal": "總價優勢",
     "secondary_appeals": [
-      "付款優惠",
+      "低付款",
       "品牌建商",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "2房",
@@ -3142,11 +3142,11 @@
     "developer": "遠雄建設",
     "district": "梧棲區",
     "zone": "台中港特區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "付款優惠",
+      "低付款",
       "品牌建商",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "2房",
@@ -3199,11 +3199,11 @@
     "developer": "遠雄房地產",
     "district": "梧棲區",
     "zone": "台中港特區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "付款優惠",
+      "低付款",
       "品牌建商",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "2房",
@@ -3255,11 +3255,11 @@
     "developer": "遠雄建設",
     "district": "梧棲區",
     "zone": "台中港市鎮中心",
-    "primary_appeal": "低總價首購",
+    "primary_appeal": "總價優勢",
     "secondary_appeals": [
-      "地段交通",
+      "捷運",
       "品牌建商",
-      "景觀綠意"
+      "公園綠地"
     ],
     "room_types": [
       "2房",
@@ -3312,10 +3312,10 @@
     "developer": "遠雄房地產",
     "district": "梧棲區",
     "zone": "台中港特區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "付款優惠",
-      "空間格局",
+      "低付款",
+      "格局建材",
       "品牌建商"
     ],
     "room_types": [
@@ -3369,10 +3369,10 @@
     "developer": "遠雄建設",
     "district": "梧棲區",
     "zone": "台中港特區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "付款優惠",
-      "空間格局",
+      "低付款",
+      "格局建材",
       "品牌建商"
     ],
     "room_types": [
@@ -3426,11 +3426,11 @@
     "developer": "遠雄房地產",
     "district": "梧棲區",
     "zone": "台中港特定區",
-    "primary_appeal": "低總價首購",
+    "primary_appeal": "總價優勢",
     "secondary_appeals": [
-      "付款優惠",
+      "低付款",
       "品牌建商",
-      "景觀綠意"
+      "公園綠地"
     ],
     "room_types": [
       "2房",
@@ -3483,11 +3483,11 @@
     "developer": "遠雄房地產",
     "district": "梧棲區",
     "zone": "台中港特區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "付款優惠",
+      "低付款",
       "品牌建商",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "3房",
@@ -3539,11 +3539,11 @@
     "developer": "遠雄房地產",
     "district": "梧棲區",
     "zone": "台中港特定區",
-    "primary_appeal": "付款優惠",
+    "primary_appeal": "低付款",
     "secondary_appeals": [
-      "景觀綠意",
+      "公園綠地",
       "品牌建商",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "2房",
@@ -3593,9 +3593,9 @@
     "developer": "聯聚建設",
     "district": "西屯區",
     "zone": "七期重劃區",
-    "primary_appeal": "建築美學",
+    "primary_appeal": "格局建材",
     "secondary_appeals": [
-      "地段交通",
+      "捷運",
       "品牌建商"
     ],
     "room_types": [],
@@ -3645,9 +3645,9 @@
     "zone": "",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "地段交通",
-      "空間格局",
-      "學區機能"
+      "捷運",
+      "格局建材",
+      "明星學區"
     ],
     "room_types": [
       "45坪"
@@ -3698,9 +3698,8 @@
     "zone": "七期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "地段交通",
-      "建築美學",
-      "空間格局"
+      "捷運",
+      "格局建材"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -3747,10 +3746,10 @@
     "developer": "理仁建設",
     "district": "北區",
     "zone": "水湳經貿園區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
       "品牌建商",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "45坪"
@@ -3799,9 +3798,9 @@
     "developer": "聯聚建設",
     "district": "西屯區",
     "zone": "七期重劃區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "建築美學",
+      "格局建材",
       "品牌建商"
     ],
     "room_types": [],
@@ -3848,9 +3847,9 @@
     "developer": "聯聚建設",
     "district": "西屯區",
     "zone": "七期重劃區",
-    "primary_appeal": "建築美學",
+    "primary_appeal": "格局建材",
     "secondary_appeals": [
-      "地段交通",
+      "捷運",
       "品牌建商"
     ],
     "room_types": [],
@@ -3896,8 +3895,8 @@
     "zone": "七期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "地段交通",
-      "建築美學"
+      "捷運",
+      "格局建材"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -3940,11 +3939,11 @@
     "developer": "寶輝建設",
     "district": "北屯區",
     "zone": "823公園特區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "地段交通",
+      "捷運",
       "品牌建商",
-      "公設質感"
+      "格局建材"
     ],
     "room_types": [
       "45坪",
@@ -3992,8 +3991,8 @@
     "zone": "七期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "景觀綠意",
-      "公設質感"
+      "公園綠地",
+      "格局建材"
     ],
     "room_types": [],
     "price_highlight": "總價3000萬起",
@@ -4044,11 +4043,11 @@
     "developer": "寶輝建設",
     "district": "西屯區",
     "zone": "中科生活圈",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "地段交通",
+      "捷運",
       "品牌建商",
-      "公設質感"
+      "格局建材"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -4094,10 +4093,10 @@
     "developer": "寶輝建設",
     "district": "西屯區",
     "zone": "中科生活圈",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
       "品牌建商",
-      "公設質感"
+      "格局建材"
     ],
     "room_types": [],
     "price_highlight": "總價3000萬起",
@@ -4143,10 +4142,10 @@
     "developer": "寶輝建設",
     "district": "西屯區",
     "zone": "中科生活圈",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
       "品牌建商",
-      "公設質感"
+      "格局建材"
     ],
     "room_types": [],
     "price_highlight": "總價3000萬起",
@@ -4194,11 +4193,10 @@
     "developer": "寶輝建設",
     "district": "西屯區",
     "zone": "中科生活圈",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
       "品牌建商",
-      "公設質感",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "40坪",
@@ -4248,11 +4246,10 @@
     "developer": "寶輝建設",
     "district": "西屯區",
     "zone": "七期重劃區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "空間格局",
-      "品牌建商",
-      "公設質感"
+      "格局建材",
+      "品牌建商"
     ],
     "room_types": [],
     "price_highlight": "總價3000萬起",
@@ -4300,8 +4297,8 @@
     "zone": "中科生活圈",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "地段交通",
-      "公設質感"
+      "捷運",
+      "格局建材"
     ],
     "room_types": [
       "40坪",
@@ -4350,11 +4347,11 @@
     "developer": "由鉅建設",
     "district": "太平區",
     "zone": "中國醫特區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "高鐵/快道",
     "secondary_appeals": [
-      "景觀綠意",
+      "公園綠地",
       "品牌建商",
-      "學區機能"
+      "明星學區"
     ],
     "room_types": [
       "2房",
@@ -4401,11 +4398,11 @@
     "developer": "由鉅建設",
     "district": "太平區",
     "zone": "中國醫特區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
       "品牌建商",
-      "地段交通",
-      "空間格局"
+      "高鐵/快道",
+      "格局建材"
     ],
     "room_types": [
       "25-39坪"
@@ -4451,11 +4448,11 @@
     "developer": "由鉅建設",
     "district": "太平區",
     "zone": "中國醫特區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "高鐵/快道",
     "secondary_appeals": [
-      "景觀綠意",
+      "公園綠地",
       "品牌建商",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "25坪",
@@ -4503,10 +4500,10 @@
     "developer": "鉅虹建設",
     "district": "南屯區",
     "zone": "十三期重劃區",
-    "primary_appeal": "空間格局",
+    "primary_appeal": "格局建材",
     "secondary_appeals": [
-      "重劃區遠景",
-      "景觀綠意",
+      "商圈機能",
+      "公園綠地",
       "品牌建商"
     ],
     "room_types": [
@@ -4556,11 +4553,11 @@
     "developer": "順天建設",
     "district": "北屯區",
     "zone": "十四期重劃區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "重劃區遠景",
+      "商圈機能",
       "品牌建商",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "38坪",
@@ -4609,11 +4606,11 @@
     "developer": "鉅虹建設",
     "district": "南屯區",
     "zone": "十三期重劃區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "建築美學",
+      "格局建材",
       "品牌建商",
-      "地段交通"
+      "高鐵/快道"
     ],
     "room_types": [
       "2房",
@@ -4665,8 +4662,8 @@
     "zone": "大里二期",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "地段交通",
-      "空間格局"
+      "捷運",
+      "格局建材"
     ],
     "room_types": [
       "3房"
@@ -4714,11 +4711,11 @@
     "developer": "鼎泰營建機構",
     "district": "西區",
     "zone": "草悟道生活圈",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "空間格局",
+      "格局建材",
       "品牌建商",
-      "景觀綠意"
+      "公園綠地"
     ],
     "room_types": [
       "2房",
@@ -4773,11 +4770,10 @@
     "developer": "順天建設",
     "district": "南屯區",
     "zone": "單元三",
-    "primary_appeal": "空間格局",
+    "primary_appeal": "格局建材",
     "secondary_appeals": [
       "品牌建商",
-      "景觀綠意",
-      "公設質感"
+      "公園綠地"
     ],
     "room_types": [
       "4房"
@@ -4828,9 +4824,9 @@
     "developer": "鉅虹建設",
     "district": "北屯區",
     "zone": "十四期重劃區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "地段交通",
+      "捷運",
       "品牌建商"
     ],
     "room_types": [],
@@ -4878,11 +4874,11 @@
     "developer": "鉅虹建設",
     "district": "北屯區",
     "zone": "十四期重劃區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "地段交通",
+      "捷運",
       "品牌建商",
-      "重劃區遠景"
+      "商圈機能"
     ],
     "room_types": [
       "38-48坪"
@@ -4929,10 +4925,10 @@
     "developer": "櫻花建設",
     "district": "烏日區",
     "zone": "烏日高鐵特區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "高鐵/快道",
     "secondary_appeals": [
-      "重劃區遠景",
-      "低總價首購",
+      "商圈機能",
+      "總價優勢",
       "品牌建商"
     ],
     "room_types": [
@@ -4981,11 +4977,10 @@
     "developer": "順天建設",
     "district": "北屯區",
     "zone": "十四期重劃區",
-    "primary_appeal": "建築美學",
+    "primary_appeal": "格局建材",
     "secondary_appeals": [
-      "景觀綠意",
-      "品牌建商",
-      "空間格局"
+      "公園綠地",
+      "品牌建商"
     ],
     "room_types": [
       "38坪",
@@ -5032,10 +5027,10 @@
     "developer": "承園建設",
     "district": "北區",
     "zone": "中國醫生活圈",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "建築美學",
-      "景觀綠意"
+      "格局建材",
+      "公園綠地"
     ],
     "room_types": [
       "2房",
@@ -5087,11 +5082,10 @@
     "developer": "聯悦建設",
     "district": "梧棲區",
     "zone": "台中港特定區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "重劃區遠景",
-      "空間格局",
-      "公設質感"
+      "商圈機能",
+      "格局建材"
     ],
     "room_types": [
       "2房",
@@ -5141,10 +5135,10 @@
     "developer": "鉅邑建設",
     "district": "大雅區",
     "zone": "",
-    "primary_appeal": "前導預告",
+    "primary_appeal": "早鳥/賞屋優惠",
     "secondary_appeals": [
-      "景觀綠意",
-      "建築美學"
+      "公園綠地",
+      "格局建材"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -5189,10 +5183,10 @@
     "developer": "晴宇建設",
     "district": "大里區",
     "zone": "十九甲重劃區",
-    "primary_appeal": "低總價首購",
+    "primary_appeal": "總價優勢",
     "secondary_appeals": [
-      "地段交通",
-      "學區機能"
+      "捷運",
+      "明星學區"
     ],
     "room_types": [
       "透天"
@@ -5239,10 +5233,10 @@
     "developer": "丹源建設",
     "district": "南屯區",
     "zone": "單元二",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "高鐵/快道",
     "secondary_appeals": [
-      "景觀綠意",
-      "前導預告"
+      "公園綠地",
+      "早鳥/賞屋優惠"
     ],
     "room_types": [
       "24-36坪"
@@ -5290,10 +5284,10 @@
     "developer": "德光建設",
     "district": "沙鹿區",
     "zone": "沙鹿中科生活圈",
-    "primary_appeal": "低總價首購",
+    "primary_appeal": "總價優勢",
     "secondary_appeals": [
-      "地段交通",
-      "空間格局",
+      "捷運",
+      "格局建材",
       "品牌建商"
     ],
     "room_types": [
@@ -5343,11 +5337,10 @@
     "developer": "順天建設",
     "district": "北屯區",
     "zone": "十四期重劃區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "建築美學",
-      "品牌建商",
-      "空間格局"
+      "格局建材",
+      "品牌建商"
     ],
     "room_types": [
       "38坪",
@@ -5397,10 +5390,10 @@
     "developer": "鉅虹建設",
     "district": "北屯區",
     "zone": "十四期重劃區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "地段交通",
-      "建築美學"
+      "捷運",
+      "格局建材"
     ],
     "room_types": [
       "37-48坪"
@@ -5448,11 +5441,10 @@
     "developer": "順天建設",
     "district": "北屯區",
     "zone": "十四期重劃區",
-    "primary_appeal": "景觀綠意",
+    "primary_appeal": "公園綠地",
     "secondary_appeals": [
-      "建築美學",
-      "品牌建商",
-      "空間格局"
+      "格局建材",
+      "品牌建商"
     ],
     "room_types": [
       "38坪",
@@ -5503,10 +5495,10 @@
     "developer": "鉅邑建設",
     "district": "大雅區",
     "zone": "",
-    "primary_appeal": "前導預告",
+    "primary_appeal": "早鳥/賞屋優惠",
     "secondary_appeals": [
-      "建築美學",
-      "景觀綠意"
+      "格局建材",
+      "公園綠地"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -5557,9 +5549,8 @@
     "zone": "七期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "建築美學",
-      "公設質感",
-      "地段交通"
+      "格局建材",
+      "捷運"
     ],
     "room_types": [
       "51坪",
@@ -5613,9 +5604,8 @@
     "zone": "七期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "建築美學",
-      "公設質感",
-      "地段交通"
+      "格局建材",
+      "捷運"
     ],
     "room_types": [
       "51坪",
@@ -5668,9 +5658,9 @@
     "zone": "草悟道生活圈",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "地段交通",
-      "景觀綠意",
-      "建築美學"
+      "捷運",
+      "公園綠地",
+      "格局建材"
     ],
     "room_types": [
       "80-90坪"
@@ -5716,11 +5706,9 @@
     "developer": "沅宬建設",
     "district": "南屯區",
     "zone": "13期重劃區",
-    "primary_appeal": "公設質感",
+    "primary_appeal": "格局建材",
     "secondary_appeals": [
-      "景觀綠意",
-      "空間格局",
-      "建築美學"
+      "公園綠地"
     ],
     "room_types": [
       "2房"
@@ -5767,10 +5755,10 @@
     "developer": "丹源建設",
     "district": "南屯區",
     "zone": "單元二",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "高鐵/快道",
     "secondary_appeals": [
-      "重劃區遠景",
-      "前導預告"
+      "商圈機能",
+      "早鳥/賞屋優惠"
     ],
     "room_types": [],
     "price_highlight": "",
@@ -5814,10 +5802,9 @@
     "developer": "承園建設",
     "district": "北區",
     "zone": "中國醫生活圈",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "建築美學",
-      "空間格局"
+      "格局建材"
     ],
     "room_types": [
       "2房",
@@ -5869,10 +5856,10 @@
     "developer": "鉅懋建設",
     "district": "大肚區",
     "zone": "",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "低總價首購",
-      "空間格局",
+      "總價優勢",
+      "格局建材",
       "品牌建商"
     ],
     "room_types": [
@@ -5923,11 +5910,11 @@
     "developer": "品山建設",
     "district": "北屯區",
     "zone": "十四期重劃區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "建築美學",
+      "格局建材",
       "品牌建商",
-      "景觀綠意"
+      "公園綠地"
     ],
     "room_types": [
       "透天"
@@ -5980,9 +5967,8 @@
     "zone": "七期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "建築美學",
-      "地段交通",
-      "公設質感"
+      "格局建材",
+      "捷運"
     ],
     "room_types": [
       "51坪",
@@ -6032,7 +6018,7 @@
     "developer": "由鉅建設",
     "district": "太平區",
     "zone": "",
-    "primary_appeal": "空間格局",
+    "primary_appeal": "格局建材",
     "secondary_appeals": [
       "品牌建商"
     ],
@@ -6084,10 +6070,10 @@
     "developer": "鉅日建設",
     "district": "西區",
     "zone": "西區生活圈",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "捷運",
     "secondary_appeals": [
-      "景觀綠意",
-      "建築美學"
+      "公園綠地",
+      "格局建材"
     ],
     "room_types": [
       "3房"
@@ -6135,10 +6121,10 @@
     "developer": "北鑫建設",
     "district": "大肚區",
     "zone": "東海生活圈",
-    "primary_appeal": "空間格局",
+    "primary_appeal": "格局建材",
     "secondary_appeals": [
-      "地段交通",
-      "低總價首購"
+      "捷運",
+      "總價優勢"
     ],
     "room_types": [
       "4房",
@@ -6187,9 +6173,9 @@
     "developer": "鉅邑建設",
     "district": "大雅區",
     "zone": "",
-    "primary_appeal": "前導預告",
+    "primary_appeal": "早鳥/賞屋優惠",
     "secondary_appeals": [
-      "景觀綠意",
+      "公園綠地",
       "品牌建商"
     ],
     "room_types": [],
@@ -6239,11 +6225,10 @@
     "developer": "大陸建設",
     "district": "西屯區",
     "zone": "七期重劃區",
-    "primary_appeal": "建築美學",
+    "primary_appeal": "格局建材",
     "secondary_appeals": [
-      "地段交通",
-      "品牌建商",
-      "公設質感"
+      "捷運",
+      "品牌建商"
     ],
     "room_types": [
       "51坪",
@@ -6296,11 +6281,10 @@
     "developer": "大陸建設",
     "district": "西屯區",
     "zone": "七期重劃區",
-    "primary_appeal": "建築美學",
+    "primary_appeal": "格局建材",
     "secondary_appeals": [
       "品牌建商",
-      "公設質感",
-      "地段交通"
+      "捷運"
     ],
     "room_types": [
       "51坪",
@@ -6353,9 +6337,9 @@
     "zone": "草悟道生活圈",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "地段交通",
-      "景觀綠意",
-      "空間格局"
+      "高鐵/快道",
+      "公園綠地",
+      "格局建材"
     ],
     "room_types": [
       "51-56坪"
@@ -6408,9 +6392,8 @@
     "zone": "七期重劃區",
     "primary_appeal": "品牌建商",
     "secondary_appeals": [
-      "建築美學",
-      "公設質感",
-      "地段交通"
+      "格局建材",
+      "捷運"
     ],
     "room_types": [
       "51坪",
@@ -6458,11 +6441,11 @@
     "developer": "由鉅建設",
     "district": "太平區",
     "zone": "中國醫特區",
-    "primary_appeal": "地段交通",
+    "primary_appeal": "高鐵/快道",
     "secondary_appeals": [
-      "景觀綠意",
+      "公園綠地",
       "品牌建商",
-      "學區機能"
+      "明星學區"
     ],
     "room_types": [
       "25-39坪"
