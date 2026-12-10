@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-10T14:31:56+08:00",
+  "updated_at": "2026-12-10T14:41:20+08:00",
   "pages": {
     "145376481997044": {
       "page_id": "145376481997044",
@@ -12,7 +12,10 @@
       "zone": "中科特區",
       "discovered_via": "track_a_moi",
       "added_at": "2026-12-10T13:26:04+08:00",
-      "updated_at": "2026-12-10T13:26:04+08:00"
+      "updated_at": "2026-12-10T13:26:04+08:00",
+      "last_crawled_at": "2026-12-10T14:34:36+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 2
     },
     "102497931455630": {
       "page_id": "102497931455630",
@@ -24,7 +27,10 @@
       "zone": "十四期重劃區",
       "discovered_via": "track_a_moi",
       "added_at": "2026-12-10T13:26:04+08:00",
-      "updated_at": "2026-12-10T13:26:04+08:00"
+      "updated_at": "2026-12-10T13:26:04+08:00",
+      "last_crawled_at": "2026-12-10T14:34:43+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 41
     },
     "532525489941330": {
       "page_id": "532525489941330",
@@ -36,7 +42,10 @@
       "zone": "13期重劃區",
       "discovered_via": "track_a_moi",
       "added_at": "2026-12-10T14:16:59+08:00",
-      "updated_at": "2026-12-10T14:16:59+08:00"
+      "updated_at": "2026-12-10T14:16:59+08:00",
+      "last_crawled_at": "2026-12-10T14:34:56+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 25
     },
     "1130824256966644": {
       "page_id": "1130824256966644",
@@ -48,7 +57,10 @@
       "zone": "單元二",
       "discovered_via": "track_a_moi",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:35:08+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 5
     },
     "105906575906587": {
       "page_id": "105906575906587",
@@ -60,7 +72,10 @@
       "zone": "高鐵特區",
       "discovered_via": "track_a_moi",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:35:21+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 1
     },
     "137384896417744": {
       "page_id": "137384896417744",
@@ -72,7 +87,10 @@
       "zone": "台中港特定區",
       "discovered_via": "track_a_moi",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:35:52+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 273
     },
     "343407312198429": {
       "page_id": "343407312198429",
@@ -84,7 +102,10 @@
       "zone": "水湳經貿園區",
       "discovered_via": "track_a_moi",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:36:05+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 19
     },
     "112629496770486": {
       "page_id": "112629496770486",
@@ -96,7 +117,10 @@
       "zone": "七期重劃區",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:36:17+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 14
     },
     "622146701772675": {
       "page_id": "622146701772675",
@@ -108,7 +132,10 @@
       "zone": "",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:36:30+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 2
     },
     "2191547097738803": {
       "page_id": "2191547097738803",
@@ -120,7 +147,10 @@
       "zone": "823公園特區",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:36:42+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 9
     },
     "534095889797611": {
       "page_id": "534095889797611",
@@ -132,7 +162,10 @@
       "zone": "中國醫特區",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:36:54+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 7
     },
     "229766846881582": {
       "page_id": "229766846881582",
@@ -144,7 +177,10 @@
       "zone": "十三期重劃區",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:37:07+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 5
     },
     "876954315507201": {
       "page_id": "876954315507201",
@@ -156,7 +192,10 @@
       "zone": "十四期重劃區",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:37:20+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 4
     },
     "792830314066655": {
       "page_id": "792830314066655",
@@ -168,7 +207,10 @@
       "zone": "大里二期",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:37:32+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 3
     },
     "1068579186341487": {
       "page_id": "1068579186341487",
@@ -180,7 +222,10 @@
       "zone": "草悟道生活圈",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:37:44+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 8
     },
     "110888631537242": {
       "page_id": "110888631537242",
@@ -192,7 +237,10 @@
       "zone": "單元三",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:37:57+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 2
     },
     "1277366205457669": {
       "page_id": "1277366205457669",
@@ -204,7 +252,10 @@
       "zone": "十四期重劃區",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:38:09+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 4
     },
     "630431493477890": {
       "page_id": "630431493477890",
@@ -216,7 +267,10 @@
       "zone": "烏日高鐵特區",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:38:21+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 8
     },
     "378382575351446": {
       "page_id": "378382575351446",
@@ -228,7 +282,10 @@
       "zone": "中國醫生活圈",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:38:33+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 0
     },
     "281616495882035": {
       "page_id": "281616495882035",
@@ -240,7 +297,10 @@
       "zone": "台中港特定區",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:38:46+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 5
     },
     "107957781841650": {
       "page_id": "107957781841650",
@@ -252,7 +312,10 @@
       "zone": "",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:38:59+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 6
     },
     "1303304286200309": {
       "page_id": "1303304286200309",
@@ -264,7 +327,10 @@
       "zone": "十九甲重劃區",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:39:11+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 2
     },
     "1390081404195423": {
       "page_id": "1390081404195423",
@@ -276,7 +342,10 @@
       "zone": "單元二",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:39:23+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 4
     },
     "1107002712487544": {
       "page_id": "1107002712487544",
@@ -288,7 +357,10 @@
       "zone": "沙鹿中科生活圈",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:39:36+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 2
     },
     "997040290155379": {
       "page_id": "997040290155379",
@@ -300,7 +372,10 @@
       "zone": "十四期重劃區",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:39:48+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 2
     },
     "101412042225619": {
       "page_id": "101412042225619",
@@ -312,7 +387,10 @@
       "zone": "七期重劃區",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:39:53+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 32
     },
     "886093845082433": {
       "page_id": "886093845082433",
@@ -324,7 +402,10 @@
       "zone": "草悟道生活圈",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:40:06+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 7
     },
     "763631693506498": {
       "page_id": "763631693506498",
@@ -336,7 +417,85 @@
       "zone": "13期重劃區",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
-      "updated_at": "2026-12-10T14:20:34+08:00"
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:40:18+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 3
+    },
+    "103049118517324": {
+      "page_id": "103049118517324",
+      "page_name": "頡懋營建機構",
+      "category": "taichung_project",
+      "project_name": "里仁唯美2",
+      "developer": "鉅懋建設",
+      "district": "大肚區",
+      "zone": "",
+      "discovered_via": "track_b_developers",
+      "added_at": "2026-12-10T14:20:34+08:00",
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:40:31+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 1
+    },
+    "260566301229730": {
+      "page_id": "260566301229730",
+      "page_name": "品山建設",
+      "category": "taichung_project",
+      "project_name": "品山豐苒",
+      "developer": "品山建設",
+      "district": "北屯區",
+      "zone": "十四期重劃區",
+      "discovered_via": "track_b_developers",
+      "added_at": "2026-12-10T14:20:34+08:00",
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:40:43+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 4
+    },
+    "109726991174355": {
+      "page_id": "109726991174355",
+      "page_name": "鉅日建設",
+      "category": "taichung_project",
+      "project_name": "鉅日若谷",
+      "developer": "鉅日建設",
+      "district": "西區",
+      "zone": "西區生活圈",
+      "discovered_via": "track_b_developers",
+      "added_at": "2026-12-10T14:20:34+08:00",
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:40:55+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 2
+    },
+    "214518965078476": {
+      "page_id": "214518965078476",
+      "page_name": "北鑫建設",
+      "category": "taichung_project",
+      "project_name": "北鑫与森鄰",
+      "developer": "北鑫建設",
+      "district": "大肚區",
+      "zone": "東海生活圈",
+      "discovered_via": "track_b_developers",
+      "added_at": "2026-12-10T14:20:34+08:00",
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:41:08+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 1
+    },
+    "513785951813815": {
+      "page_id": "513785951813815",
+      "page_name": "勤美之真",
+      "category": "taichung_project",
+      "project_name": "勤美之真",
+      "developer": "璞真建設",
+      "district": "西區",
+      "zone": "草悟道生活圈",
+      "discovered_via": "track_b_developers",
+      "added_at": "2026-12-10T14:20:34+08:00",
+      "updated_at": "2026-12-10T14:20:34+08:00",
+      "last_crawled_at": "2026-12-10T14:41:20+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 4
     }
   }
 }
