@@ -6,6 +6,7 @@ import {
   DEFAULT_GEMINI_FALLBACK_MODEL,
   DEFAULT_GEMINI_PRIMARY_MODEL,
   VALID_DISTRICT_VALUES,
+  mapLegacyAppeal,
 } from '../config/constants.js';
 
 /**
@@ -127,8 +128,19 @@ export const SYSTEM_INSTRUCTION = `你是嚴格的「台中市新建案 Meta 付
 二、精準結構化抽取：
 1. project_name：只填「建案名稱」（例如「雙橡園4117」「精銳WORLD」「國泰MOST+」），嚴禁填入完整公司法定全銜（不可填「OO建設股份有限公司」或「OO開發股份有限公司」）。
 2. district：必須是台中市 29 行政區標準名稱之一（中區、東區、南區、西區、北區、北屯區、西屯區、南屯區、太平區、大里區、霧峰區、烏日區、豐原區、后里區、石岡區、東勢區、和平區、新社區、潭子區、大雅區、神岡區、大肚區、沙鹿區、龍井區、梧棲區、清水區、大甲區、外埔區、大安區）；僅限建商品牌廣告填「全區/未指定」。
-3. secondary_appeals：0 到 3 項，不可與 primary_appeal 重複。
-   【嚴格規定】絕不可僅因為粉專名稱含有「XX建設」或右下角有建商 Logo 就標記「品牌建商」！唯有文案或畫面實質強調品牌口碑、建築獎項、營造工藝、售服保固、歷年代表作等品牌價值時，才可標記「品牌建商」。
+3. primary_appeal 與 secondary_appeals（0 到 3 項，不可與 primary_appeal 重複）必須嚴格選自以下 11 個標準分類：
+   「商圈機能、公園綠地、格局建材、品牌建商、捷運、總價優勢、限量急迫感、高鐵/快道、低付款、明星學區、早鳥/賞屋優惠」
+   - 商圈機能：成熟商圈、百貨商場、重大建設重劃區前景、生活採買與投資收租機能。
+   - 公園綠地：公園首排、低密度綠覆、景觀視野、水岸綠帶。
+   - 格局建材：平面格局、雙面採光、高坪效、建築美學、精品建材標配、飯店級公設質感。
+   - 品牌建商：【嚴格規定】絕不可僅因為粉專名稱含有「XX建設」或右下角有建商 Logo 就標記「品牌建商」！唯有文案或畫面實質強調品牌口碑、建築獎項、營造工藝、售服保固、歷年代表作等品牌價值時，才可標記「品牌建商」。
+   - 捷運：捷運綠線／藍線／橘線或捷運站步行距離訴求。
+   - 總價優勢：低總價首購、親民單價、高 CP 值入手門檻。
+   - 限量急迫感：倒數席次、最後戶數、熱銷搶購、限時促銷、即將調漲。
+   - 高鐵/快道：高鐵台中站、台74線快速道路、國道交流道等快速交通動線。
+   - 低付款：低首付、工程零付款、定簽開優惠、結構工程零壓力等彈性付款條件。
+   - 明星學區：雙語學校、明星國中小、文教學區訴求。
+   - 早鳥/賞屋優惠：前導預告、早鳥預約優先賞屋、賞屋禮、抽獎活動、送裝潢家電優惠。
 4. 請詳讀圖片或影片中的文字（案名、區位圖、價格、房型、04-2/04-3電話、基地位置），許多 0 字前導廣告的關鍵資訊都在圖片裡！`;
 
 /**
@@ -175,20 +187,20 @@ export function normalizeAuditResult(raw, ad) {
   const district = VALID_DISTRICT_VALUES.includes(raw?.district)
     ? raw.district
     : '全區/未指定';
-  const primaryAppeal = APPEAL_CATEGORIES.includes(raw?.primary_appeal)
-    ? raw.primary_appeal
-    : '前導預告';
+
+  const contextText = [ad?.body, ad?.link_title, raw?.ai_summary, raw?.zone]
+    .filter(Boolean)
+    .join('\n');
+
+  const primaryAppeal = mapLegacyAppeal(raw?.primary_appeal, contextText) || '早鳥/賞屋優惠';
 
   // Enforce 0-3 secondary appeals, deduplicated and never duplicating primary_appeal
   const secondaryAppeals = [];
   if (Array.isArray(raw?.secondary_appeals)) {
     for (const item of raw.secondary_appeals) {
-      if (
-        APPEAL_CATEGORIES.includes(item) &&
-        item !== primaryAppeal &&
-        !secondaryAppeals.includes(item)
-      ) {
-        secondaryAppeals.push(item);
+      const mapped = mapLegacyAppeal(item, contextText);
+      if (mapped && mapped !== primaryAppeal && !secondaryAppeals.includes(mapped)) {
+        secondaryAppeals.push(mapped);
       }
       if (secondaryAppeals.length >= 3) break;
     }

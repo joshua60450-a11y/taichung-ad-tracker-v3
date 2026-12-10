@@ -705,11 +705,11 @@ textarea {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  padding: 16px 18px;
+  padding: 18px 20px;
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
 }
 
 .toolbar__row {
@@ -719,14 +719,25 @@ textarea {
   flex-wrap: wrap;
 }
 
-.search-wrap {
-  flex: 1 1 300px;
+.toolbar__row--top {
+  justify-content: space-between;
 }
 
-.input-control,
-.select-control {
+.toolbar__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.search-wrap {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.input-control {
   width: 100%;
-  padding: 9px 12px;
+  padding: 9px 13px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   background: var(--bg-surface);
@@ -735,40 +746,149 @@ textarea {
 }
 
 .input-control:focus,
-.select-control:focus,
 .notes-textarea:focus {
   outline: 2px solid rgba(184, 93, 59, 0.25);
   border-color: var(--accent-primary);
 }
 
-.toolbar__row--selects .select-control {
-  flex: 1 1 175px;
-  width: auto;
-}
-
 .segmented {
   display: inline-flex;
+  flex-wrap: wrap;
   background: var(--bg-subtle);
   padding: 3px;
   border-radius: var(--radius-sm);
   gap: 2px;
+  max-width: 100%;
+}
+
+.segmented--sort {
+  background: #f3f0e8;
+  border: 1px solid var(--border-subtle);
 }
 
 .segmented__btn {
-  padding: 6px 13px;
+  padding: 6px 12px;
   border: none;
   background: transparent;
   border-radius: 4px;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--ink-secondary);
   cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.segmented__btn:hover {
+  color: var(--ink-primary);
 }
 
 .segmented__btn.is-active {
   background: var(--bg-surface);
   color: var(--ink-primary);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* Pill Chips Filter Rows (Zero-Dropdown UI) */
+.pill-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pill-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 12px;
+}
+
+.pill-row__label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  padding-top: 6px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.pill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(23, 28, 34, 0.14);
+  background: #faf9f6;
+  color: var(--ink-primary);
+  font-size: 0.82rem;
+  font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+  max-width: 100%;
+}
+
+.pill-chip:hover {
+  background: #f0ece3;
+  border-color: rgba(23, 28, 34, 0.28);
+}
+
+.pill-chip:active {
+  transform: translateY(1px);
+}
+
+.pill-chip__count {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.pill-chip.is-selected {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.pill-chip.is-selected .pill-chip__count {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.pill-chip--teal.is-selected {
+  background: var(--accent-teal);
+  border-color: var(--accent-teal);
+  color: #ffffff;
+}
+
+.pill-chip--ink.is-selected {
+  background: var(--ink-primary);
+  border-color: var(--ink-primary);
+  color: #ffffff;
+}
+
+.pill-chip.is-zero {
+  opacity: 0.45;
+  background: transparent;
+  border-style: dashed;
+}
+
+.pill-chip.is-zero:hover {
+  opacity: 0.8;
+}
+
+.pill-chip.is-zero.is-selected {
+  opacity: 1;
+  border-style: solid;
 }
 
 .active-filters {
@@ -1491,5 +1611,31 @@ textarea {
   }
   .audit-metrics {
     grid-template-columns: 1fr;
+  }
+  .toolbar {
+    padding: 14px;
+  }
+  .toolbar__controls {
+    width: 100%;
+  }
+  .segmented {
+    width: 100%;
+  }
+  .segmented__btn {
+    flex: 1 1 auto;
+    padding: 6px 8px;
+    font-size: 0.78rem;
+    text-align: center;
+  }
+  .pill-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .pill-row__label {
+    padding-top: 0;
+  }
+  .pill-chip {
+    padding: 5px 10px;
+    font-size: 0.8rem;
   }
 }

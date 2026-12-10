@@ -212,7 +212,7 @@
     <!-- Creative Library Filter Toolbar -->
     <section class="library-section" aria-label="新建案廣告素材庫">
       <div class="toolbar">
-        <div class="toolbar__row">
+        <div class="toolbar__row toolbar__row--top">
           <div class="search-wrap">
             <label for="filter-search" class="sr-only">搜尋建案、建商、重劃區或文案</label>
             <input
@@ -223,41 +223,41 @@
             />
           </div>
 
-          <div class="segmented" role="group" aria-label="投放狀態篩選">
-            <button type="button" class="segmented__btn is-active" data-status="active">投放中</button>
-            <button type="button" class="segmented__btn" data-status="all">全部</button>
-            <button type="button" class="segmented__btn" data-status="ended">已下架</button>
+          <div class="toolbar__controls">
+            <div class="segmented" role="group" aria-label="投放狀態篩選">
+              <button type="button" class="segmented__btn is-active" data-status="active">投放中</button>
+              <button type="button" class="segmented__btn" data-status="all">全部</button>
+              <button type="button" class="segmented__btn" data-status="ended">已下架</button>
+            </div>
+
+            <div class="segmented segmented--sort" role="group" aria-label="排序方式">
+              <button type="button" class="segmented__btn is-active" data-sort="newest">最新上線</button>
+              <button type="button" class="segmented__btn" data-sort="longest">投放最久</button>
+              <button type="button" class="segmented__btn" data-sort="variants">多版本最多</button>
+              <button type="button" class="segmented__btn" data-sort="updated">最近觀測</button>
+            </div>
+
+            <button type="button" class="btn btn--ghost btn--sm" id="btn-reset-filters">
+              重設篩選
+            </button>
           </div>
         </div>
 
-        <div class="toolbar__row toolbar__row--selects">
-          <select id="filter-district" class="select-control" aria-label="篩選台中行政區">
-            <option value="">全部行政區（台中 29 區）</option>
-          </select>
+        <div class="pill-filters">
+          <div class="pill-row">
+            <span class="pill-row__label">核心訴求</span>
+            <div class="pill-group" id="pill-group-appeals" role="group" aria-label="核心訴求篩選"></div>
+          </div>
 
-          <select id="filter-platform" class="select-control" aria-label="篩選投放平台">
-            <option value="">全部平台（FB / IG / Threads）</option>
-            <option value="FACEBOOK">Facebook</option>
-            <option value="INSTAGRAM">Instagram</option>
-            <option value="THREADS">Threads</option>
-            <option value="MESSENGER">Messenger</option>
-            <option value="AUDIENCE_NETWORK">Audience Network</option>
-          </select>
+          <div class="pill-row">
+            <span class="pill-row__label">台中行政區</span>
+            <div class="pill-group" id="pill-group-districts" role="group" aria-label="台中行政區篩選"></div>
+          </div>
 
-          <select id="filter-appeal" class="select-control" aria-label="篩選主打訴求">
-            <option value="">全部核心訴求</option>
-          </select>
-
-          <select id="filter-sort" class="select-control" aria-label="排序方式">
-            <option value="newest">排序：最新上線</option>
-            <option value="longest">排序：投放最久（長青）</option>
-            <option value="variants">排序：多版本最多</option>
-            <option value="updated">排序：最近觀測</option>
-          </select>
-
-          <button type="button" class="btn btn--ghost" id="btn-reset-filters">
-            重設篩選
-          </button>
+          <div class="pill-row">
+            <span class="pill-row__label">投放平台</span>
+            <div class="pill-group" id="pill-group-platforms" role="group" aria-label="投放平台篩選"></div>
+          </div>
         </div>
 
         <div class="active-filters" id="active-filters">
@@ -404,6 +404,9 @@ npm run add-page -- "https://www.facebook.com/profile.php?id=615..." --category 
 
 # 429 額度恢復後優先補審待審佇列
 npm run audit-ai
+
+# 免重跑 Gemini，將既有 ads.json 舊訴求轉為 11 項標準訴求
+npm run migrate-appeals
 
 # 日後一鍵無痛搬遷本機 web/media/ 至 Cloudflare R2
 npm run migrate-r2 -- --clean-local</code></pre>

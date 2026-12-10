@@ -53,6 +53,9 @@ npm run audit
 # 日後一鍵無痛搬遷 web/media/ 至 Cloudflare R2（詳見 docs/R2_SETUP.md）
 npm run migrate-r2
 
+# 免重跑 Gemini，一鍵將既有 web/data/ads.json 舊訴求分類升級為 11 項標準訴求
+npm run migrate-appeals
+
 # 本機預覽純靜態前端
 npm run preview
 ```

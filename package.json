@@ -13,6 +13,7 @@
     "add-page": "node src/cli/add-page.js",
     "audit": "node src/cli/audit.js",
     "migrate-r2": "node src/cli/migrate-r2.js",
+    "migrate-appeals": "node src/cli/migrate-appeals.js",
     "test": "node --test test/*.test.js",
     "preview": "npx --yes serve web -l 4173"
   },

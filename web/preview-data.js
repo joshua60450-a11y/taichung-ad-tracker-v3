@@ -1,7 +1,7 @@
 /**
  * Optional client-side UI preview dataset.
  * NEVER written into `web/data/ads.json` — strictly loaded in-memory ONLY when the user
- * explicitly clicks "載入離線範例資料預覽介面" while `web/data/ads.json` is still empty.
+ * explicitly clicks "啟用介面展示預覽（範例資料）" while `web/data/ads.json` is still empty.
  */
 export const PREVIEW_ADS = [
   {
@@ -38,12 +38,12 @@ export const PREVIEW_ADS = [
     developer: '台中指標建設（範例）',
     district: '北屯區',
     zone: '十四期重劃區',
-    primary_appeal: '重劃區遠景',
-    secondary_appeals: ['空間格局', '景觀綠意'],
+    primary_appeal: '商圈機能',
+    secondary_appeals: ['公園綠地', '格局建材', '低付款'],
     room_types: ['3房'],
     price_highlight: '工程零付款・首付88萬起',
     cta_type: '預約賞屋',
-    ai_summary: '主打北屯十四期低密度綠意與洲際商圈遠景，搭配 38–52 坪大客餐廳格局圖與工程零付款降低換屋門檻。',
+    ai_summary: '主打北屯十四期漢神洲際商圈與低密度綠意，搭配 38–52 坪大客餐廳格局與工程零付款降低換屋門檻。',
     last_seen_at: '2026-12-09T17:30:00+08:00',
   },
   {
@@ -77,12 +77,12 @@ export const PREVIEW_ADS = [
     developer: '台中指標建設（範例）',
     district: '北屯區',
     zone: '十四期重劃區',
-    primary_appeal: '空間格局',
-    secondary_appeals: ['前導預告'],
+    primary_appeal: '格局建材',
+    secondary_appeals: ['早鳥/賞屋優惠', '限量急迫感'],
     room_types: ['3房'],
     price_highlight: '',
     cta_type: '領取資料',
-    ai_summary: '以平面配置圖為主視覺切入，強調零走道高坪效與雙衛浴開窗，引導填單索取格局資料。',
+    ai_summary: '以平面配置圖為主視覺切入，強調零走道高坪效與雙衛浴開窗，引導早鳥填單索取格局資料。',
     last_seen_at: '2026-11-15T17:30:00+08:00',
   },
   {
@@ -101,7 +101,7 @@ export const PREVIEW_ADS = [
     video_url: null,
     video_poster_url: null,
     media_storage: 'local',
-    body: '水湳中央公園第一排｜國際建築大師操刀，公設規劃空中健身房、靜謐瑜伽室與星級咖啡交誼廳。\n西屯區水湳經貿園區核心，預約私享鑑賞 (04) 2258-0000',
+    body: '水湳中央公園第一排｜國際建築大師操刀，公設規劃空中健身房、靜謐瑜伽室與星級咖啡交誼廳，十年防水保固品牌精工。\n西屯區水湳經貿園區核心，預約私享鑑賞 (04) 2258-0000',
     link_title: '水湳中央公園首排・鑑賞預約',
     link_caption: 'shuinan-preview.example',
     link_description: '',
@@ -116,12 +116,12 @@ export const PREVIEW_ADS = [
     developer: '水湳開發（範例）',
     district: '西屯區',
     zone: '水湳經貿園區',
-    primary_appeal: '建築美學',
-    secondary_appeals: ['公設質感', '景觀綠意'],
+    primary_appeal: '格局建材',
+    secondary_appeals: ['公園綠地', '品牌建商'],
     room_types: ['3房', '4房'],
     price_highlight: '單價7字頭起',
     cta_type: '預約賞屋',
-    ai_summary: '聚焦水湳中央公園首排地段與國際建築師設計語彙，搭配星級公設訴求高端換屋族群。',
+    ai_summary: '聚焦水湳中央公園首排綠意與國際建築師建材公設規劃，搭配十年保固訴求高端換屋族群。',
     last_seen_at: '2026-12-09T17:30:00+08:00',
   },
   {
@@ -155,12 +155,12 @@ export const PREVIEW_ADS = [
     developer: '信義代銷（範例）',
     district: '烏日區',
     zone: '烏日高鐵特區',
-    primary_appeal: '地段交通',
-    secondary_appeals: ['付款優惠', '低總價首購'],
+    primary_appeal: '高鐵/快道',
+    secondary_appeals: ['低付款', '總價優勢', '捷運'],
     room_types: ['2房', '3房'],
     price_highlight: '首付68萬起',
     cta_type: '加入LINE',
-    ai_summary: '強打烏日三鐵共構與高鐵娛樂城重大建設利多，以首付 68 萬起吸引跨區通勤首購與置產族。',
+    ai_summary: '強打烏日三鐵共構與高鐵娛樂城交通樞紐利多，以低總價與首付 68 萬起吸引通勤首購族。',
     last_seen_at: '2026-12-09T17:30:00+08:00',
   },
   {
@@ -179,7 +179,7 @@ export const PREVIEW_ADS = [
     video_url: null,
     video_poster_url: null,
     media_storage: 'local',
-    body: '南屯十三期文心秀泰生活圈｜捷運大慶站與豐樂公園雙軸交會，雙語明星學區首選，3–4 房敬邀預約。',
+    body: '南屯十三期文心秀泰生活圈｜捷運大慶站與豐樂公園雙軸交會，雙語明星學區首選，倒數限量席次 3–4 房敬邀預約。',
     link_title: '南屯十三期・捷運公園雙軸',
     link_caption: 'nantun13-preview.example',
     link_description: '',
@@ -194,12 +194,12 @@ export const PREVIEW_ADS = [
     developer: '南屯精工建設（範例）',
     district: '南屯區',
     zone: '十三期重劃區',
-    primary_appeal: '學區機能',
-    secondary_appeals: ['地段交通', '重劃區遠景'],
+    primary_appeal: '明星學區',
+    secondary_appeals: ['捷運', '公園綠地', '限量急迫感'],
     room_types: ['3房', '4房'],
     price_highlight: '總價2280萬起',
     cta_type: '預約賞屋',
-    ai_summary: '鎖定南屯十三期捷運與文心秀泰成熟機能，結合雙語學區切角吸引親子換屋家庭。',
+    ai_summary: '鎖定南屯十三期捷運大慶站與豐樂公園機能，結合雙語明星學區與限量席次吸引親子換屋家庭。',
     last_seen_at: '2026-12-09T17:30:00+08:00',
   },
 ];

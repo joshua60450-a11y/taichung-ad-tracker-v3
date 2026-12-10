@@ -24,18 +24,18 @@ describe('Layer 3 Gemini Multimodal Auditor & Pending Queue', () => {
         developer: '雙橡園開發',
         district: '西屯區',
         zone: '單元二',
-        primary_appeal: '建築美學',
-        secondary_appeals: ['建築美學', '景觀綠意', '空間格局', '公設質感', '品牌建商'],
+        primary_appeal: '格局建材',
+        secondary_appeals: ['格局建材', '公園綠地', '商圈機能', '低付款', '品牌建商'],
         room_types: ['3房', '3房', '4房'],
         price_highlight: '單價8字頭',
         cta_type: '預約賞屋',
-        ai_summary: '主打單元二大基地與建築美學。',
+        ai_summary: '主打單元二大基地與格局建材。',
       },
       { page_name: '雙橡園開發' },
     );
 
-    assert.equal(normalized.primary_appeal, '建築美學');
-    assert.deepEqual(normalized.secondary_appeals, ['景觀綠意', '空間格局', '公設質感']);
+    assert.equal(normalized.primary_appeal, '格局建材');
+    assert.deepEqual(normalized.secondary_appeals, ['公園綠地', '商圈機能', '低付款']);
     assert.deepEqual(normalized.room_types, ['3房', '4房']);
   });
 
@@ -61,8 +61,8 @@ describe('Layer 3 Gemini Multimodal Auditor & Pending Queue', () => {
               developer: '惠宇建設',
               district: '南屯區',
               zone: '十三期重劃區',
-              primary_appeal: '重劃區遠景',
-              secondary_appeals: ['景觀綠意'],
+              primary_appeal: '商圈機能',
+              secondary_appeals: ['公園綠地'],
               room_types: ['3房'],
               price_highlight: '',
               cta_type: '預約賞屋',

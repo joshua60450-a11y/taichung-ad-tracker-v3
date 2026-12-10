@@ -24,10 +24,74 @@ const TAICHUNG_DISTRICTS = [
 ];
 
 const APPEAL_CATEGORIES = [
-  '地段交通', '重劃區遠景', '低總價首購', '付款優惠', '空間格局',
-  '建築美學', '景觀綠意', '學區機能', '品牌建商', '公設質感',
-  '投資收租', '限時優惠/促銷', '前導預告',
+  '商圈機能',
+  '公園綠地',
+  '格局建材',
+  '品牌建商',
+  '捷運',
+  '總價優勢',
+  '限量急迫感',
+  '高鐵/快道',
+  '低付款',
+  '明星學區',
+  '早鳥/賞屋優惠',
 ];
+
+const LEGACY_APPEAL_MAP = {
+  地段交通: '捷運',
+  重劃區遠景: '商圈機能',
+  投資收租: '商圈機能',
+  低總價首購: '總價優勢',
+  付款優惠: '低付款',
+  空間格局: '格局建材',
+  建築美學: '格局建材',
+  公設質感: '格局建材',
+  景觀綠意: '公園綠地',
+  學區機能: '明星學區',
+  '限時優惠/促銷': '限量急迫感',
+  前導預告: '早鳥/賞屋優惠',
+  品牌建商: '品牌建商',
+};
+
+const HSR_EXPRESSWAY_RE = /高鐵|74號?|台74|快速道路|快道|74快速/i;
+const SCHOOL_DISTRICT_RE = /學區|國小|國中|雙語|明星校|學校|校園|文教|名校|中小學/i;
+
+function mapLegacyAppeal(appeal, contextText = '') {
+  const trimmed = String(appeal || '').trim();
+  if (!trimmed) return null;
+  if (APPEAL_CATEGORIES.includes(trimmed)) return trimmed;
+  const ctx = String(contextText || '');
+  if (trimmed === '地段交通') {
+    return HSR_EXPRESSWAY_RE.test(ctx) ? '高鐵/快道' : '捷運';
+  }
+  if (trimmed === '學區機能') {
+    return SCHOOL_DISTRICT_RE.test(ctx) ? '明星學區' : '商圈機能';
+  }
+  return LEGACY_APPEAL_MAP[trimmed] || null;
+}
+
+function normalizeAdAppeals(ad) {
+  if (!ad || typeof ad !== 'object') return ad;
+  const ctx = [ad.body, ad.link_title, ad.link_description, ad.ai_summary, ad.zone, ad.project_name]
+    .filter(Boolean)
+    .join('\n');
+  const primary = mapLegacyAppeal(ad.primary_appeal, ctx) || '早鳥/賞屋優惠';
+  const secondary = [];
+  if (Array.isArray(ad.secondary_appeals)) {
+    for (const raw of ad.secondary_appeals) {
+      const mapped = mapLegacyAppeal(raw, ctx);
+      if (mapped && mapped !== primary && !secondary.includes(mapped)) {
+        secondary.push(mapped);
+      }
+      if (secondary.length >= 3) break;
+    }
+  }
+  return {
+    ...ad,
+    primary_appeal: primary,
+    secondary_appeals: secondary,
+  };
+}
 
 const PLATFORM_META = {
   FACEBOOK: { label: 'Facebook', color: '#1877F2' },
@@ -36,6 +100,8 @@ const PLATFORM_META = {
   MESSENGER: { label: 'Messenger', color: '#0084FF' },
   AUDIENCE_NETWORK: { label: 'Audience Network', color: '#6E7B8B' },
 };
+
+const CORE_PLATFORM_KEYS = ['FACEBOOK', 'INSTAGRAM', 'THREADS'];
 
 const STORAGE_KEY = 'taichung_ad_tracker_v3_user_state';
 
@@ -369,8 +435,13 @@ function renderCharts() {
     }
   }
   const appealEntries = Array.from(appealCounts.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 8);
+    .sort((a, b) => {
+      if (b[1] !== a[1]) return b[1] - a[1];
+      const idxA = APPEAL_CATEGORIES.indexOf(a[0]);
+      const idxB = APPEAL_CATEGORIES.indexOf(b[0]);
+      return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
+    })
+    .slice(0, 11);
   const maxAppeal = appealEntries[0]?.[1] || 1;
   document.getElementById('badge-appeal-total').textContent = `${baseAds.length} 筆`;
   const appealEl = document.getElementById('chart-appeals');
@@ -885,16 +956,138 @@ function exportFilteredCsv() {
   showToast(`已匯出 ${rows.length} 筆素材（UTF-8 BOM CSV）`);
 }
 
+/* --- Render Zero-Dropdown Pill Chips Filter Rows --- */
+function getScopeAdsForPills() {
+  const f = state.filters;
+  return getAllAds().filter((ad) => {
+    if (f.status === 'active' && ad.status !== 'active') return false;
+    if (f.status === 'ended' && ad.status !== 'ended') return false;
+    if ((f.project || f.pageId) && !matchesProjectScope(ad, f.project, f.pageId)) {
+      return false;
+    }
+    return true;
+  });
+}
+
+function renderPillFilters() {
+  const scopeAds = getScopeAdsForPills();
+  const f = state.filters;
+
+  // 1. Core Appeals Pill Chips (sorted descending by count, tie-break by canonical 11 order; 0-count faded at end)
+  const appealCounts = new Map(APPEAL_CATEGORIES.map((ap) => [ap, 0]));
+  for (const ad of scopeAds) {
+    const uniqueAppeals = new Set([ad.primary_appeal, ...(ad.secondary_appeals || [])].filter(Boolean));
+    for (const ap of uniqueAppeals) {
+      appealCounts.set(ap, (appealCounts.get(ap) || 0) + 1);
+    }
+  }
+  const sortedAppeals = Array.from(appealCounts.entries()).sort((a, b) => {
+    if (b[1] !== a[1]) return b[1] - a[1];
+    const idxA = APPEAL_CATEGORIES.indexOf(a[0]);
+    const idxB = APPEAL_CATEGORIES.indexOf(b[0]);
+    return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
+  });
+
+  const appealsEl = document.getElementById('pill-group-appeals');
+  if (appealsEl) {
+    const allBtn = `
+      <button type="button" class="pill-chip${!f.appeal ? ' is-selected' : ''}" data-pill-appeal="">
+        全部 <span class="pill-chip__count">(${scopeAds.length})</span>
+      </button>
+    `;
+    const itemBtns = sortedAppeals
+      .map(([name, count]) => {
+        const selected = f.appeal === name ? ' is-selected' : '';
+        const zeroClass = count === 0 ? ' is-zero' : '';
+        return `
+          <button type="button" class="pill-chip${selected}${zeroClass}" data-pill-appeal="${escapeHtml(name)}">
+            ${escapeHtml(name)} <span class="pill-chip__count">(${count})</span>
+          </button>
+        `;
+      })
+      .join('');
+    appealsEl.innerHTML = allBtn + itemBtns;
+  }
+
+  // 2. Taichung Districts Pill Chips (only active districts with count > 0, plus currently selected district if any)
+  const distCounts = new Map();
+  for (const ad of scopeAds) {
+    if (ad.district) {
+      distCounts.set(ad.district, (distCounts.get(ad.district) || 0) + 1);
+    }
+  }
+  if (f.district && !distCounts.has(f.district)) {
+    distCounts.set(f.district, 0);
+  }
+  const sortedDistricts = Array.from(distCounts.entries()).sort((a, b) => {
+    if (b[1] !== a[1]) return b[1] - a[1];
+    return TAICHUNG_DISTRICTS.indexOf(a[0]) - TAICHUNG_DISTRICTS.indexOf(b[0]);
+  });
+
+  const districtsEl = document.getElementById('pill-group-districts');
+  if (districtsEl) {
+    const allDistBtn = `
+      <button type="button" class="pill-chip pill-chip--teal${!f.district ? ' is-selected' : ''}" data-pill-district="">
+        全部 <span class="pill-chip__count">(${scopeAds.length})</span>
+      </button>
+    `;
+    const distBtns = sortedDistricts
+      .map(([name, count]) => {
+        const selected = f.district === name ? ' is-selected' : '';
+        const zeroClass = count === 0 ? ' is-zero' : '';
+        return `
+          <button type="button" class="pill-chip pill-chip--teal${selected}${zeroClass}" data-pill-district="${escapeHtml(name)}">
+            ${escapeHtml(name)} <span class="pill-chip__count">(${count})</span>
+          </button>
+        `;
+      })
+      .join('');
+    districtsEl.innerHTML = allDistBtn + distBtns;
+  }
+
+  // 3. Platforms Pill Chips (全部 + Facebook, Instagram, Threads + any additional platforms present)
+  const platCounts = new Map(CORE_PLATFORM_KEYS.map((k) => [k, 0]));
+  for (const ad of scopeAds) {
+    for (const p of ad.platforms || []) {
+      platCounts.set(p, (platCounts.get(p) || 0) + 1);
+    }
+  }
+  const platEntries = Array.from(platCounts.entries()).filter(
+    ([key, count]) => CORE_PLATFORM_KEYS.includes(key) || count > 0 || f.platform === key,
+  );
+
+  const platformsEl = document.getElementById('pill-group-platforms');
+  if (platformsEl) {
+    const allPlatBtn = `
+      <button type="button" class="pill-chip pill-chip--ink${!f.platform ? ' is-selected' : ''}" data-pill-platform="">
+        全部 <span class="pill-chip__count">(${scopeAds.length})</span>
+      </button>
+    `;
+    const platBtns = platEntries
+      .map(([key, count]) => {
+        const label = PLATFORM_META[key]?.label || key;
+        const selected = f.platform === key ? ' is-selected' : '';
+        const zeroClass = count === 0 ? ' is-zero' : '';
+        return `
+          <button type="button" class="pill-chip pill-chip--ink${selected}${zeroClass}" data-pill-platform="${escapeHtml(key)}">
+            ${escapeHtml(label)} <span class="pill-chip__count">(${count})</span>
+          </button>
+        `;
+      })
+      .join('');
+    platformsEl.innerHTML = allPlatBtn + platBtns;
+  }
+}
+
 /* --- Sync Controls & Render All --- */
 function syncControlValues() {
   document.getElementById('filter-search').value = state.filters.search;
-  document.getElementById('filter-district').value = state.filters.district;
-  document.getElementById('filter-platform').value = state.filters.platform;
-  document.getElementById('filter-appeal').value = state.filters.appeal;
-  document.getElementById('filter-sort').value = state.filters.sort;
 
-  for (const btn of document.querySelectorAll('.segmented__btn')) {
+  for (const btn of document.querySelectorAll('.segmented__btn[data-status]')) {
     btn.classList.toggle('is-active', btn.dataset.status === state.filters.status);
+  }
+  for (const btn of document.querySelectorAll('.segmented__btn[data-sort]')) {
+    btn.classList.toggle('is-active', btn.dataset.sort === state.filters.sort);
   }
 }
 
@@ -904,55 +1097,31 @@ function renderAll() {
   renderProjectBanner();
   renderKpis();
   renderCharts();
+  renderPillFilters();
   renderCards();
 }
 
-function populateStaticSelects() {
-  const distSelect = document.getElementById('filter-district');
-  for (const d of TAICHUNG_DISTRICTS) {
-    const opt = document.createElement('option');
-    opt.value = d;
-    opt.textContent = d;
-    distSelect.appendChild(opt);
-  }
-
-  const appealSelect = document.getElementById('filter-appeal');
-  for (const ap of APPEAL_CATEGORIES) {
-    const opt = document.createElement('option');
-    opt.value = ap;
-    opt.textContent = ap;
-    appealSelect.appendChild(opt);
-  }
-}
-
 function bindEvents() {
-  // Search & selects
+  // Search input
   document.getElementById('filter-search').addEventListener('input', (e) => {
     state.filters.search = e.target.value;
     renderCards();
   });
-  document.getElementById('filter-district').addEventListener('change', (e) => {
-    state.filters.district = e.target.value;
-    renderAll();
-  });
-  document.getElementById('filter-platform').addEventListener('change', (e) => {
-    state.filters.platform = e.target.value;
-    renderAll();
-  });
-  document.getElementById('filter-appeal').addEventListener('change', (e) => {
-    state.filters.appeal = e.target.value;
-    renderAll();
-  });
-  document.getElementById('filter-sort').addEventListener('change', (e) => {
-    state.filters.sort = e.target.value;
-    renderCards();
-  });
 
   // Status segmented buttons
-  document.querySelectorAll('.segmented__btn').forEach((btn) => {
+  document.querySelectorAll('.segmented__btn[data-status]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.filters.status = btn.dataset.status;
       renderAll();
+    });
+  });
+
+  // Sort segmented buttons
+  document.querySelectorAll('.segmented__btn[data-sort]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.filters.sort = btn.dataset.sort;
+      syncControlValues();
+      renderCards();
     });
   });
 
@@ -1025,8 +1194,35 @@ function bindEvents() {
     }
   });
 
-  // Delegated click handlers across charts, filter chips, and cards
+  // Delegated click handlers across charts, pill chips, active filter chips, and cards
   document.addEventListener('click', (e) => {
+    // Pill chip: Core Appeal (toggleable, synced bidirectionally with Appeals chart)
+    const pillAppeal = e.target.closest('[data-pill-appeal]');
+    if (pillAppeal) {
+      const val = pillAppeal.dataset.pillAppeal;
+      state.filters.appeal = val === '' || state.filters.appeal === val ? '' : val;
+      renderAll();
+      return;
+    }
+
+    // Pill chip: Taichung District (toggleable, synced bidirectionally with District chart)
+    const pillDistrict = e.target.closest('[data-pill-district]');
+    if (pillDistrict) {
+      const val = pillDistrict.dataset.pillDistrict;
+      state.filters.district = val === '' || state.filters.district === val ? '' : val;
+      renderAll();
+      return;
+    }
+
+    // Pill chip: Platform (toggleable, synced bidirectionally with Platform chart)
+    const pillPlatform = e.target.closest('[data-pill-platform]');
+    if (pillPlatform) {
+      const val = pillPlatform.dataset.pillPlatform;
+      state.filters.platform = val === '' || state.filters.platform === val ? '' : val;
+      renderAll();
+      return;
+    }
+
     const appealBtn = e.target.closest('[data-chart-appeal]');
     if (appealBtn) {
       const val = appealBtn.dataset.chartAppeal;
@@ -1231,7 +1427,6 @@ function bindEvents() {
 }
 
 async function init() {
-  populateStaticSelects();
   syncFiltersFromUrl();
   bindEvents();
 
@@ -1242,7 +1437,7 @@ async function init() {
     ]);
     if (adsRes.ok) {
       const parsedAds = await adsRes.json();
-      state.realAds = Array.isArray(parsedAds) ? parsedAds : [];
+      state.realAds = Array.isArray(parsedAds) ? parsedAds.map(normalizeAdAppeals) : [];
     }
     if (metaRes.ok) {
       state.meta = await metaRes.json();

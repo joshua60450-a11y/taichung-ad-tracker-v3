@@ -66,22 +66,102 @@ export const PAGE_CATEGORIES = Object.freeze([
   'rejected',
 ]);
 
-/** Standardized marketing appeal taxonomy */
+/** Standardized 11 marketing appeal taxonomy (default display order) */
 export const APPEAL_CATEGORIES = Object.freeze([
-  '地段交通',
-  '重劃區遠景',
-  '低總價首購',
-  '付款優惠',
-  '空間格局',
-  '建築美學',
-  '景觀綠意',
-  '學區機能',
+  '商圈機能',
+  '公園綠地',
+  '格局建材',
   '品牌建商',
-  '公設質感',
-  '投資收租',
-  '限時優惠/促銷',
-  '前導預告',
+  '捷運',
+  '總價優勢',
+  '限量急迫感',
+  '高鐵/快道',
+  '低付款',
+  '明星學區',
+  '早鳥/賞屋優惠',
 ]);
+
+/** Direct legacy-to-v3 appeal mapping (context-sensitive keys handled in mapLegacyAppeal) */
+export const LEGACY_APPEAL_MAP = Object.freeze({
+  地段交通: '捷運', // context-aware: maps to 高鐵/快道 when copy mentions 高鐵 / 74 / 快速道路
+  重劃區遠景: '商圈機能',
+  投資收租: '商圈機能',
+  低總價首購: '總價優勢',
+  付款優惠: '低付款',
+  空間格局: '格局建材',
+  建築美學: '格局建材',
+  公設質感: '格局建材',
+  景觀綠意: '公園綠地',
+  學區機能: '明星學區', // context-aware: maps to 商圈機能 when no school-district keywords appear
+  '限時優惠/促銷': '限量急迫感',
+  前導預告: '早鳥/賞屋優惠',
+  品牌建商: '品牌建商',
+});
+
+const HSR_EXPRESSWAY_RE = /高鐵|74號?|台74|快速道路|快道|74快速/i;
+const SCHOOL_DISTRICT_RE = /學區|國小|國中|雙語|明星校|學校|校園|文教|名校|中小學/i;
+
+/**
+ * Maps any legacy appeal label (or already-valid v3 label) into one of the 11 standardized appeals.
+ */
+export function mapLegacyAppeal(appeal, contextText = '') {
+  const trimmed = String(appeal || '').trim();
+  if (!trimmed) return null;
+  if (APPEAL_CATEGORIES.includes(trimmed)) return trimmed;
+
+  const ctx = String(contextText || '');
+  if (trimmed === '地段交通') {
+    return HSR_EXPRESSWAY_RE.test(ctx) ? '高鐵/快道' : '捷運';
+  }
+  if (trimmed === '學區機能') {
+    return SCHOOL_DISTRICT_RE.test(ctx) ? '明星學區' : '商圈機能';
+  }
+  return LEGACY_APPEAL_MAP[trimmed] || null;
+}
+
+/**
+ * Migrates an ad record's `primary_appeal` and `secondary_appeals` to the 11 standardized appeals,
+ * deduplicating and keeping 0–3 unique secondary appeals distinct from primary_appeal.
+ */
+export function migrateAdAppeals(ad) {
+  if (!ad || typeof ad !== 'object') return ad;
+  const contextText = [
+    ad.body,
+    ad.link_title,
+    ad.link_description,
+    ad.ai_summary,
+    ad.zone,
+    ad.project_name,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const mappedPrimary = mapLegacyAppeal(ad.primary_appeal, contextText) || '早鳥/賞屋優惠';
+  const mappedSecondary = [];
+
+  if (Array.isArray(ad.secondary_appeals)) {
+    for (const raw of ad.secondary_appeals) {
+      const mapped = mapLegacyAppeal(raw, contextText);
+      if (mapped && mapped !== mappedPrimary && !mappedSecondary.includes(mapped)) {
+        mappedSecondary.push(mapped);
+      }
+      if (mappedSecondary.length >= 3) break;
+    }
+  }
+
+  const changed =
+    mappedPrimary !== ad.primary_appeal ||
+    JSON.stringify(mappedSecondary) !== JSON.stringify(ad.secondary_appeals || []);
+
+  return {
+    ad: {
+      ...ad,
+      primary_appeal: mappedPrimary,
+      secondary_appeals: mappedSecondary,
+    },
+    changed,
+  };
+}
 
 /** Standardized CTA types */
 export const CTA_TYPES = Object.freeze([
