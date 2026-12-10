@@ -1,7 +1,7 @@
 {
   "version": 3,
-  "track_a_cursor": 0,
-  "track_b_cursor": 0,
-  "track_c_cursor": 0,
-  "last_discovery_at": null
+  "track_a_cursor": 10,
+  "track_b_cursor": 8,
+  "track_c_cursor": 8,
+  "last_discovery_at": "2026-12-10T13:26:04+08:00"
 }
