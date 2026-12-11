@@ -124,6 +124,7 @@ const state = {
   modalAdId: null,
   modalSlideIndex: 0,
   cardSlides: new Map(),
+  expandedCopyIds: new Set(),
 };
 
 function loadUserState() {
@@ -737,7 +738,31 @@ function renderCards() {
             </div>
 
             ${ad.ai_summary ? `<p class="ad-card__summary">${escapeHtml(ad.ai_summary)}</p>` : ''}
-            ${ad.body ? `<p class="ad-card__copy">${escapeHtml(ad.body)}</p>` : ''}
+            ${(() => {
+              const bodyText = String(ad.body || '').trim();
+              const titleText = String(ad.link_title || '').trim();
+              if (!bodyText && !titleText) return '';
+              const isExpanded = state.expandedCopyIds.has(id);
+              const lineCount = bodyText ? bodyText.split(/\r?\n/).length : 0;
+              const needsToggle =
+                bodyText.length > 60 || lineCount > 2 || (Boolean(titleText) && Boolean(bodyText));
+              return `
+                <div class="ad-card__copy-wrap">
+                  ${titleText && (isExpanded || !bodyText) ? `<p class="ad-card__copy-headline">${escapeHtml(titleText)}</p>` : ''}
+                  ${bodyText ? `<p class="ad-card__copy${isExpanded ? ' is-expanded' : ''}">${escapeHtml(bodyText)}</p>` : ''}
+                  ${
+                    needsToggle
+                      ? `<button
+                          type="button"
+                          class="copy-toggle-btn js-toggle-copy"
+                          data-ad-id="${escapeHtml(id)}"
+                          aria-expanded="${isExpanded ? 'true' : 'false'}"
+                        >${isExpanded ? '收合內文 ▴' : '展開完整內文 ▾'}</button>`
+                      : ''
+                  }
+                </div>
+              `;
+            })()}
             ${note ? `<div class="ad-card__note-preview">筆記：${escapeHtml(note)}</div>` : ''}
 
             <div class="ad-card__foot">
@@ -1273,6 +1298,37 @@ function bindEvents() {
       pushProjectUrl(state.filters.project, state.filters.pageId);
       renderAll();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    // Inline ad copy expand/collapse (same-page without opening modal)
+    const copyToggleBtn = e.target.closest('.js-toggle-copy');
+    if (copyToggleBtn) {
+      const id = copyToggleBtn.dataset.adId;
+      const ad = getAllAds().find((a) => a.ad_archive_id === id);
+      const wrap = copyToggleBtn.closest('.ad-card__copy-wrap');
+      const willExpand = !state.expandedCopyIds.has(id);
+      if (willExpand) {
+        state.expandedCopyIds.add(id);
+      } else {
+        state.expandedCopyIds.delete(id);
+      }
+      if (wrap && ad) {
+        const bodyText = String(ad.body || '').trim();
+        const titleText = String(ad.link_title || '').trim();
+        wrap.innerHTML = `
+          ${titleText && (willExpand || !bodyText) ? `<p class="ad-card__copy-headline">${escapeHtml(titleText)}</p>` : ''}
+          ${bodyText ? `<p class="ad-card__copy${willExpand ? ' is-expanded' : ''}">${escapeHtml(bodyText)}</p>` : ''}
+          <button
+            type="button"
+            class="copy-toggle-btn js-toggle-copy"
+            data-ad-id="${escapeHtml(id)}"
+            aria-expanded="${willExpand ? 'true' : 'false'}"
+          >${willExpand ? '收合內文 ▴' : '展開完整內文 ▾'}</button>
+        `;
+      } else {
+        renderCards();
+      }
       return;
     }
 
