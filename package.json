@@ -9,6 +9,7 @@
   "scripts": {
     "crawl": "node src/cli/crawl.js",
     "discover": "node src/cli/crawl.js --discover-only",
+    "discover:sweep": "node src/cli/crawl.js --full-sweep",
     "audit-ai": "node src/cli/crawl.js --audit-only",
     "add-page": "node src/cli/add-page.js",
     "audit": "node src/cli/audit.js",

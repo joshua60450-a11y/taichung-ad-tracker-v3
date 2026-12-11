@@ -2,13 +2,38 @@ import { GeminiAuditor } from '../ai/gemini-auditor.js';
 import { crawlAdLibraryTarget, launchCrawlerBrowser } from '../crawler/meta-ad-library.js';
 import { buildTrackAQueries, loadMoiTaichungProjects } from '../discovery/track-a-moi.js';
 import { buildTrackBQueries, loadDeveloperRoster } from '../discovery/track-b-developers.js';
-import { buildTrackCQueries } from '../discovery/track-c-geo.js';
-import { prefilterAd } from '../filters/prefilter.js';
+import { buildFullTrackCPool, buildTrackCQueries } from '../discovery/track-c-geo.js';
+import { isMultiCityDeveloperPage, prefilterAd } from '../filters/prefilter.js';
 import { MediaStore } from '../storage/media-store.js';
 import { formatTaipeiISO } from '../utils/time.js';
 import { processPendingQueue } from './audit-queue.js';
 import { reconcilePageAdLifecycle } from './lifecycle.js';
 import { StateStore } from './state-store.js';
+
+/**
+ * Automatically upgrades known nationwide corporate developer/agency pages (e.g. "遠雄房地產")
+ * from `taichung_project` to `multi_city_developer` so their cross-county ads get early-filtered
+ * and never starve Taichung project pages. Never overrides `rejected` or `manual_watchlist`.
+ */
+export function reclassifyKnownMultiCityPages(stateStore, logger = console) {
+  const pagesState = stateStore.loadPages();
+  let changed = 0;
+  for (const pageRec of Object.values(pagesState.pages || {})) {
+    if (pageRec.category !== 'taichung_project') continue;
+    if (isMultiCityDeveloperPage(pageRec.page_name)) {
+      pageRec.category = 'multi_city_developer';
+      pageRec.updated_at = formatTaipeiISO();
+      changed += 1;
+      logger.log?.(
+        `  [Auto-Classify] Reclassified "${pageRec.page_name}" (${pageRec.page_id}) -> multi_city_developer`,
+      );
+    }
+  }
+  if (changed > 0) {
+    stateStore.savePages(pagesState);
+  }
+  return changed;
+}
 
 /**
  * Main 3-Layer Pipeline Orchestrator.
@@ -84,6 +109,9 @@ export async function runPipeline(config, options = {}) {
     skipDiscovery = false,
     discoverOnly = false,
     auditOnly = false,
+    fullSweep = false,
+    sweepTrack = 'all',
+    maxQueries = null,
     moiCsvPath = null,
     logger = console,
   } = options;
@@ -91,6 +119,9 @@ export async function runPipeline(config, options = {}) {
   const stateStore = new StateStore(config.paths);
   const mediaStore = new MediaStore(config);
   const startedAt = formatTaipeiISO();
+
+  // Auto-upgrade known nationwide corporate developer pages (e.g. 遠雄房地產) to multi_city_developer
+  reclassifyKnownMultiCityPages(stateStore, logger);
 
   const summary = {
     started_at: startedAt,
@@ -102,7 +133,15 @@ export async function runPipeline(config, options = {}) {
     prefilter_rejected: 0,
     queued_for_gemini: 0,
     ads_marked_ended: 0,
-    gemini_audit: { attempted: 0, approved: 0, rejected: 0, deferredQuota: 0, errors: 0, quotaHit: false },
+    gemini_audit: {
+      attempted: 0,
+      approved: 0,
+      rejected: 0,
+      prefilterCleaned: 0,
+      deferredQuota: 0,
+      errors: 0,
+      quotaHit: false,
+    },
   };
 
   const auditor = config.gemini.apiKey
@@ -130,7 +169,10 @@ export async function runPipeline(config, options = {}) {
       }
 
       const knownPage = ad.page_id ? pagesState.pages[String(ad.page_id)] : null;
-      const effectiveCategory = pageCategory || knownPage?.category || null;
+      const effectiveCategory =
+        pageCategory ||
+        knownPage?.category ||
+        (isMultiCityDeveloperPage(ad.page_name) ? 'multi_city_developer' : null);
 
       const check = prefilterAd(ad, { pageCategory: effectiveCategory });
       if (!check.pass) {
@@ -210,8 +252,8 @@ export async function runPipeline(config, options = {}) {
     };
 
     try {
-      // Layer 1: Known pages crawl
-      if (!discoverOnly) {
+      // Layer 1: Known pages crawl (skip during discoverOnly or fullSweep focused discovery)
+      if (!discoverOnly && !fullSweep) {
         const pagesState = stateStore.loadPages();
         const activePages = Object.values(pagesState.pages || {}).filter(
           (p) => p.category !== 'rejected',
@@ -287,26 +329,48 @@ export async function runPipeline(config, options = {}) {
         const moiProjects = loadMoiTaichungProjects(config.paths.seedsDir, {
           importCsvPath: moiCsvPath,
         });
-        const trackA = buildTrackAQueries(moiProjects, pagesState, {
-          cursor: discoveryState.track_a_cursor,
-          batchSize: config.discovery.trackABatch,
-        });
-
         const roster = loadDeveloperRoster(config.paths.seedsDir);
-        const trackB = buildTrackBQueries(roster, {
-          cursor: discoveryState.track_b_cursor,
-          batchSize: config.discovery.trackBBatch,
-        });
+        const trackCPoolSize = buildFullTrackCPool().length;
 
-        const trackC = buildTrackCQueries({
-          cursor: discoveryState.track_c_cursor,
-          batchSize: config.discovery.trackCBatch,
-        });
+        const includeA = !fullSweep || sweepTrack === 'all' || sweepTrack === 'a';
+        const includeB = !fullSweep || sweepTrack === 'all' || sweepTrack === 'b';
+        const includeC = !fullSweep || sweepTrack === 'all' || sweepTrack === 'c';
 
-        const allQueries = [...trackA.queries, ...trackB.queries, ...trackC.queries];
+        const trackA = includeA
+          ? buildTrackAQueries(moiProjects, pagesState, {
+              cursor: discoveryState.track_a_cursor,
+              batchSize: fullSweep ? moiProjects.length : config.discovery.trackABatch,
+            })
+          : { queries: [], nextCursor: discoveryState.track_a_cursor };
+
+        const trackB = includeB
+          ? buildTrackBQueries(roster, {
+              cursor: discoveryState.track_b_cursor,
+              batchSize: fullSweep ? roster.length : config.discovery.trackBBatch,
+            })
+          : { queries: [], nextCursor: discoveryState.track_b_cursor };
+
+        const trackC = includeC
+          ? buildTrackCQueries({
+              cursor: discoveryState.track_c_cursor,
+              batchSize: fullSweep ? trackCPoolSize : config.discovery.trackCBatch,
+            })
+          : { queries: [], nextCursor: discoveryState.track_c_cursor };
+
+        let allQueries = [...trackA.queries, ...trackB.queries, ...trackC.queries];
+        if (maxQueries && maxQueries > 0 && allQueries.length > maxQueries) {
+          allQueries = allQueries.slice(0, maxQueries);
+        }
+
         logger.log(
-          `[Layer 2 Discovery] Running ${allQueries.length} queries (Track A: ${trackA.queries.length}, Track B: ${trackB.queries.length}, Track C: ${trackC.queries.length})`,
+          `[Layer 2 Discovery${fullSweep ? ' FULL-SWEEP' : ''}] Running ${allQueries.length} queries ` +
+            `(Track A: ${trackA.queries.length}, Track B: ${trackB.queries.length}, Track C: ${trackC.queries.length})`,
         );
+
+        let curA = discoveryState.track_a_cursor;
+        let curB = discoveryState.track_b_cursor;
+        let curC = discoveryState.track_c_cursor;
+        const unboundACount = Math.max(1, trackA.totalUnbound || 1);
 
         for (let qIdx = 0; qIdx < allQueries.length; qIdx += 1) {
           const qItem = allQueries[qIdx];
@@ -314,7 +378,7 @@ export async function runPipeline(config, options = {}) {
           const res = await crawlWithRecovery({
             query: qItem.query,
             activeStatus: 'active',
-            maxScrolls: Math.min(25, config.crawler.maxScrolls),
+            maxScrolls: fullSweep ? 15 : Math.min(25, config.crawler.maxScrolls),
             scrollWaitMs: config.crawler.scrollWaitMs,
           });
           logger.log(
@@ -324,13 +388,28 @@ export async function runPipeline(config, options = {}) {
             discoveryTrack: qItem.track,
             discoveryHint: qItem.hint,
           });
+
+          if (qItem.track === 'track_a_moi') curA = (curA + 1) % unboundACount;
+          else if (qItem.track === 'track_b_developers') curB = (curB + 1) % Math.max(1, roster.length);
+          else if (qItem.track === 'track_c_geo') curC = (curC + 1) % Math.max(1, trackCPoolSize);
+
+          // Persist discovery cursors incrementally every 10 queries so sweep can resume anytime
+          if ((qIdx + 1) % 10 === 0) {
+            stateStore.saveDiscoveryState({
+              ...discoveryState,
+              track_a_cursor: curA,
+              track_b_cursor: curB,
+              track_c_cursor: curC,
+              last_discovery_at: formatTaipeiISO(),
+            });
+          }
         }
 
         stateStore.saveDiscoveryState({
           ...discoveryState,
-          track_a_cursor: trackA.nextCursor,
-          track_b_cursor: trackB.nextCursor,
-          track_c_cursor: trackC.nextCursor,
+          track_a_cursor: curA,
+          track_b_cursor: curB,
+          track_c_cursor: curC,
           last_discovery_at: formatTaipeiISO(),
         });
       }

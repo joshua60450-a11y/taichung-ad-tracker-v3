@@ -1,0 +1,168 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { isMultiCityDeveloperPage, prefilterAd } from '../src/filters/prefilter.js';
+import { buildRoundRobinQueue, processPendingQueue } from '../src/pipeline/audit-queue.js';
+import { reclassifyKnownMultiCityPages } from '../src/pipeline/run-pipeline.js';
+import { StateStore } from '../src/pipeline/state-store.js';
+import { MediaStore } from '../src/storage/media-store.js';
+
+describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Early Noise Filter', () => {
+  it('buildRoundRobinQueue interleaves 1 ad per page per round and prioritizes brand-new pages over high-volume multi-city pages', () => {
+    const pagesMap = {
+      '137384896417744': { page_id: '137384896417744', page_name: '遠雄房地產', category: 'multi_city_developer' },
+      '145376481997044': { page_id: '145376481997044', page_name: '精銳 WORLD', category: 'taichung_project' },
+    };
+
+    const items = [
+      // 遠雄房地產 queued earliest with 4 ads
+      { ad_archive_id: 'fg_1', page_id: '137384896417744', page_name: '遠雄房地產', queued_at: '2026-12-10T09:00:01+08:00' },
+      { ad_archive_id: 'fg_2', page_id: '137384896417744', page_name: '遠雄房地產', queued_at: '2026-12-10T09:00:02+08:00' },
+      { ad_archive_id: 'fg_3', page_id: '137384896417744', page_name: '遠雄房地產', queued_at: '2026-12-10T09:00:03+08:00' },
+      { ad_archive_id: 'fg_4', page_id: '137384896417744', page_name: '遠雄房地產', queued_at: '2026-12-10T09:00:04+08:00' },
+      // Known Taichung project with 2 ads
+      { ad_archive_id: 'jr_1', page_id: '145376481997044', page_name: '精銳 WORLD', queued_at: '2026-12-10T09:05:01+08:00' },
+      { ad_archive_id: 'jr_2', page_id: '145376481997044', page_name: '精銳 WORLD', queued_at: '2026-12-10T09:05:02+08:00' },
+      // Two brand-new undiscovered Taichung projects queued later
+      { ad_archive_id: 'newA_1', page_id: '999001', page_name: '坤悅涵仰 - 太平區新建案', queued_at: '2026-12-10T10:00:01+08:00' },
+      { ad_archive_id: 'newA_2', page_id: '999001', page_name: '坤悅涵仰 - 太平區新建案', queued_at: '2026-12-10T10:00:02+08:00' },
+      { ad_archive_id: 'newB_1', page_id: '999002', page_name: '櫻花建設台中高鐵新案', queued_at: '2026-12-10T10:01:01+08:00' },
+    ];
+
+    const ordered = buildRoundRobinQueue(items, pagesMap).map((x) => x.ad_archive_id);
+
+    // Round 1: newA_1, newB_1 (brand-new pages), jr_1 (known taichung_project), fg_1 (multi_city)
+    assert.deepEqual(ordered.slice(0, 4), ['newA_1', 'newB_1', 'jr_1', 'fg_1']);
+    // Round 2: newA_2, jr_2, fg_2
+    assert.deepEqual(ordered.slice(4, 7), ['newA_2', 'jr_2', 'fg_2']);
+    // Remaining fg_3, fg_4
+    assert.deepEqual(ordered.slice(7), ['fg_3', 'fg_4']);
+  });
+
+  it('isMultiCityDeveloperPage distinguishes nationwide corporate pages from single Taichung project pages', () => {
+    assert.equal(isMultiCityDeveloperPage('遠雄房地產'), true);
+    assert.equal(isMultiCityDeveloperPage('興富發建設'), true);
+    assert.equal(isMultiCityDeveloperPage('國泰建設'), true);
+    assert.equal(isMultiCityDeveloperPage('信義代銷'), true);
+    assert.equal(isMultiCityDeveloperPage('海悅國際'), true);
+
+    // Single Taichung project pages MUST stay taichung_project
+    assert.equal(isMultiCityDeveloperPage('遠雄洄山行'), false);
+    assert.equal(isMultiCityDeveloperPage('大陸建設・豐蒔'), false);
+    assert.equal(isMultiCityDeveloperPage('亞昕嶼森'), false);
+    assert.equal(isMultiCityDeveloperPage('櫻花建設台中高鐵新案'), false);
+    assert.equal(isMultiCityDeveloperPage('信義代銷－台中十四期新案'), false);
+  });
+
+  it('reclassifyKnownMultiCityPages upgrades 遠雄房地產 without touching rejected or manual_watchlist', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-reclass-'));
+    const store = new StateStore({
+      pagesFile: path.join(tmpDir, 'pages.json'),
+      pendingFile: path.join(tmpDir, 'pending.json'),
+      rejectedAdsFile: path.join(tmpDir, 'rejected.json'),
+      discoveryStateFile: path.join(tmpDir, 'disc.json'),
+      webAdsFile: path.join(tmpDir, 'ads.json'),
+      webMetaFile: path.join(tmpDir, 'meta.json'),
+    });
+
+    store.savePages({
+      pages: {
+        '137384896417744': { page_id: '137384896417744', page_name: '遠雄房地產', category: 'taichung_project' },
+        '343407312198429': { page_id: '343407312198429', page_name: '遠雄洄山行', category: 'taichung_project' },
+        '555': { page_id: '555', page_name: '國泰建設', category: 'manual_watchlist' },
+      },
+    });
+
+    const changed = reclassifyKnownMultiCityPages(store, { log: () => {} });
+    assert.equal(changed, 1);
+    const updated = store.loadPages();
+    assert.equal(updated.pages['137384896417744'].category, 'multi_city_developer');
+    assert.equal(updated.pages['343407312198429'].category, 'taichung_project');
+    assert.equal(updated.pages['555'].category, 'manual_watchlist');
+
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('early-filters securities/novels spam page_names and non-Taichung transit markers with 0 Gemini calls', async () => {
+    assert.equal(
+      prefilterAd({ page_name: '富邦證券 富貴財神幫', body: '台股開戶優惠' }).pass,
+      false,
+    );
+    assert.equal(
+      prefilterAd({ page_name: '城裡情緣小說館', body: '最新連載免費看' }).pass,
+      false,
+    );
+    assert.equal(
+      prefilterAd(
+        { page_name: '遠雄房地產', body: '捷運板南線首排、機捷A7生活圈全新公開' },
+        { pageCategory: 'multi_city_developer' },
+      ).pass,
+      false,
+    );
+    // Genuine Taichung ad on 遠雄房地產 still passes to Gemini!
+    assert.equal(
+      prefilterAd(
+        { page_name: '遠雄房地產', body: '台中北屯機捷特區全新2-3房 04-2437-1234' },
+        { pageCategory: 'multi_city_developer' },
+      ).pass,
+      true,
+    );
+
+    // Verify processPendingQueue cleans prefilter noise BEFORE calling Gemini
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-recheck-'));
+    const paths = {
+      pagesFile: path.join(tmpDir, 'pages.json'),
+      pendingFile: path.join(tmpDir, 'pending.json'),
+      rejectedAdsFile: path.join(tmpDir, 'rejected.json'),
+      discoveryStateFile: path.join(tmpDir, 'disc.json'),
+      cacheMediaDir: path.join(tmpDir, '.cache', 'media'),
+      webAdsFile: path.join(tmpDir, 'ads.json'),
+      webMetaFile: path.join(tmpDir, 'meta.json'),
+      webMediaDir: path.join(tmpDir, 'web', 'media'),
+    };
+    const stateStore = new StateStore(paths);
+    const mediaStore = new MediaStore({ r2: { enabled: false }, paths });
+
+    stateStore.savePending({
+      items: {
+        spam_sec: {
+          ad_archive_id: 'spam_sec',
+          page_id: '367066403728711',
+          page_name: '富邦證券 富貴財神幫',
+          body: '開戶抽大獎',
+          queued_at: '2026-12-10T09:00:00+08:00',
+        },
+        spam_novel: {
+          ad_archive_id: 'spam_novel',
+          page_id: '919842631220279',
+          page_name: '城裡情緣小說館',
+          body: '總裁小說限免',
+          queued_at: '2026-12-10T09:01:00+08:00',
+        },
+      },
+    });
+
+    let geminiCalls = 0;
+    const stats = await processPendingQueue({
+      stateStore,
+      mediaStore,
+      auditor: {
+        auditAd: async () => {
+          geminiCalls += 1;
+          throw new Error('Should not be called for prefilter-rejected items');
+        },
+      },
+      delayMs: 0,
+      logger: { log: () => {}, warn: () => {}, error: () => {} },
+    });
+
+    assert.equal(geminiCalls, 0);
+    assert.equal(stats.prefilterCleaned, 2);
+    assert.equal(Object.keys(stateStore.loadPending().items).length, 0);
+    assert.equal(Object.keys(stateStore.loadRejectedAds().rejected).length, 2);
+
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+});

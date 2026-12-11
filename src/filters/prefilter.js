@@ -43,13 +43,69 @@ export const PAGE_NAME_INDUSTRY_BLACKLIST_RE = new RegExp(
     '咖啡廳', '咖啡館', '咖啡烘焙', '早午餐', '火鍋店', '燒肉店', '餐酒館', '義式餐廳', '日式料理', '餐廳', '烘焙坊', '甜點店', '手搖飲',
     // Hotels (exclude hotel pages, but not 飯店宅 / 飯店式住宅)
     '(?:大飯店|商旅|文旅|民宿|渡假村|溫泉會館)(?!宅|寓|住宅)',
-    // Automotive / finance / legal / pets / travel (page_name only!)
+    // Automotive / finance / securities / novels / gaming / legal / pets / travel (page_name only!)
     '汽車美容', '中古車', '二手車', '車業', '機車行', '輪胎館',
-    '人壽', '保險經紀', '產險', '貸款', '代書貸款', '當舖', '融資', '銀行(?!旁|對面)',
+    '證券', '期貨', '投顧', '投信', '人壽', '保險經紀', '產險', '貸款', '代書貸款', '當舖', '融資', '銀行(?!旁|對面)',
+    '小說館', '小說', '書城', '漫畫', '手遊', '遊戲', '博弈',
     '律師事務所', '會計師事務所', '婚紗攝影', '寵物美容', '動物醫院', '獸醫院', '旅行社',
   ].join('|'),
   'i',
 );
+
+/**
+ * Corporate/group-level nationwide developer or agency page names that run ads across multiple cities.
+ * Intentionally matches ONLY corporate/brand-level page names (e.g. "遠雄房地產", "興富發建設", "信義代銷"),
+ * and NEVER matches single Taichung project pages (e.g. "遠雄洄山行", "大陸建設・豐蒔", "亞昕嶼森").
+ */
+const MULTI_CITY_CORPORATE_PATTERNS = [
+  /^遠雄(?:房地產|建設|企業團|集團)$/i,
+  /^興富發(?:建設|集團)?$/i,
+  /^國泰建設$/i,
+  /^寶佳(?:機構|建設)?$/i,
+  /^長虹建設$/i,
+  /^冠德建設$/i,
+  /^潤泰(?:創新|建設|集團)$/i,
+  /^華固建設$/i,
+  /^達麗建設$/i,
+  /^亞昕(?:國際|建設|集團)$/i,
+  /^皇普建設$/i,
+  /^麗寶(?:集團|建設|機構)$/i,
+  /^宏普建設$/i,
+  /^新潤(?:興業|建設|機構)$/i,
+  /^大陸建設$/i,
+  /^忠泰(?:建設|集團)$/i,
+  /^璞園(?:建築|團隊|建設)$/i,
+  /^海悅(?:國際|廣告|代銷|團隊)?$/i,
+  /^甲山林(?:集團|廣告|機構)?$/i,
+  /^新聯陽(?:實業|機構)?$/i,
+  /^信義代銷$/i,
+  /^上揚國際(?:建築團隊)?$/i,
+  /^創意家(?:行銷)?$/i,
+  /^富宇(?:建設|機構|地產)$/i,
+  /^豐邑(?:機構|建設)$/i,
+  /^太子建設$/i,
+  /^鄉林(?:建設|集團)$/i,
+  /^大華建設$/i,
+];
+
+/**
+ * Returns true if `pageName` represents a nationwide multi-city corporate developer/agency page
+ * rather than a single Taichung-specific housing project page.
+ */
+export function isMultiCityDeveloperPage(pageName) {
+  const normalized = normalizeForMatch(pageName || '');
+  if (!normalized) return false;
+  // If the page name explicitly contains Taichung or a Taichung district/zone, treat as Taichung-specific
+  if (/台中|臺中/.test(normalized)) return false;
+  return MULTI_CITY_CORPORATE_PATTERNS.some((re) => re.test(normalized));
+}
+
+/**
+ * Unambiguous non-Taichung MRT lines / science parks / transit hubs used for early filtering
+ * on nationwide `multi_city_developer` pages (zero false positives on Taichung projects).
+ */
+export const NON_TAICHUNG_TRANSIT_MARKERS_RE =
+  /捷運板南線|捷運淡水|捷運信義線|捷運中和新蘆|新北環狀線|機場捷運A\d+|機捷A\d+|高鐵左營|高鐵台南|高鐵臺南|高鐵新竹|高鐵桃園|高雄輕軌|淡海輕軌|安坑輕軌|內湖科學園區|南港軟體園區|台南科學園區|新竹科學園區|林口三井|桃園藝文特區|台北101|高雄亞灣|亞灣特區/i;
 
 /**
  * Resale / secondary-market brokerage chains (EXCLUDED).
@@ -374,6 +430,23 @@ export function prefilterAd(ad, options = {}) {
         pass: false,
         reason: 'outside_taichung',
         details: `Matched outer-county location "${outerMatch[0]}" with no Taichung site evidence`,
+        signals,
+      };
+    }
+  }
+
+  // 5d. Unambiguous non-Taichung transit/hub markers (e.g. 高鐵左營 / 機捷A7 / 捷運板南線) without Taichung site evidence
+  const nonTcMarker = fullText.match(NON_TAICHUNG_TRANSIT_MARKERS_RE);
+  if (nonTcMarker) {
+    const hasPositiveTaichungSite =
+      hasTaichungPhone ||
+      TAICHUNG_SITE_EVIDENCE_RE.test(pageName) ||
+      TAICHUNG_SITE_EVIDENCE_RE.test(allCopyText);
+    if (!hasPositiveTaichungSite) {
+      return {
+        pass: false,
+        reason: 'outside_taichung_multi_city',
+        details: `Matched non-Taichung landmark/transit "${nonTcMarker[0]}" with no Taichung site evidence`,
         signals,
       };
     }

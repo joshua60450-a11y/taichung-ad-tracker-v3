@@ -73,7 +73,7 @@ export function getConfig(env = process.env) {
       apiKey: (env.GEMINI_API_KEY || '').trim(),
       primaryModel: (env.GEMINI_PRIMARY_MODEL || DEFAULT_GEMINI_PRIMARY_MODEL).trim(),
       fallbackModel: (env.GEMINI_FALLBACK_MODEL || DEFAULT_GEMINI_FALLBACK_MODEL).trim(),
-      maxPerRun: Number.parseInt(env.GEMINI_MAX_PER_RUN || '120', 10) || 120,
+      maxPerRun: Number.parseInt(env.GEMINI_MAX_PER_RUN || '200', 10) || 200,
       delayMs: Number.parseInt(env.GEMINI_DELAY_MS || '1200', 10) || 1200,
     },
     r2: {
@@ -91,9 +91,9 @@ export function getConfig(env = process.env) {
       scrollWaitMs: Number.parseInt(env.CRAWLER_SCROLL_WAIT_MS || '1800', 10) || 1800,
     },
     discovery: {
-      trackABatch: Number.parseInt(env.DISCOVERY_TRACK_A_BATCH || '10', 10) || 10,
-      trackBBatch: Number.parseInt(env.DISCOVERY_TRACK_B_BATCH || '8', 10) || 8,
-      trackCBatch: Number.parseInt(env.DISCOVERY_TRACK_C_BATCH || '8', 10) || 8,
+      trackABatch: Number.parseInt(env.DISCOVERY_TRACK_A_BATCH || '15', 10) || 15,
+      trackBBatch: Number.parseInt(env.DISCOVERY_TRACK_B_BATCH || '16', 10) || 16,
+      trackCBatch: Number.parseInt(env.DISCOVERY_TRACK_C_BATCH || '16', 10) || 16,
     },
   };
 }

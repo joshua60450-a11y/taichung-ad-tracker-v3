@@ -41,10 +41,13 @@ npm test
 npm run add-page -- "https://www.facebook.com/profile.php?id=61551234567890" \
   --category taichung_project --project "惠宇MY PARK" --district "南屯區"
 
-# 執行完整三層爬蟲 + 四軌 Discovery + Gemini 多模態審核
+# 執行完整三層爬蟲 + 四軌 Discovery + Gemini 多模態審核（待審佇列採粉專輪流審核）
 npm run crawl
 
-# 僅消化 data/pending.json（例如 429 額度恢復後補跑）
+# 全台中深度掃描（一次掃完全部 129 家建商/代銷 + 全 29 區 + 04-2/04-3 市話，或加 -- --sweep-track c）
+npm run discover:sweep
+
+# 僅消化 data/pending.json（例如 429 額度恢復後或庫存較多時補跑）
 npm run audit-ai
 
 # 覆蓋率與資料完整性稽核（同時更新儀表板監控狀態）

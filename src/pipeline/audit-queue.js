@@ -1,36 +1,128 @@
 import { QuotaExhaustedError } from '../ai/gemini-auditor.js';
+import { isMultiCityDeveloperPage, prefilterAd } from '../filters/prefilter.js';
 import { computeRunningDays, formatTaipeiDate, formatTaipeiISO } from '../utils/time.js';
 
 /**
  * Layer 3 Pending Queue Drainer & Mandatory Gemini Gatekeeper Processor.
  *
  * Behavior:
- * 1. Drains `data/pending.json` in priority order (oldest pending items first so previously
- *    429-deferred items are always processed BEFORE new discoveries).
- * 2. Downloads & caches media into `.cache/media/<ad_id>/` BEFORE calling Gemini.
- * 3. On Gemini approval (`is_taichung_new_project === true`):
+ * 1. Drains `data/pending.json` in **Page-Level Round-Robin** order (`buildRoundRobinQueue`) so
+ *    a single high-volume nationwide page (e.g. 遠雄房地產 with 140 ads) NEVER starves dozens of
+ *    newly discovered Taichung project pages!
+ *    - Within each page group, items with `.cache/media/` (previously 429-deferred) and oldest
+ *      `queued_at` always go first.
+ *    - Brand-new pages not yet registered in `data/pages.json` are prioritized in Round 1 so
+ *      new Taichung projects surface quickly, while `multi_city_developer` pages still receive
+ *      fair turns every round.
+ * 2. Re-checks `prefilterAd` before invoking Gemini so updated zero-false-positive filters clean
+ *    existing noise in `pending.json` with 0 Gemini quota spent.
+ * 3. Downloads & caches media into `.cache/media/<ad_id>/` BEFORE calling Gemini.
+ * 4. On Gemini approval (`is_taichung_new_project === true`):
  *    - Publishes cached media to R2 or local `web/media/`
  *    - Appends/updates the verified ad in `web/data/ads.json` (with `gemini_audited: true`)
  *    - Removes from `data/pending.json` and cleans up `.cache/media/<ad_id>/`
- *    - Optionally auto-registers newly discovered Taichung pages in `data/pages.json`
- * 4. On Gemini rejection (`is_taichung_new_project === false`):
+ *    - Auto-registers newly discovered pages in `data/pages.json` (accurately distinguishing
+ *      `multi_city_developer` corporate pages vs `taichung_project` pages).
+ * 5. On Gemini rejection (`is_taichung_new_project === false`):
  *    - Permanently records `ad_archive_id` in `data/rejected-ads.json` (never re-audited for life!)
- *    - Removes from `data/pending.json` and cleans up `.cache/media/<ad_id>/`
- * 5. On HTTP 429 QuotaExhaustedError:
- *    - Ensures media is safely cached in `.cache/media/<ad_id>/`
- *    - Preserves item in `data/pending.json` with `cached_media` paths & increments `retry_count`
- *    - Halts remaining Gemini calls gracefully so the next scheduled run resumes seamlessly!
+ * 6. On HTTP 429 QuotaExhaustedError:
+ *    - Preserves cached media in `.cache/media/<ad_id>/` and keeps item safely in `data/pending.json`
  */
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function hasCachedMedia(item) {
+  return Boolean(
+    (item?.cached_media?.images?.length || 0) > 0 ||
+      item?.cached_media?.video ||
+      item?.cached_media?.videoPoster,
+  );
+}
+
+/**
+ * Builds a fair page-level round-robin audit order:
+ * - Groups items by `page_id` (or `page_name` fallback).
+ * - Within each page: cached-media (429 retry) items first, then oldest `queued_at`.
+ * - Page group priority:
+ *   0 = brand-new undiscovered non-multi-city page (not yet in `pagesMap`)
+ *   1 = known `taichung_project` / `manual_watchlist` page
+ *   2 = `multi_city_developer` corporate page (known or detected by name)
+ * - Interleaves 1 item per page per round so every discovered project surfaces immediately.
+ */
+export function buildRoundRobinQueue(items, pagesMap = {}) {
+  const groupsMap = new Map();
+
+  for (const item of items || []) {
+    if (!item?.ad_archive_id) continue;
+    const key = String(item.page_id || item.page_name || item.ad_archive_id);
+    if (!groupsMap.has(key)) {
+      groupsMap.set(key, []);
+    }
+    groupsMap.get(key).push(item);
+  }
+
+  const groups = [];
+  for (const [key, list] of groupsMap.entries()) {
+    list.sort((a, b) => {
+      const aCached = hasCachedMedia(a) ? 0 : 1;
+      const bCached = hasCachedMedia(b) ? 0 : 1;
+      if (aCached !== bCached) return aCached - bCached;
+      return String(a.queued_at || '').localeCompare(String(b.queued_at || ''));
+    });
+
+    const sample = list[0];
+    const knownPage = sample.page_id ? pagesMap[String(sample.page_id)] || null : null;
+    const isMultiCity =
+      knownPage?.category === 'multi_city_developer' ||
+      sample.discovery_hint?.suggestedCategory === 'multi_city_developer' ||
+      isMultiCityDeveloperPage(sample.page_name);
+
+    let priorityTier = 1;
+    if (isMultiCity) {
+      priorityTier = 2;
+    } else if (!knownPage) {
+      priorityTier = 0;
+    }
+
+    groups.push({
+      key,
+      priorityTier,
+      hasCached: hasCachedMedia(sample) ? 0 : 1,
+      earliestQueuedAt: String(sample.queued_at || ''),
+      items: list,
+    });
+  }
+
+  groups.sort((a, b) => {
+    if (a.hasCached !== b.hasCached) return a.hasCached - b.hasCached;
+    if (a.priorityTier !== b.priorityTier) return a.priorityTier - b.priorityTier;
+    return a.earliestQueuedAt.localeCompare(b.earliestQueuedAt);
+  });
+
+  const interleaved = [];
+  let round = 0;
+  let added = true;
+  while (added) {
+    added = false;
+    for (const g of groups) {
+      if (round < g.items.length) {
+        interleaved.push(g.items[round]);
+        added = true;
+      }
+    }
+    round += 1;
+  }
+
+  return interleaved;
+}
+
 export async function processPendingQueue({
   stateStore,
   mediaStore,
   auditor,
-  maxPerRun = 120,
+  maxPerRun = 200,
   delayMs = 1200,
   now = new Date(),
   logger = console,
@@ -42,15 +134,17 @@ export async function processPendingQueue({
 
   const publishedById = new Map(publishedAds.map((a) => [String(a.ad_archive_id), a]));
 
-  // Sort pending items: oldest queued_at first (priority drain for previous 429 backlog!)
-  const queueEntries = Object.values(pendingState.items || {}).sort((a, b) =>
-    String(a.queued_at || '').localeCompare(String(b.queued_at || '')),
+  // Fair page-level round-robin order so new Taichung project pages surface immediately
+  const queueEntries = buildRoundRobinQueue(
+    Object.values(pendingState.items || {}),
+    pagesState.pages || {},
   );
 
   const stats = {
     attempted: 0,
     approved: 0,
     rejected: 0,
+    prefilterCleaned: 0,
     deferredQuota: 0,
     errors: 0,
     quotaHit: false,
@@ -73,8 +167,29 @@ export async function processPendingQueue({
       continue;
     }
 
-    stats.attempted += 1;
     const pageInfo = item.page_id ? pagesState.pages[String(item.page_id)] || null : null;
+    const effectiveCategory =
+      pageInfo?.category ||
+      (isMultiCityDeveloperPage(item.page_name) ? 'multi_city_developer' : null);
+
+    // Re-evaluate zero-false-positive prefilter before spending Gemini quota
+    const recheck = prefilterAd(item, { pageCategory: effectiveCategory });
+    if (!recheck.pass) {
+      stateStore.markAdPermanentlyRejected(adId, {
+        reason: recheck.reason,
+        details: recheck.details,
+        pageId: item.page_id,
+        pageName: item.page_name,
+        source: 'prefilter_recheck',
+      });
+      delete pendingState.items[adId];
+      mediaStore.cleanupAdCache(adId);
+      stateStore.savePending(pendingState);
+      stats.prefilterCleaned += 1;
+      continue;
+    }
+
+    stats.attempted += 1;
 
     // Step 1: Ensure media is cached to `.cache/media/<adId>/` before calling Gemini
     let cachedMedia = null;
@@ -171,18 +286,22 @@ export async function processPendingQueue({
 
         // Auto-register newly discovered page in Layer 1 pages.json if not yet tracked
         if (item.page_id && !pagesState.pages[String(item.page_id)]) {
-          const suggestedCategory =
-            item.discovery_hint?.suggestedCategory === 'multi_city_developer'
-              ? 'multi_city_developer'
-              : 'taichung_project';
+          const isNationalCorporate =
+            isMultiCityDeveloperPage(item.page_name) ||
+            (item.discovery_hint?.suggestedCategory === 'multi_city_developer' &&
+              !item.page_name?.includes(auditResult.project_name || '___'));
+          const suggestedCategory = isNationalCorporate
+            ? 'multi_city_developer'
+            : 'taichung_project';
+
           pagesState.pages[String(item.page_id)] = {
             page_id: String(item.page_id),
             page_name: item.page_name || '',
             category: suggestedCategory,
-            project_name: auditResult.project_name || '',
+            project_name: suggestedCategory === 'multi_city_developer' ? '' : auditResult.project_name || '',
             developer: auditResult.developer || '',
-            district: auditResult.district || '',
-            zone: auditResult.zone || '',
+            district: suggestedCategory === 'multi_city_developer' ? '' : auditResult.district || '',
+            zone: suggestedCategory === 'multi_city_developer' ? '' : auditResult.zone || '',
             discovered_via: item.discovery_track || 'auto_audit',
             added_at: nowIso,
             updated_at: nowIso,
@@ -201,7 +320,7 @@ export async function processPendingQueue({
           ? `✓ ${auditResult.project_name || item.page_name} (${auditResult.district})`
           : `✗ ${auditResult.reject_reason || 'rejected'}`;
         logger.log?.(
-          `  [Gemini ${stats.attempted}/${Math.min(maxPerRun, queueEntries.length)}] approved=${stats.approved} rejected=${stats.rejected} remaining=${remaining} | ${lastLabel}`,
+          `  [Gemini ${stats.attempted}/${Math.min(maxPerRun, queueEntries.length)}] approved=${stats.approved} rejected=${stats.rejected} prefilterCleaned=${stats.prefilterCleaned} remaining=${remaining} | ${lastLabel}`,
         );
       }
 
@@ -210,7 +329,6 @@ export async function processPendingQueue({
       }
     } catch (err) {
       if (err instanceof QuotaExhaustedError || err?.code === 429) {
-        // 429 Quota exhausted: preserve cached media in `.cache/media/` and keep safely in pending.json!
         item.retry_count = (Number(item.retry_count) || 0) + 1;
         item.last_error = `429_quota_exhausted: ${err.message}`;
         item.last_attempt_at = formatTaipeiISO(now);
@@ -224,7 +342,6 @@ export async function processPendingQueue({
         break;
       }
 
-      // Non-quota transient error: keep in pending.json with error logged, continue next item
       item.retry_count = (Number(item.retry_count) || 0) + 1;
       item.last_error = err.message;
       item.last_attempt_at = formatTaipeiISO(now);
