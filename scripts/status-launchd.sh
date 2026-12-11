@@ -73,7 +73,55 @@ if [[ -f "${PROJECT_DIR}/web/data/meta.json" ]]; then
 fi
 
 echo ""
-echo "[5] 最近 25 行執行日誌 (logs/crawler.log)："
+echo "[5] 全台中四軌廣告搜尋進度 (data/discovery-state.json)："
+node -e "
+  import fs from 'node:fs';
+  import { TAICHUNG_DISTRICTS } from './src/config/constants.js';
+  import { buildFullTrackCPool } from './src/discovery/track-c-geo.js';
+  import { findUnboundMoiProjects, loadMoiTaichungProjects } from './src/discovery/track-a-moi.js';
+  import { loadDeveloperRoster } from './src/discovery/track-b-developers.js';
+
+  const read = (p, fb) => (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : fb);
+  const disc = read('data/discovery-state.json', {});
+  const pages = read('data/pages.json', { pages: {} });
+  const pending = read('data/pending.json', { items: {} });
+  const ads = read('web/data/ads.json', []);
+
+  const moi = loadMoiTaichungProjects('data/seeds');
+  const { bound, unbound } = findUnboundMoiProjects(moi, pages);
+  const roster = loadDeveloperRoster('data/seeds');
+  const trackCPool = buildFullTrackCPool();
+
+  const curA = disc.track_a_cursor ?? 0;
+  const curB = disc.track_b_cursor ?? 0;
+  const curC = disc.track_c_cursor ?? 0;
+  const pct = (n, d) => (d > 0 ? Math.round((n / d) * 100) : 0);
+
+  const nextDevs = [];
+  for (let i = 0; i < Math.min(5, roster.length); i++) {
+    nextDevs.push(roster[(curB + i) % roster.length].name);
+  }
+
+  const knownIds = new Set(Object.keys(pages.pages || {}));
+  const pendingItems = Object.values(pending.items || {});
+  const pendingPageIds = new Set(pendingItems.map((x) => String(x.page_id || '')).filter(Boolean));
+  const brandNewPages = [...pendingPageIds].filter((id) => !knownIds.has(id)).length;
+
+  const coveredSet = new Set(
+    ads.filter((a) => a.status === 'active' && TAICHUNG_DISTRICTS.includes(a.district)).map((a) => a.district),
+  );
+  const missingDistricts = TAICHUNG_DISTRICTS.filter((d) => !coveredSet.has(d));
+
+  console.log('  上次搜尋時間（台灣）：', disc.last_discovery_at || '尚未執行');
+  console.log('  Track A（內政部新案對帳）：已綁定 ' + bound.length + '/' + moi.length + ' 案 | 未綁定游標 ' + curA + '/' + unbound.length);
+  console.log('  Track B（台中建商／代銷）：游標 ' + curB + '/' + roster.length + ' 家 (' + pct(curB, roster.length) + '%) | 下批將搜：' + nextDevs.join('、'));
+  console.log('  Track C（重劃區×市話×29區）：游標 ' + curC + '/' + trackCPool.length + ' 組 (' + pct(curC, trackCPool.length) + '%)');
+  console.log('  待審佇列：' + pendingItems.length + ' 筆（涵蓋 ' + pendingPageIds.size + ' 個粉專，其中 ' + brandNewPages + ' 個為全新待收編粉專）');
+  console.log('  台中 29 區投放中覆蓋：' + coveredSet.size + '/29 區' + (missingDistricts.length ? ' | 尚無廣告：' + missingDistricts.join('、') : '（全覆蓋！）'));
+"
+
+echo ""
+echo "[6] 最近 25 行執行日誌 (logs/crawler.log)："
 if [[ -f "${MAIN_LOG}" ]] && [[ -s "${MAIN_LOG}" ]]; then
   tail -n 25 "${MAIN_LOG}"
 else
@@ -82,6 +130,6 @@ fi
 
 if [[ -f "${ERR_LOG}" ]] && [[ -s "${ERR_LOG}" ]]; then
   echo ""
-  echo "[6] launchd 背景錯誤日誌 (logs/launchd.stderr.log)："
+  echo "[7] launchd 背景錯誤日誌 (logs/launchd.stderr.log)："
   tail -n 20 "${ERR_LOG}"
 fi
