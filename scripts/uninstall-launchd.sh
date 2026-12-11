@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PLIST_DEST="${HOME}/Library/LaunchAgents/com.taichung.adtracker.plist"
+LABEL="com.taichung.adtracker"
+USER_UID="$(id -u)"
+PLIST_DEST="${HOME}/Library/LaunchAgents/${LABEL}.plist"
+
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  launchctl bootout "gui/${USER_UID}/${LABEL}" >/dev/null 2>&1 || true
+  launchctl bootout "gui/${USER_UID}" "${PLIST_DEST}" >/dev/null 2>&1 || true
+  launchctl unload "${PLIST_DEST}" >/dev/null 2>&1 || true
+fi
 
 if [[ -f "${PLIST_DEST}" ]]; then
-  launchctl unload "${PLIST_DEST}" 2>/dev/null || true
   rm -f "${PLIST_DEST}"
   echo "✓ 已停止並移除 macOS launchd 排程：${PLIST_DEST}"
 else

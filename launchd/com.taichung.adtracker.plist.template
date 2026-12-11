@@ -16,10 +16,22 @@
 
   <key>EnvironmentVariables</key>
   <dict>
+    <key>HOME</key>
+    <string>__HOME_DIR__</string>
+    <key>USER</key>
+    <string>__USER_NAME__</string>
+    <key>LOGNAME</key>
+    <string>__USER_NAME__</string>
     <key>TZ</key>
     <string>Asia/Taipei</string>
+    <key>LANG</key>
+    <string>en_US.UTF-8</string>
+    <key>LC_ALL</key>
+    <string>en_US.UTF-8</string>
+    <key>GIT_TERMINAL_PROMPT</key>
+    <string>0</string>
     <key>PATH</key>
-    <string>__NODE_BIN_DIR__:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <string>__EXTRA_PATHS__:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
   </dict>
 
   <!-- 預設每日台灣時間 11:00 與 17:30 自動執行 -->
@@ -44,6 +56,8 @@
   <key>StandardErrorPath</key>
   <string>__PROJECT_DIR__/logs/launchd.stderr.log</string>
 
+  <key>ProcessType</key>
+  <string>Background</string>
   <key>RunAtLoad</key>
   <false/>
   <key>Nice</key>

@@ -14,6 +14,10 @@
     "audit": "node src/cli/audit.js",
     "migrate-r2": "node src/cli/migrate-r2.js",
     "migrate-appeals": "node src/cli/migrate-appeals.js",
+    "setup-schedule": "bash scripts/install-launchd.sh --run-now",
+    "schedule:status": "bash scripts/status-launchd.sh",
+    "schedule:run-now": "launchctl kickstart -k gui/$(id -u)/com.taichung.adtracker || launchctl start com.taichung.adtracker",
+    "schedule:logs": "mkdir -p logs && touch logs/crawler.log && tail -n 50 -f logs/crawler.log",
     "test": "node --test test/*.test.js",
     "preview": "npx --yes serve web -l 4173"
   },

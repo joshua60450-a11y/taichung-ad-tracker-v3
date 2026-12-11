@@ -3,22 +3,26 @@ set -euo pipefail
 
 # ==============================================================================
 # 台中新建案 Meta 付費廣告追蹤系統 — macOS launchd 排程執行腳本
-# 特色：PID Lockfile 防重複執行 + Log 自動輪替 + 台灣時間 + 可選自動 git push
+# 特色：
+# - 預先建立日誌檔 + 安全解析 .env（避免特殊字元造成背景 bash 中斷）
+# - 補齊背景 launchd 所需的 HOME / PATH / SSH Keychain / Git 身分與憑證環境
+# - PID Lockfile 防重複執行 + 5MB Log 自動輪替
+# - 自動 git commit + pull --rebase + push 更新 GitHub Pages
 # ==============================================================================
 
 export TZ="Asia/Taipei"
+export GIT_TERMINAL_PROMPT=0
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${PROJECT_DIR}"
 
-# 載入 .env（若存在）
-if [[ -f "${PROJECT_DIR}/.env" ]]; then
-  set -a
-  # shellcheck disable=SC1091
-  source "${PROJECT_DIR}/.env"
-  set +a
+# 確保背景環境具備完整 HOME 與常用工具 PATH
+if [[ -z "${HOME:-}" ]]; then
+  HOME="$(cd ~ && pwd)"
+  export HOME
 fi
+export PATH="${PATH}:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 LOG_DIR="${PROJECT_DIR}/logs"
 CACHE_DIR="${PROJECT_DIR}/.cache"
@@ -39,7 +43,6 @@ rotate_log_if_needed() {
       local ts
       ts=$(date "+%Y%m%d-%H%M%S")
       mv "${target_log}" "${target_log}.${ts}"
-      # 清理超出保留數量的舊 Log
       local old_logs
       old_logs=$(ls -1t "${target_log}".* 2>/dev/null | tail -n +$((MAX_LOG_BACKUPS + 1)) || true)
       if [[ -n "${old_logs}" ]]; then
@@ -53,8 +56,35 @@ rotate_log_if_needed "${MAIN_LOG}"
 rotate_log_if_needed "${LOG_DIR}/launchd.stdout.log"
 rotate_log_if_needed "${LOG_DIR}/launchd.stderr.log"
 
+touch "${MAIN_LOG}" "${LOG_DIR}/launchd.stdout.log" "${LOG_DIR}/launchd.stderr.log"
+
 log() {
   echo "[$(date "+%Y-%m-%d %H:%M:%S +08:00")] $*" | tee -a "${MAIN_LOG}"
+}
+
+# 安全讀取 .env 單一欄位（不使用 source，避免特殊字元或空白導致腳本崩潰）
+read_env_var() {
+  local key="$1"
+  local default_val="${2:-}"
+  local env_file="${PROJECT_DIR}/.env"
+  if [[ ! -f "${env_file}" ]]; then
+    echo "${default_val}"
+    return
+  fi
+  local raw
+  raw=$(grep -E "^[[:space:]]*${key}=" "${env_file}" | tail -n 1 | cut -d '=' -f 2- | tr -d '\r' || true)
+  raw="${raw#"${raw%%[![:space:]]*}"}"
+  raw="${raw%"${raw##*[![:space:]]}"}"
+  if [[ "${raw}" == \"*\" && "${raw}" == *\" ]]; then
+    raw="${raw:1:${#raw}-2}"
+  elif [[ "${raw}" == \'*\' && "${raw}" == *\' ]]; then
+    raw="${raw:1:${#raw}-2}"
+  fi
+  if [[ -z "${raw}" ]]; then
+    echo "${default_val}"
+  else
+    echo "${raw}"
+  fi
 }
 
 # --- PID Lockfile 防重複執行 ---
@@ -75,7 +105,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-log "=== 排程開始執行 (PID=$$) ==="
+log "=== 排程開始執行 (PID=$$, Node=$(node -v 2>/dev/null || echo 'missing')) ==="
 
 # 1. 執行三層爬蟲 + Gemini 強制多模態審核
 if npm run crawl >> "${MAIN_LOG}" 2>&1; then
@@ -92,23 +122,73 @@ else
   log "⚠ npm run audit 發現異常（仍保留資料並於 Log 紀錄）"
 fi
 
-# 3. 選配：自動 git commit & push 更新 GitHub Pages
-AUTO_PUSH="${AUTO_GIT_PUSH:-false}"
-GIT_BRANCH="${GIT_BRANCH:-main}"
+# 3. 自動 git commit & push 更新 GitHub Pages
+AUTO_PUSH="$(read_env_var AUTO_GIT_PUSH true)"
+GIT_BRANCH="$(read_env_var GIT_BRANCH main)"
+ENV_GH_TOKEN="$(read_env_var GH_TOKEN "")"
+if [[ -z "${ENV_GH_TOKEN}" ]]; then
+  ENV_GH_TOKEN="$(read_env_var GITHUB_TOKEN "")"
+fi
+if [[ -n "${ENV_GH_TOKEN}" ]]; then
+  export GH_TOKEN="${ENV_GH_TOKEN}"
+  export GITHUB_TOKEN="${ENV_GH_TOKEN}"
+fi
 
 if [[ "${AUTO_PUSH}" == "true" ]]; then
   log "[GIT] AUTO_GIT_PUSH=true，檢查資料變更..."
+
+  # 補齊背景 launchd 可能缺少的 SSH_AUTH_SOCK 與 macOS Keychain SSH 金鑰
+  if [[ -z "${SSH_AUTH_SOCK:-}" ]] && command -v launchctl >/dev/null 2>&1; then
+    LAUNCHD_SOCK="$(launchctl getenv SSH_AUTH_SOCK 2>/dev/null || true)"
+    if [[ -n "${LAUNCHD_SOCK}" ]]; then
+      export SSH_AUTH_SOCK="${LAUNCHD_SOCK}"
+    fi
+  fi
+  if command -v ssh-add >/dev/null 2>&1; then
+    ssh-add --apple-load-keychain >/dev/null 2>&1 || true
+  fi
+
+  # 確保背景 git commit 不會因缺少 user.name / user.email 失敗
+  if [[ -z "$(git config user.name || true)" ]]; then
+    LAST_AUTHOR_NAME="$(git log -1 --format='%an' 2>/dev/null || echo 'Taichung Ad Tracker Bot')"
+    git config user.name "${LAST_AUTHOR_NAME:-Taichung Ad Tracker Bot}"
+  fi
+  if [[ -z "$(git config user.email || true)" ]]; then
+    LAST_AUTHOR_EMAIL="$(git log -1 --format='%ae' 2>/dev/null || echo 'bot@users.noreply.github.com')"
+    git config user.email "${LAST_AUTHOR_EMAIL:-bot@users.noreply.github.com}"
+  fi
+
   git add web/data/ web/media/ data/pages.json data/pending.json data/rejected-ads.json data/discovery-state.json 2>/dev/null || true
+
   if git diff --cached --quiet; then
     log "[GIT] 無新資料變更，略過 commit / push。"
   else
     COMMIT_TS=$(date "+%Y-%m-%d %H:%M +08:00")
     git commit -m "chore(data): scheduled Taichung ad sync (${COMMIT_TS})" >> "${MAIN_LOG}" 2>&1
-    git push origin "${GIT_BRANCH}" >> "${MAIN_LOG}" 2>&1
-    log "✓ 已自動推送至 origin/${GIT_BRANCH}，GitHub Actions 將自動更新儀表板。"
+
+    # 先自動同步遠端最新程式碼，避免 non-fast-forward 推送失敗
+    if ! git pull --rebase --autostash -X ours origin "${GIT_BRANCH}" >> "${MAIN_LOG}" 2>&1; then
+      log "[WARN] git pull --rebase 發生衝突或網路異常，嘗試中止 rebase 後直接推送..."
+      git rebase --abort >/dev/null 2>&1 || true
+    fi
+
+    # 推送（若已安裝 gh CLI 則自動掛載 gh git-credential 作為備援憑證）
+    PUSH_OK=false
+    if git push origin "${GIT_BRANCH}" >> "${MAIN_LOG}" 2>&1; then
+      PUSH_OK=true
+    elif command -v gh >/dev/null 2>&1 && git -c "credential.helper=!$(command -v gh) auth git-credential" push origin "${GIT_BRANCH}" >> "${MAIN_LOG}" 2>&1; then
+      PUSH_OK=true
+    fi
+
+    if [[ "${PUSH_OK}" == "true" ]]; then
+      log "✓ 已自動推送至 origin/${GIT_BRANCH}，GitHub Actions 約 1 分鐘內完成儀表板更新。"
+    else
+      log "✗ git push 失敗（背景排程缺少 GitHub 推送憑證或網路連線異常）。請執行 npm run setup-schedule 檢測並綁定憑證。"
+      exit 1
+    fi
   fi
 else
-  log "[GIT] AUTO_GIT_PUSH 未啟用（預設 false），如需自動推送請於 .env 設定 AUTO_GIT_PUSH=true。"
+  log "[GIT] AUTO_GIT_PUSH=false，已略過自動推送。"
 fi
 
 log "=== 排程執行結束 ==="

@@ -60,18 +60,25 @@ npm run migrate-appeals
 npm run preview
 ```
 
-### 3. 安裝 macOS `launchd` 定時排程（每日台灣時間 11:00 與 17:30）
+### 3. 一鍵設定自動推送＋安裝 macOS `launchd` 定時排程（每日台灣時間 11:00 與 17:30）
 
 ```bash
-chmod +x scripts/*.sh
-./scripts/install-launchd.sh
+# 一鍵開啟 AUTO_GIT_PUSH=true、檢測背景 Git/Playwright 憑證權限、安裝排程並立即背景啟動一次
+npm run setup-schedule
+
+# 隨時檢查排程狀態、是否正在背景執行、最新更新時間與日誌
+npm run schedule:status
+
+# 即時觀看背景爬蟲進度（按 Ctrl+C 僅離開觀看，不會中斷背景爬蟲）
+npm run schedule:logs
 ```
 
 排程腳本 `scripts/run-scheduled.sh` 內建：
+- **安全 `.env` 讀取與完整背景環境變數**（自動補齊 `HOME`、`PATH`、`SSH Keychain`、`gh` Git 憑證與 `GIT_TERMINAL_PROMPT=0`）
 - **PID Lockfile**（`.cache/crawler.pid`）防止重複重疊執行
 - **Log 自動輪替**（超過 5 MB 自動切檔，保留最近 14 份）
 - **強制台灣時間 `Asia/Taipei`**
-- **自動 `git push` 選項**：於 `.env` 設定 `AUTO_GIT_PUSH=true` 即可於每次爬完自動推送更新 GitHub Pages
+- **自動 `git pull --rebase` + `git push`**：每次抓完自動同步並推送更新 GitHub Pages
 
 如需解除排程：
 ```bash
