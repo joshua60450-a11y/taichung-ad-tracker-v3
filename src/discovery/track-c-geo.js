@@ -12,29 +12,49 @@ import { TAICHUNG_DISTRICTS, TAICHUNG_ZONES } from '../config/constants.js';
 export function buildFullTrackCPool() {
   const pool = [];
 
-  // Group 1: Taichung landline prefixes (04-2 / 04-3) & 0800 Taichung hotlines × reception/hotline variants
-  // Covers both 接待中心 & 接待會館, 貴賓專線 / 賞屋專線 / 鑑賞專線 / 預約賞屋 / 預約鑑賞, and 0800 toll-free projects!
+  // Group 1: Taichung landline prefixes (04-2 / (04)2 / 04-3) & 0800 Taichung hotlines × reception/hotline variants
+  // Covers 接待中心, 接待會館, 預約專線(38%), 禮賓專線(18%), 貴賓專線, 賞屋專線, 鑑賞專線, 預約鑑賞, 預約賞屋, and 0800 projects!
   const phoneCombos = [
     '04-2 接待中心',
     '04-2 接待會館',
+    '04-2 預約專線',
+    '04-2 禮賓專線',
     '04-2 貴賓專線',
     '04-2 預約賞屋',
     '04-2 賞屋專線',
     '04-2 鑑賞專線',
     '04-2 預約鑑賞',
+    '04-2 搶先預約',
+    '04-2 線上預約',
+    '04-2 2-3房',
+    '04-2 3-4房',
     '04-2 預售屋 建案',
     '04-2 台中 新案',
-    '(04)2 接待中心 台中',
-    '(04)2 接待會館 台中',
-    '(04)2 貴賓專線 台中',
+    '(04)2 接待中心',
+    '(04)2 接待會館',
+    '(04)2 預約專線',
+    '(04)2 禮賓專線',
+    '(04)2 貴賓專線',
+    '(04)2 預約賞屋',
+    '(04)2 預約鑑賞',
+    '(04)2 賞屋專線',
+    '(04)2 2-3房',
     '04-3 接待中心',
     '04-3 接待會館',
+    '04-3 預約專線',
+    '04-3 禮賓專線',
     '04-3 貴賓專線',
+    '04-3 預約賞屋',
+    '04-3 預約鑑賞',
     '04-3 台中 建案',
     '0800 台中 接待中心',
     '0800 台中 接待會館',
+    '0800 台中 預約專線',
+    '0800 台中 禮賓專線',
     '0800 台中 貴賓專線',
+    '0800 台中 預約賞屋',
     '0800 台中 預約鑑賞',
+    '0800 台中 2-3房',
     '0800 北屯 機捷',
     '0800 西屯 七期',
   ];
@@ -47,15 +67,28 @@ export function buildFullTrackCPool() {
     });
   }
 
-  // Group 2: High-yield Taichung short-name zones & completed-project (成屋/新成屋) reception queries
-  // Catches projects that omit literal words like 預售 or 新建案 (e.g. 茂居芮上, 遠雄敦富, 遠雄樂元)
+  // Group 2: High-yield Taichung short-name zones (BOTH Chinese & Arabic numerals: 13期/14期/7期!)
+  // & completed-project (成屋/新成屋) queries — catches projects omitting literal 預售/新建案/接待會館
   const zoneReceptionCombos = [
     { query: '七期 接待中心', hint: { zone: '七期重劃區' } },
     { query: '七期 貴賓專線', hint: { zone: '七期重劃區' } },
+    { query: '7期 接待中心', hint: { zone: '七期重劃區' } },
+    { query: '7期 預約', hint: { zone: '七期重劃區' } },
     { query: '十四期 接待中心', hint: { zone: '十四期重劃區' } },
     { query: '十四期 貴賓專線', hint: { zone: '十四期重劃區' } },
+    { query: '14期 接待會館', hint: { zone: '十四期重劃區' } },
+    { query: '14期 接待中心', hint: { zone: '十四期重劃區' } },
+    { query: '14期 2-3房', hint: { zone: '十四期重劃區' } },
+    { query: '台中14期', hint: { zone: '十四期重劃區' } },
     { query: '十三期 接待中心', hint: { zone: '十三期重劃區' } },
     { query: '十三期 貴賓專線', hint: { zone: '十三期重劃區' } },
+    { query: '13期 接待會館', hint: { zone: '十三期重劃區' } },
+    { query: '13期 接待中心', hint: { zone: '十三期重劃區' } },
+    { query: '13期 2-3房', hint: { zone: '十三期重劃區' } },
+    { query: '台中13期', hint: { zone: '十三期重劃區' } },
+    { query: '12期 預約', hint: { zone: '十二期重劃區' } },
+    { query: '11期 預約', hint: { zone: '十一期重劃區' } },
+    { query: '8期 預約', hint: { zone: '八期重劃區' } },
     { query: '水湳 接待中心', hint: { zone: '水湳經貿園區' } },
     { query: '水湳 貴賓專線', hint: { zone: '水湳經貿園區' } },
     { query: '機捷特區 接待中心', hint: { zone: '機捷特區' } },
@@ -63,7 +96,13 @@ export function buildFullTrackCPool() {
     { query: '北屯機捷 預約', hint: { zone: '機捷特區', district: '北屯區' } },
     { query: '烏日高鐵 接待中心', hint: { zone: '烏日高鐵特區', district: '烏日區' } },
     { query: '台中高鐵 接待中心', hint: { zone: '烏日高鐵特區', district: '烏日區' } },
+    { query: '單元二 接待會館', hint: { zone: '單元二' } },
     { query: '單元二 接待中心', hint: { zone: '單元二' } },
+    { query: '單元三 接待會館', hint: { zone: '單元三' } },
+    { query: '單元四 接待會館', hint: { zone: '單元四' } },
+    { query: '單元四 接待中心', hint: { zone: '單元四' } },
+    { query: '單元五 接待會館', hint: { zone: '單元五' } },
+    { query: '單元八 接待會館', hint: { zone: '單元八' } },
     { query: '單元十二 接待中心', hint: { zone: '單元十二' } },
     { query: '台中港 接待中心', hint: { zone: '台中港市鎮中心' } },
     { query: '北屯 接待中心', hint: { district: '北屯區' } },

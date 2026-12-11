@@ -231,12 +231,23 @@ export function normalizeAuditResult(raw, ad) {
  * Builds multimodal Interactions API `input` content array from ad text + cached media files.
  */
 export function buildMultimodalInput(ad, cachedMedia = null, pageInfo = null) {
+  const hint = ad?.discovery_hint || null;
+  const moiHintMatchesPage =
+    ad?.discovery_track === 'track_a_moi' &&
+    hint?.project_name &&
+    (`${ad.page_name || ''} ${ad.link_title || ''}`).replace(/\s+/g, '').includes(
+      String(hint.project_name).replace(/\s+/g, ''),
+    );
+
   const metadataLines = [
     `粉專名稱 (page_name): ${ad.page_name || '(未知)'}`,
     `粉專 ID (page_id): ${ad.page_id || '(未知)'}`,
     `Layer 1 分類: ${pageInfo?.category || 'discovery_candidate'}`,
     pageInfo?.project_name ? `已知建案提示: ${pageInfo.project_name}` : null,
     pageInfo?.district ? `已知行政區提示: ${pageInfo.district}` : null,
+    moiHintMatchesPage
+      ? `內政部臺中市預售屋備查清冊比對提示: 建案「${hint.project_name}」（${hint.district || '台中市'}${hint.zone ? `・${hint.zone}` : ''}${hint.developer ? `，建商：${hint.developer}` : ''}；仍請確認圖影確為該建案而非外縣市或非房產廣告）`
+      : null,
     `投放平台: ${(ad.platforms || []).join(', ') || '(未知)'}`,
     `上線日期: ${ad.start_date || '(未知)'}`,
     `廣告主文案 (body): ${ad.body || '(無文字 — 請務必詳讀圖片/影片中的案名、地段與電話)'}`,

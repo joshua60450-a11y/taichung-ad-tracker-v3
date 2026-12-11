@@ -206,6 +206,31 @@ describe('Zero False-Positive Prefilter', () => {
         body: '南七期・文心森林公園 IKEA 首排 2-3房，接待中心：西屯區河南路三段109號旁 預約賞屋：04-2258-1616',
       });
       assert.equal(ruishang.pass, true, `茂居芮上 falsely rejected: ${ruishang.reason} (${ruishang.details})`);
+
+      const wujie = prefilterAd({
+        page_name: '大城吾界',
+        link_title: '大城吾界',
+        body: '',
+      });
+      assert.equal(wujie.pass, true, `大城吾界 falsely rejected: ${wujie.reason} (${wujie.details})`);
+
+      const shenghua = prefilterAd({
+        page_name: '勝華匯',
+        body: '【勝華匯】成家有禮，送你遊日本！首次賞屋完成下訂簽約送星宇航空沖繩雙人來回機票！北屯機捷生活圈 貴賓專線｜04-2293-2888',
+      });
+      assert.equal(shenghua.pass, true, `勝華匯 falsely rejected: ${shenghua.reason} (${shenghua.details})`);
+
+      const hengshan = prefilterAd({
+        page_name: '恆山千隅｜13期公園首排2-3房',
+        body: '13期｜公園‧水岸｜中山醫生活圈｜2～3房 預約鑑賞：(04)2371-0888 永久會館_恆山研究所：西區存中街32號 #恆山建設 #台中13期新案',
+      });
+      assert.equal(hengshan.pass, true, `恆山千隅 falsely rejected: ${hengshan.reason} (${hengshan.details})`);
+
+      const wanmei = prefilterAd({
+        page_name: '豐邑翫美',
+        body: '【豐邑翫美】單元四｜大砌3~4房｜1718坪森林宅 南屯之心 貴賓專線：04-2472-5488 接待會館：向心南路×文心南九路 ＃豐邑建設 ＃元亨行銷',
+      });
+      assert.equal(wanmei.pass, true, `豐邑翫美 falsely rejected: ${wanmei.reason} (${wanmei.details})`);
     });
   });
 });

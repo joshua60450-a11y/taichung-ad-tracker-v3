@@ -72,19 +72,26 @@ describe('4-Track Discovery & profile.php?id=615... Reverse Lookup', () => {
     assert.equal(batch.queries[0].query, '國泰MOST+');
   });
 
-  it('Track B rotates developer/agency roster and appends 台中 for multi-city developers', () => {
+  it('Track B derives concise brand-stem queries (catching 豐邑翫美 / 大城吾界) while protecting ambiguous short stems and deduplicating', () => {
     const roster = [
       { name: '惠宇建設', role: 'taichung_developer' },
+      { name: '豐邑機構', role: 'taichung_developer' },
+      { name: '大城營建', role: 'taichung_developer' },
+      { name: '櫻花建設', role: 'taichung_developer' },
       { name: '信義代銷', role: 'sales_agency' },
+      { name: '遠雄房地產', role: 'multi_city_developer' },
+      { name: '遠雄建設', role: 'multi_city_developer' },
       { name: '國泰建設', role: 'multi_city_developer' },
     ];
-    const b1 = buildTrackBQueries(roster, { cursor: 0, batchSize: 2 });
-    assert.equal(b1.queries[0].query, '惠宇建設');
-    assert.equal(b1.queries[1].query, '信義代銷 台中');
-    assert.equal(b1.nextCursor, 2);
+    const b1 = buildTrackBQueries(roster, { cursor: 0, batchSize: roster.length });
+    assert.deepEqual(
+      b1.queries.map((q) => q.query),
+      ['惠宇', '豐邑', '大城', '櫻花建設', '信義代銷 台中', '遠雄 台中', '國泰建設 台中'],
+    );
+    assert.equal(b1.nextCursor, 0);
   });
 
-  it('Track C pool covers all 29 Taichung districts, zones, and 04-2/04-3 phone prefixes', () => {
+  it('Track C pool covers all 29 Taichung districts, zones, Arabic numerals, and 04-2/(04)2/04-3/0800 hotlines', () => {
     const pool = buildFullTrackCPool();
     const districtEntries = pool.filter((x) => x.subtype === 'district');
     assert.equal(districtEntries.length, 29);
@@ -97,9 +104,14 @@ describe('4-Track Discovery & profile.php?id=615... Reverse Lookup', () => {
     assert.ok(pool.some((x) => x.subtype === 'phone_prefix' && x.query.includes('04-2')));
     assert.ok(pool.some((x) => x.subtype === 'phone_prefix' && x.query.includes('04-3')));
     assert.ok(pool.some((x) => x.subtype === 'phone_prefix' && x.query.includes('04-2 接待中心')));
-    assert.ok(pool.some((x) => x.subtype === 'phone_prefix' && x.query.includes('04-2 貴賓專線')));
+    assert.ok(pool.some((x) => x.subtype === 'phone_prefix' && x.query.includes('04-2 預約專線')));
+    assert.ok(pool.some((x) => x.subtype === 'phone_prefix' && x.query.includes('04-2 禮賓專線')));
+    assert.ok(pool.some((x) => x.subtype === 'phone_prefix' && x.query.includes('(04)2 預約鑑賞')));
     assert.ok(pool.some((x) => x.subtype === 'phone_prefix' && x.query.includes('0800 台中')));
     assert.ok(pool.some((x) => x.subtype === 'zone_reception' && x.query.includes('七期 接待中心')));
+    assert.ok(pool.some((x) => x.subtype === 'zone_reception' && x.query.includes('13期 2-3房')));
+    assert.ok(pool.some((x) => x.subtype === 'zone_reception' && x.query.includes('14期 接待會館')));
+    assert.ok(pool.some((x) => x.subtype === 'zone_reception' && x.query.includes('單元四 接待會館')));
     assert.ok(pool.some((x) => x.subtype === 'zone_reception' && x.query.includes('成屋')));
 
     // Verify disambiguation for 大安區

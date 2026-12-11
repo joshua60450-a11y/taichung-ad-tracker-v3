@@ -61,6 +61,10 @@
     { "project_name": "麗寶微笑大甲", "district": "大甲區", "zone": "", "developer": "麗寶集團", "filing_id": "TC-PS-056" },
     { "project_name": "遠雄樂元", "district": "北屯區", "zone": "機捷特區", "developer": "遠雄建設", "filing_id": "TC-PS-057" },
     { "project_name": "茂居芮上", "district": "西屯區", "zone": "七期重劃區", "developer": "茂居建設", "filing_id": "TC-PS-058" },
-    { "project_name": "櫻花心綻", "district": "烏日區", "zone": "烏日高鐵特區", "developer": "櫻花建設", "filing_id": "TC-PS-059" }
+    { "project_name": "櫻花心綻", "district": "烏日區", "zone": "烏日高鐵特區", "developer": "櫻花建設", "filing_id": "TC-PS-059" },
+    { "project_name": "大城吾界", "district": "北屯區", "zone": "機捷特區", "developer": "大城營建", "filing_id": "TC-PS-060" },
+    { "project_name": "勝華匯", "district": "北屯區", "zone": "機捷特區", "developer": "勝華建設", "filing_id": "TC-PS-061" },
+    { "project_name": "恆山千隅", "district": "南屯區", "zone": "十三期重劃區", "developer": "恆山建設", "filing_id": "TC-PS-062" },
+    { "project_name": "豐邑翫美", "district": "南屯區", "zone": "單元四", "developer": "豐邑機構", "filing_id": "TC-PS-063" }
   ]
 }

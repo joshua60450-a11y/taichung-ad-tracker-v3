@@ -6,6 +6,7 @@ import path from 'node:path';
 import {
   GeminiAuditor,
   QuotaExhaustedError,
+  buildMultimodalInput,
   normalizeAuditResult,
   sanitizeProjectName,
 } from '../src/ai/gemini-auditor.js';
@@ -186,5 +187,30 @@ describe('Layer 3 Gemini Multimodal Auditor & Pending Queue', () => {
     assert.deepEqual(stateStore.loadPublishedAds(), []);
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('includes Track A MOI registry context in buildMultimodalInput for matching 0-text teasers (e.g. 大城吾界)', () => {
+    const matchedInput = buildMultimodalInput({
+      page_name: '大城吾界',
+      link_title: '大城吾界',
+      body: '',
+      discovery_track: 'track_a_moi',
+      discovery_hint: {
+        project_name: '大城吾界',
+        district: '北屯區',
+        zone: '機捷特區',
+        developer: '大城營建',
+      },
+    });
+    assert.ok(matchedInput[0].text.includes('內政部臺中市預售屋備查清冊比對提示'));
+    assert.ok(matchedInput[0].text.includes('大城吾界'));
+
+    const unmatchedInput = buildMultimodalInput({
+      page_name: '完全不相關的粉專',
+      body: '',
+      discovery_track: 'track_a_moi',
+      discovery_hint: { project_name: '大城吾界', district: '北屯區' },
+    });
+    assert.ok(!unmatchedInput[0].text.includes('內政部臺中市預售屋備查清冊比對提示'));
   });
 });

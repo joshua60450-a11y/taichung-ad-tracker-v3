@@ -261,15 +261,23 @@ export async function processPendingQueue({
             (item.page_id
               ? `https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=TW&view_all_page_id=${encodeURIComponent(item.page_id)}`
               : ''),
-          // Gemini structured fields
+          // Gemini structured fields (inherit verified district/zone for known single-project pages if omitted in a teaser)
           is_taichung_new_project: true,
           gemini_audited: true,
           gemini_model: auditResult.gemini_model,
           audited_at: nowIso,
           project_name: auditResult.project_name,
-          developer: auditResult.developer,
-          district: auditResult.district,
-          zone: auditResult.zone,
+          developer: auditResult.developer || (pageInfo?.category === 'taichung_project' ? pageInfo.developer || '' : ''),
+          district:
+            auditResult.district === '全區/未指定' &&
+            pageInfo?.category === 'taichung_project' &&
+            pageInfo.district &&
+            pageInfo.district !== '全區/未指定'
+              ? pageInfo.district
+              : auditResult.district,
+          zone:
+            auditResult.zone ||
+            (pageInfo?.category === 'taichung_project' ? pageInfo.zone || '' : ''),
           primary_appeal: auditResult.primary_appeal,
           secondary_appeals: auditResult.secondary_appeals,
           room_types: auditResult.room_types,
@@ -285,7 +293,7 @@ export async function processPendingQueue({
         mediaStore.cleanupAdCache(adId);
         stats.approved += 1;
 
-        // Auto-register newly discovered page in Layer 1 pages.json if not yet tracked
+        // Auto-register newly discovered page in Layer 1 pages.json, or backfill concrete district/zone
         if (item.page_id && !pagesState.pages[String(item.page_id)]) {
           const isNationalCorporate =
             isMultiCityDeveloperPage(item.page_name) ||
@@ -299,14 +307,28 @@ export async function processPendingQueue({
             page_id: String(item.page_id),
             page_name: item.page_name || '',
             category: suggestedCategory,
-            project_name: suggestedCategory === 'multi_city_developer' ? '' : auditResult.project_name || '',
-            developer: auditResult.developer || '',
-            district: suggestedCategory === 'multi_city_developer' ? '' : auditResult.district || '',
-            zone: suggestedCategory === 'multi_city_developer' ? '' : auditResult.zone || '',
+            project_name: suggestedCategory === 'multi_city_developer' ? '' : finalAd.project_name || '',
+            developer: finalAd.developer || '',
+            district: suggestedCategory === 'multi_city_developer' ? '' : finalAd.district || '',
+            zone: suggestedCategory === 'multi_city_developer' ? '' : finalAd.zone || '',
             discovered_via: item.discovery_track || 'auto_audit',
             added_at: nowIso,
             updated_at: nowIso,
           };
+          stateStore.savePages(pagesState);
+        } else if (
+          item.page_id &&
+          pagesState.pages[String(item.page_id)]?.category === 'taichung_project' &&
+          finalAd.district &&
+          finalAd.district !== '全區/未指定' &&
+          (!pagesState.pages[String(item.page_id)].district ||
+            pagesState.pages[String(item.page_id)].district === '全區/未指定')
+        ) {
+          pagesState.pages[String(item.page_id)].district = finalAd.district;
+          if (finalAd.zone && !pagesState.pages[String(item.page_id)].zone) {
+            pagesState.pages[String(item.page_id)].zone = finalAd.zone;
+          }
+          pagesState.pages[String(item.page_id)].updated_at = nowIso;
           stateStore.savePages(pagesState);
         }
       }

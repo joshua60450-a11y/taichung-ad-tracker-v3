@@ -262,6 +262,7 @@ function getFilteredAds({ ignoreStatus = false } = {}) {
         ad.link_title,
         ad.ai_summary,
         ad.ad_archive_id,
+        ad.page_id,
         state.userState.notes[ad.ad_archive_id] || '',
       ]
         .filter(Boolean)
