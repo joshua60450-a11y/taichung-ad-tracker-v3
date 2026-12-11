@@ -737,7 +737,6 @@ function renderCards() {
               ${ad.price_highlight ? `<span class="tag tag--price">${escapeHtml(ad.price_highlight)}</span>` : ''}
             </div>
 
-            ${ad.ai_summary ? `<p class="ad-card__summary">${escapeHtml(ad.ai_summary)}</p>` : ''}
             ${(() => {
               const bodyText = String(ad.body || '').trim();
               const titleText = String(ad.link_title || '').trim();

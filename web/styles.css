@@ -1243,13 +1243,11 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  padding-top: 6px;
-  border-top: 1px dashed var(--border-subtle);
 }
 
 .ad-card__copy-headline {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.81rem;
   font-weight: 700;
   color: var(--ink-primary);
   line-height: 1.4;
@@ -1257,9 +1255,9 @@ textarea {
 
 .ad-card__copy {
   margin: 0;
-  font-size: 0.79rem;
-  line-height: 1.55;
-  color: var(--ink-secondary);
+  font-size: 0.81rem;
+  line-height: 1.58;
+  color: var(--ink-primary);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
