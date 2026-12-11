@@ -106,7 +106,20 @@ export async function crawlAdLibraryTarget(
   },
 ) {
   const url = buildAdLibraryUrl({ pageId, query, activeStatus });
-  const page = await context.newPage();
+  let page;
+  try {
+    page = await context.newPage();
+  } catch (err) {
+    return {
+      ads: [],
+      reachedEnd: false,
+      endReason: 'browser_closed',
+      scrollCount: 0,
+      graphqlResponses: 0,
+      error: err.message,
+      url,
+    };
+  }
 
   const capturedById = new Map();
   let graphqlResponses = 0;

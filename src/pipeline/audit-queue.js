@@ -195,6 +195,16 @@ export async function processPendingQueue({
       stateStore.savePublishedAds(Array.from(publishedById.values()));
       stateStore.savePending(pendingState);
 
+      if (stats.attempted % 5 === 0 || stats.attempted === maxPerRun) {
+        const remaining = Object.keys(pendingState.items || {}).length;
+        const lastLabel = auditResult.is_taichung_new_project
+          ? `✓ ${auditResult.project_name || item.page_name} (${auditResult.district})`
+          : `✗ ${auditResult.reject_reason || 'rejected'}`;
+        logger.log?.(
+          `  [Gemini ${stats.attempted}/${Math.min(maxPerRun, queueEntries.length)}] approved=${stats.approved} rejected=${stats.rejected} remaining=${remaining} | ${lastLabel}`,
+        );
+      }
+
       if (delayMs > 0) {
         await sleep(delayMs);
       }

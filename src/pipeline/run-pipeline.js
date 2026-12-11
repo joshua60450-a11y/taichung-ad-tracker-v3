@@ -176,9 +176,38 @@ export async function runPipeline(config, options = {}) {
 
   // Phase 1 & 2: Playwright Crawling (Layer 1 known pages + Layer 2 Discovery Tracks A/B/C)
   if (!auditOnly) {
-    const { browser, context } = await launchCrawlerBrowser({
-      headless: config.crawler.headless,
-    });
+    const RECYCLE_BROWSER_EVERY = 15;
+    let session = await launchCrawlerBrowser({ headless: config.crawler.headless });
+    let targetsSinceRecycle = 0;
+
+    const restartBrowser = async (reason) => {
+      logger.log(`  [Browser] Recycling Chromium (${reason})...`);
+      await session.browser.close().catch(() => {});
+      session = await launchCrawlerBrowser({ headless: config.crawler.headless });
+      targetsSinceRecycle = 0;
+    };
+
+    const crawlWithRecovery = async (targetOpts) => {
+      if (targetsSinceRecycle >= RECYCLE_BROWSER_EVERY || !session.browser.isConnected()) {
+        await restartBrowser(
+          !session.browser.isConnected() ? 'disconnected' : `every ${RECYCLE_BROWSER_EVERY} targets`,
+        );
+      }
+      targetsSinceRecycle += 1;
+
+      let res = await crawlAdLibraryTarget(session.context, targetOpts);
+      const browserDied =
+        res.endReason === 'browser_closed' ||
+        !session.browser.isConnected() ||
+        /Target page, context or browser has been closed/i.test(res.error || '');
+
+      if (browserDied) {
+        await restartBrowser('recovered after unexpected close');
+        targetsSinceRecycle += 1;
+        res = await crawlAdLibraryTarget(session.context, targetOpts);
+      }
+      return res;
+    };
 
     try {
       // Layer 1: Known pages crawl
@@ -191,9 +220,10 @@ export async function runPipeline(config, options = {}) {
 
         let publishedAds = stateStore.loadPublishedAds();
 
-        for (const pageRec of activePages) {
+        for (let idx = 0; idx < activePages.length; idx += 1) {
+          const pageRec = activePages[idx];
           summary.pages_crawled += 1;
-          const result = await crawlAdLibraryTarget(context, {
+          const result = await crawlWithRecovery({
             pageId: pageRec.page_id,
             activeStatus: 'active',
             maxScrolls: config.crawler.maxScrolls,
@@ -205,7 +235,7 @@ export async function runPipeline(config, options = {}) {
           }
 
           logger.log(
-            `  [Page ${pageRec.page_id} | ${pageRec.page_name || pageRec.project_name || 'unnamed'}] ` +
+            `  [Page ${idx + 1}/${activePages.length} | ${pageRec.page_id} | ${pageRec.page_name || pageRec.project_name || 'unnamed'}] ` +
               `ads=${result.ads.length} reachedEnd=${result.reachedEnd} (${result.endReason})`,
           );
 
@@ -233,6 +263,14 @@ export async function runPipeline(config, options = {}) {
             pageCategory: pageRec.category,
             discoveryTrack: 'layer1_known_page',
           });
+
+          // Persist incrementally every 10 pages
+          if ((idx + 1) % 10 === 0) {
+            stateStore.savePages(pagesState);
+            if (publishedAds.length > 0) {
+              stateStore.savePublishedAds(publishedAds);
+            }
+          }
         }
 
         stateStore.savePages(pagesState);
@@ -270,15 +308,18 @@ export async function runPipeline(config, options = {}) {
           `[Layer 2 Discovery] Running ${allQueries.length} queries (Track A: ${trackA.queries.length}, Track B: ${trackB.queries.length}, Track C: ${trackC.queries.length})`,
         );
 
-        for (const qItem of allQueries) {
+        for (let qIdx = 0; qIdx < allQueries.length; qIdx += 1) {
+          const qItem = allQueries[qIdx];
           summary.discovery_queries_run += 1;
-          const res = await crawlAdLibraryTarget(context, {
+          const res = await crawlWithRecovery({
             query: qItem.query,
             activeStatus: 'active',
             maxScrolls: Math.min(25, config.crawler.maxScrolls),
             scrollWaitMs: config.crawler.scrollWaitMs,
           });
-          logger.log(`  [${qItem.track}] "${qItem.query}" -> ${res.ads.length} raw ads`);
+          logger.log(
+            `  [${qIdx + 1}/${allQueries.length} ${qItem.track}] "${qItem.query}" -> ${res.ads.length} raw ads`,
+          );
           enqueueCandidates(res.ads, {
             discoveryTrack: qItem.track,
             discoveryHint: qItem.hint,
@@ -294,7 +335,7 @@ export async function runPipeline(config, options = {}) {
         });
       }
     } finally {
-      await browser.close().catch(() => {});
+      await session.browser.close().catch(() => {});
     }
   }
 
