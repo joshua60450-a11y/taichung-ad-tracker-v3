@@ -1,45 +1,55 @@
 {
   "version": "3.0.0",
   "timezone": "Asia/Taipei",
-  "last_updated": "2026-12-10T14:46:29+08:00",
+  "last_updated": "2026-12-11T12:29:38+08:00",
   "media_storage_mode": "r2",
   "gemini_models": {
     "primary": "gemini-3.5-flash-lite",
     "fallback": "gemini-3.1-flash-lite"
   },
   "counts": {
-    "total_ads": 123,
-    "active_ads": 120,
-    "ended_ads": 3,
-    "active_variants": 293,
-    "unique_projects": 38,
-    "pending_queue": 487,
-    "rejected_ads_forever": 596,
+    "total_ads": 290,
+    "active_ads": 258,
+    "ended_ads": 32,
+    "active_variants": 727,
+    "unique_projects": 60,
+    "pending_queue": 549,
+    "rejected_ads_forever": 912,
     "pages": {
-      "taichung_project": 33,
+      "taichung_project": 46,
       "multi_city_developer": 0,
       "manual_watchlist": 0,
       "rejected": 0,
-      "total_tracked": 33
+      "total_tracked": 46
     }
   },
   "last_run": {
-    "started_at": "2026-12-10T14:20:34+08:00",
-    "finished_at": "2026-12-10T14:46:29+08:00",
-    "pages_crawled": 33,
-    "pages_reached_end": 33,
+    "started_at": "2026-12-11T11:58:04+08:00",
+    "finished_at": "2026-12-11T12:29:35+08:00",
+    "pages_crawled": 46,
+    "pages_reached_end": 46,
     "discovery_queries_run": 26,
-    "candidates_found": 848,
-    "prefilter_rejected": 162,
-    "queued_for_gemini": 333,
-    "ads_marked_ended": 3,
+    "candidates_found": 1191,
+    "prefilter_rejected": 233,
+    "queued_for_gemini": 255,
+    "ads_marked_ended": 29,
     "gemini_audit": {
       "attempted": 120,
-      "approved": 85,
-      "rejected": 35,
+      "approved": 71,
+      "rejected": 49,
       "deferredQuota": 0,
       "errors": 0,
       "quotaHit": false
     }
+  },
+  "audit_summary": {
+    "audited_at": "2026-12-11T12:29:38+08:00",
+    "moi_bound": 5,
+    "moi_total": 20,
+    "moi_coverage_pct": 25,
+    "districts_covered": 13,
+    "districts_total": 29,
+    "integrity_passed": true,
+    "integrity_issues": 0
   }
 }

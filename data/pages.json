@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-10T14:41:20+08:00",
+  "updated_at": "2026-12-11T12:22:58+08:00",
   "pages": {
     "145376481997044": {
       "page_id": "145376481997044",
@@ -13,7 +13,7 @@
       "discovered_via": "track_a_moi",
       "added_at": "2026-12-10T13:26:04+08:00",
       "updated_at": "2026-12-10T13:26:04+08:00",
-      "last_crawled_at": "2026-12-10T14:34:36+08:00",
+      "last_crawled_at": "2026-12-11T12:12:26+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 2
     },
@@ -28,9 +28,9 @@
       "discovered_via": "track_a_moi",
       "added_at": "2026-12-10T13:26:04+08:00",
       "updated_at": "2026-12-10T13:26:04+08:00",
-      "last_crawled_at": "2026-12-10T14:34:43+08:00",
+      "last_crawled_at": "2026-12-11T12:12:32+08:00",
       "last_reached_end": true,
-      "last_active_ad_count": 41
+      "last_active_ad_count": 46
     },
     "532525489941330": {
       "page_id": "532525489941330",
@@ -43,7 +43,7 @@
       "discovered_via": "track_a_moi",
       "added_at": "2026-12-10T14:16:59+08:00",
       "updated_at": "2026-12-10T14:16:59+08:00",
-      "last_crawled_at": "2026-12-10T14:34:56+08:00",
+      "last_crawled_at": "2026-12-11T12:12:45+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 25
     },
@@ -58,7 +58,7 @@
       "discovered_via": "track_a_moi",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:35:08+08:00",
+      "last_crawled_at": "2026-12-11T12:12:58+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 5
     },
@@ -73,7 +73,7 @@
       "discovered_via": "track_a_moi",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:35:21+08:00",
+      "last_crawled_at": "2026-12-11T12:13:11+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 1
     },
@@ -88,9 +88,9 @@
       "discovered_via": "track_a_moi",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:35:52+08:00",
+      "last_crawled_at": "2026-12-11T12:14:03+08:00",
       "last_reached_end": true,
-      "last_active_ad_count": 273
+      "last_active_ad_count": 292
     },
     "343407312198429": {
       "page_id": "343407312198429",
@@ -103,7 +103,7 @@
       "discovered_via": "track_a_moi",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:36:05+08:00",
+      "last_crawled_at": "2026-12-11T12:14:17+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 19
     },
@@ -118,9 +118,9 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:36:17+08:00",
+      "last_crawled_at": "2026-12-11T12:14:30+08:00",
       "last_reached_end": true,
-      "last_active_ad_count": 14
+      "last_active_ad_count": 13
     },
     "622146701772675": {
       "page_id": "622146701772675",
@@ -133,7 +133,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:36:30+08:00",
+      "last_crawled_at": "2026-12-11T12:14:42+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 2
     },
@@ -148,7 +148,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:36:42+08:00",
+      "last_crawled_at": "2026-12-11T12:14:57+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 9
     },
@@ -163,7 +163,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:36:54+08:00",
+      "last_crawled_at": "2026-12-11T12:15:09+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 7
     },
@@ -178,7 +178,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:37:07+08:00",
+      "last_crawled_at": "2026-12-11T12:15:23+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 5
     },
@@ -193,7 +193,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:37:20+08:00",
+      "last_crawled_at": "2026-12-11T12:15:37+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 4
     },
@@ -208,9 +208,9 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:37:32+08:00",
+      "last_crawled_at": "2026-12-11T12:15:50+08:00",
       "last_reached_end": true,
-      "last_active_ad_count": 3
+      "last_active_ad_count": 2
     },
     "1068579186341487": {
       "page_id": "1068579186341487",
@@ -223,9 +223,9 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:37:44+08:00",
+      "last_crawled_at": "2026-12-11T12:16:04+08:00",
       "last_reached_end": true,
-      "last_active_ad_count": 8
+      "last_active_ad_count": 9
     },
     "110888631537242": {
       "page_id": "110888631537242",
@@ -238,7 +238,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:37:57+08:00",
+      "last_crawled_at": "2026-12-11T12:16:17+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 2
     },
@@ -253,7 +253,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:38:09+08:00",
+      "last_crawled_at": "2026-12-11T12:16:30+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 4
     },
@@ -268,7 +268,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:38:21+08:00",
+      "last_crawled_at": "2026-12-11T12:16:43+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 8
     },
@@ -283,7 +283,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:38:33+08:00",
+      "last_crawled_at": "2026-12-11T12:16:56+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 0
     },
@@ -298,7 +298,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:38:46+08:00",
+      "last_crawled_at": "2026-12-11T12:17:09+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 5
     },
@@ -313,9 +313,9 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:38:59+08:00",
+      "last_crawled_at": "2026-12-11T12:17:22+08:00",
       "last_reached_end": true,
-      "last_active_ad_count": 6
+      "last_active_ad_count": 4
     },
     "1303304286200309": {
       "page_id": "1303304286200309",
@@ -328,7 +328,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:39:11+08:00",
+      "last_crawled_at": "2026-12-11T12:17:35+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 2
     },
@@ -343,7 +343,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:39:23+08:00",
+      "last_crawled_at": "2026-12-11T12:17:48+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 4
     },
@@ -358,7 +358,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:39:36+08:00",
+      "last_crawled_at": "2026-12-11T12:18:09+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 2
     },
@@ -373,9 +373,9 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:39:48+08:00",
+      "last_crawled_at": "2026-12-11T12:18:22+08:00",
       "last_reached_end": true,
-      "last_active_ad_count": 2
+      "last_active_ad_count": 0
     },
     "101412042225619": {
       "page_id": "101412042225619",
@@ -388,9 +388,9 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:39:53+08:00",
+      "last_crawled_at": "2026-12-11T12:18:29+08:00",
       "last_reached_end": true,
-      "last_active_ad_count": 32
+      "last_active_ad_count": 38
     },
     "886093845082433": {
       "page_id": "886093845082433",
@@ -403,9 +403,9 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:40:06+08:00",
+      "last_crawled_at": "2026-12-11T12:18:42+08:00",
       "last_reached_end": true,
-      "last_active_ad_count": 7
+      "last_active_ad_count": 6
     },
     "763631693506498": {
       "page_id": "763631693506498",
@@ -418,9 +418,9 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:40:18+08:00",
+      "last_crawled_at": "2026-12-11T12:18:56+08:00",
       "last_reached_end": true,
-      "last_active_ad_count": 3
+      "last_active_ad_count": 7
     },
     "103049118517324": {
       "page_id": "103049118517324",
@@ -433,7 +433,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:40:31+08:00",
+      "last_crawled_at": "2026-12-11T12:19:10+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 1
     },
@@ -448,9 +448,9 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:40:43+08:00",
+      "last_crawled_at": "2026-12-11T12:19:25+08:00",
       "last_reached_end": true,
-      "last_active_ad_count": 4
+      "last_active_ad_count": 5
     },
     "109726991174355": {
       "page_id": "109726991174355",
@@ -463,7 +463,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:40:55+08:00",
+      "last_crawled_at": "2026-12-11T12:19:38+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 2
     },
@@ -478,7 +478,7 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:41:08+08:00",
+      "last_crawled_at": "2026-12-11T12:19:51+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 1
     },
@@ -493,9 +493,204 @@
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-10T14:20:34+08:00",
       "updated_at": "2026-12-10T14:20:34+08:00",
-      "last_crawled_at": "2026-12-10T14:41:20+08:00",
+      "last_crawled_at": "2026-12-11T12:20:04+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 4
+    },
+    "733631326503805": {
+      "page_id": "733631326503805",
+      "page_name": "誠邑築 嶼76",
+      "category": "taichung_project",
+      "project_name": "嶼76",
+      "developer": "誠邑築建設",
+      "district": "北區",
+      "zone": "崇德商圈",
+      "discovered_via": "track_b_developers",
+      "added_at": "2026-12-11T11:38:04+08:00",
+      "updated_at": "2026-12-11T11:38:04+08:00",
+      "last_crawled_at": "2026-12-11T12:20:17+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 3
+    },
+    "1524401674081747": {
+      "page_id": "1524401674081747",
+      "page_name": "富宇沙鹿正德新案",
+      "category": "taichung_project",
+      "project_name": "富宇沙鹿正德新案",
+      "developer": "富宇建設",
+      "district": "沙鹿區",
+      "zone": "",
+      "discovered_via": "track_b_developers",
+      "added_at": "2026-12-11T11:38:04+08:00",
+      "updated_at": "2026-12-11T11:38:04+08:00",
+      "last_crawled_at": "2026-12-11T12:20:31+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 13
+    },
+    "105201064194695": {
+      "page_id": "105201064194695",
+      "page_name": "龍寶建設",
+      "category": "taichung_project",
+      "project_name": "有愛臻邸",
+      "developer": "龍寶建設、大毅建設",
+      "district": "北屯區",
+      "zone": "十四期重劃區",
+      "discovered_via": "track_b_developers",
+      "added_at": "2026-12-11T11:38:04+08:00",
+      "updated_at": "2026-12-11T11:38:04+08:00",
+      "last_crawled_at": "2026-12-11T12:20:44+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 1
+    },
+    "225816292142975": {
+      "page_id": "225816292142975",
+      "page_name": "齊又新建設",
+      "category": "taichung_project",
+      "project_name": "執善",
+      "developer": "齊又新建設",
+      "district": "南屯區",
+      "zone": "",
+      "discovered_via": "track_b_developers",
+      "added_at": "2026-12-11T11:38:04+08:00",
+      "updated_at": "2026-12-11T11:38:04+08:00",
+      "last_crawled_at": "2026-12-11T12:20:57+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 3
+    },
+    "749898681529956": {
+      "page_id": "749898681529956",
+      "page_name": "精銳AM",
+      "category": "taichung_project",
+      "project_name": "精銳AM",
+      "developer": "精銳建設",
+      "district": "北屯區",
+      "zone": "十四期重劃區",
+      "discovered_via": "track_b_developers",
+      "added_at": "2026-12-11T11:38:04+08:00",
+      "updated_at": "2026-12-11T11:38:04+08:00",
+      "last_crawled_at": "2026-12-11T12:21:11+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 9
+    },
+    "142047248998032": {
+      "page_id": "142047248998032",
+      "page_name": "精銳Sky One",
+      "category": "taichung_project",
+      "project_name": "精銳Sky One",
+      "developer": "精銳建設",
+      "district": "南屯區",
+      "zone": "南屯單元二",
+      "discovered_via": "track_b_developers",
+      "added_at": "2026-12-11T11:38:04+08:00",
+      "updated_at": "2026-12-11T11:38:04+08:00",
+      "last_crawled_at": "2026-12-11T12:21:24+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 9
+    },
+    "342425392291750": {
+      "page_id": "342425392291750",
+      "page_name": "曜精銳",
+      "category": "taichung_project",
+      "project_name": "曜精銳",
+      "developer": "精銳建設",
+      "district": "全區/未指定",
+      "zone": "",
+      "discovered_via": "track_b_developers",
+      "added_at": "2026-12-11T11:38:04+08:00",
+      "updated_at": "2026-12-11T11:38:04+08:00",
+      "last_crawled_at": "2026-12-11T12:21:37+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 2
+    },
+    "104460494573162": {
+      "page_id": "104460494573162",
+      "page_name": "惠宇秋紅谷",
+      "category": "taichung_project",
+      "project_name": "惠宇秋紅谷",
+      "developer": "惠宇建設",
+      "district": "西屯區",
+      "zone": "七期重劃區",
+      "discovered_via": "track_b_developers",
+      "added_at": "2026-12-11T11:38:04+08:00",
+      "updated_at": "2026-12-11T11:38:04+08:00",
+      "last_crawled_at": "2026-12-11T12:21:51+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 13
+    },
+    "101161686368430": {
+      "page_id": "101161686368430",
+      "page_name": "惠宇大沁",
+      "category": "taichung_project",
+      "project_name": "惠宇大沁",
+      "developer": "惠宇建設",
+      "district": "南區",
+      "zone": "13期重劃區",
+      "discovered_via": "track_b_developers",
+      "added_at": "2026-12-11T11:58:04+08:00",
+      "updated_at": "2026-12-11T11:58:04+08:00",
+      "last_crawled_at": "2026-12-11T12:22:05+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 3
+    },
+    "111260700295575": {
+      "page_id": "111260700295575",
+      "page_name": "EG Taichung 宜居台中",
+      "category": "taichung_project",
+      "project_name": "久樘北屯新案",
+      "developer": "久樘開發",
+      "district": "北屯區",
+      "zone": "14期重劃區",
+      "discovered_via": "track_c_geo",
+      "added_at": "2026-12-11T11:58:04+08:00",
+      "updated_at": "2026-12-11T11:58:04+08:00",
+      "last_crawled_at": "2026-12-11T12:22:18+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 3
+    },
+    "105627322382596": {
+      "page_id": "105627322382596",
+      "page_name": "亞昕嶼森",
+      "category": "taichung_project",
+      "project_name": "亞昕嶼森",
+      "developer": "亞昕國際",
+      "district": "全區/未指定",
+      "zone": "",
+      "discovered_via": "track_c_geo",
+      "added_at": "2026-12-11T11:58:04+08:00",
+      "updated_at": "2026-12-11T11:58:04+08:00",
+      "last_crawled_at": "2026-12-11T12:22:31+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 12
+    },
+    "100876481990491": {
+      "page_id": "100876481990491",
+      "page_name": "林泰建設 Lin Tai Construction",
+      "category": "taichung_project",
+      "project_name": "中科名墅莊園",
+      "developer": "林泰建設",
+      "district": "沙鹿區",
+      "zone": "中科生活圈",
+      "discovered_via": "track_c_geo",
+      "added_at": "2026-12-11T11:58:04+08:00",
+      "updated_at": "2026-12-11T11:58:04+08:00",
+      "last_crawled_at": "2026-12-11T12:22:44+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 2
+    },
+    "104269965580584": {
+      "page_id": "104269965580584",
+      "page_name": "豐禾建設",
+      "category": "taichung_project",
+      "project_name": "豐禾大哲",
+      "developer": "豐禾建設",
+      "district": "大雅區",
+      "zone": "大雅市中心",
+      "discovered_via": "track_c_geo",
+      "added_at": "2026-12-11T11:58:04+08:00",
+      "updated_at": "2026-12-11T11:58:04+08:00",
+      "last_crawled_at": "2026-12-11T12:22:58+08:00",
+      "last_reached_end": true,
+      "last_active_ad_count": 2
     }
   }
 }
