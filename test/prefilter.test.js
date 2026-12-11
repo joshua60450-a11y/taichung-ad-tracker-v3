@@ -187,5 +187,25 @@ describe('Zero False-Positive Prefilter', () => {
       );
       assert.equal(r.pass, true);
     });
+
+    it('ALLOWS Taichung projects using 0800 toll-free hotlines (no hyphen) & 接待中心 copy (遠雄樂元 / 遠雄敦富 / 茂居芮上)', () => {
+      const leyuan = prefilterAd({
+        page_name: '遠雄樂元',
+        body: '是真的！花蓮有遠雄樂園，台中也有！北屯機捷特區・北屯捷運總站首排，首付55萬起，貴賓專線｜0800623888 預約鑑賞',
+      });
+      assert.equal(leyuan.pass, true, `遠雄樂元 falsely rejected: ${leyuan.reason} (${leyuan.details})`);
+
+      const dunfu = prefilterAd({
+        page_name: '遠雄敦富',
+        body: '北屯機捷特區・好市多斜對面，明年即將交屋！接待中心｜台中市北屯區敦富路437號 貴賓專線｜04-24360816',
+      });
+      assert.equal(dunfu.pass, true, `遠雄敦富 falsely rejected: ${dunfu.reason} (${dunfu.details})`);
+
+      const ruishang = prefilterAd({
+        page_name: '茂居芮上',
+        body: '南七期・文心森林公園 IKEA 首排 2-3房，接待中心：西屯區河南路三段109號旁 預約賞屋：04-2258-1616',
+      });
+      assert.equal(ruishang.pass, true, `茂居芮上 falsely rejected: ${ruishang.reason} (${ruishang.details})`);
+    });
   });
 });

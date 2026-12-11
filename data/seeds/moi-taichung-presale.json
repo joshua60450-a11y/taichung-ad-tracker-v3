@@ -58,6 +58,9 @@
     { "project_name": "富宇大雅新案", "district": "大雅區", "zone": "中科特區", "developer": "富宇建設", "filing_id": "TC-PS-053" },
     { "project_name": "慶山豐原新案", "district": "豐原區", "zone": "豐原豐富專案", "developer": "慶山建設", "filing_id": "TC-PS-054" },
     { "project_name": "富旺后里新案", "district": "后里區", "zone": "", "developer": "富旺國際", "filing_id": "TC-PS-055" },
-    { "project_name": "麗寶微笑大甲", "district": "大甲區", "zone": "", "developer": "麗寶集團", "filing_id": "TC-PS-056" }
+    { "project_name": "麗寶微笑大甲", "district": "大甲區", "zone": "", "developer": "麗寶集團", "filing_id": "TC-PS-056" },
+    { "project_name": "遠雄樂元", "district": "北屯區", "zone": "機捷特區", "developer": "遠雄建設", "filing_id": "TC-PS-057" },
+    { "project_name": "茂居芮上", "district": "西屯區", "zone": "七期重劃區", "developer": "茂居建設", "filing_id": "TC-PS-058" },
+    { "project_name": "櫻花心綻", "district": "烏日區", "zone": "烏日高鐵特區", "developer": "櫻花建設", "filing_id": "TC-PS-059" }
   ]
 }

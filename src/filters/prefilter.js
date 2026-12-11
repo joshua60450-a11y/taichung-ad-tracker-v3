@@ -86,6 +86,11 @@ const MULTI_CITY_CORPORATE_PATTERNS = [
   /^太子建設$/i,
   /^鄉林(?:建設|集團)$/i,
   /^大華建設$/i,
+  /^甲桂林(?:廣告|機構)?$/i,
+  /^樂居(?:科技|房產)?$/i,
+  /^房地王(?:\s*housetube(?:\.tw)?)?$/i,
+  /^591(?:新建案|房屋交易網)?$/i,
+  /^住展(?:房屋網|雜誌)?$/i,
 ];
 
 /**
@@ -214,7 +219,7 @@ export const TAICHUNG_COMMUTE_BAIT_RE =
  * Explicit site-address indicator for an outer county, e.g. "基地位於彰化員林", "接待會館：南投草屯"
  */
 const OUTER_SITE_PREFIX_RE = new RegExp(
-  `(?:基地|位置|地址|接待會館|賞屋地址|座落|坐落|位於|插旗|首推|重磅進駐)[^\\n。]{0,14}(?:${OUTER_COUNTY_PATTERNS.join('|')})`,
+  `(?:基地|位置|地址|接待會館|接待中心|賞屋地址|座落|坐落|位於|插旗|首推|重磅進駐)[^\\n。]{0,14}(?:${OUTER_COUNTY_PATTERNS.join('|')})`,
   'i',
 );
 

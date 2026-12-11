@@ -4,7 +4,11 @@ import path from 'node:path';
 import { TAICHUNG_DISTRICTS, VALID_DISTRICT_VALUES } from '../config/constants.js';
 import { getConfig, loadDotEnv } from '../config/env.js';
 import { findUnboundMoiProjects, loadMoiTaichungProjects } from '../discovery/track-a-moi.js';
-import { buildSystemMeta } from '../pipeline/run-pipeline.js';
+import {
+  buildSystemMeta,
+  reclassifyKnownMultiCityPages,
+  unblockFalseTollFreeRejections,
+} from '../pipeline/run-pipeline.js';
 import { StateStore } from '../pipeline/state-store.js';
 import { stripMetaPlaceholders } from '../utils/text.js';
 import { formatTaipeiISO } from '../utils/time.js';
@@ -16,6 +20,10 @@ loadDotEnv();
  */
 export function runCoverageAudit(config, { fix = false } = {}) {
   const stateStore = new StateStore(config.paths);
+  if (fix) {
+    reclassifyKnownMultiCityPages(stateStore, console);
+    unblockFalseTollFreeRejections(stateStore, console);
+  }
   const pagesState = stateStore.loadPages();
   const pendingState = stateStore.loadPending();
   const rejectedState = stateStore.loadRejectedAds();

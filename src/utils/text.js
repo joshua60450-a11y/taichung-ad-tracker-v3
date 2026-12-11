@@ -55,8 +55,16 @@ export function extractTaiwanLandlines(text) {
   const regex = /(?<!\d)\(?(0(?:2|37|3|49|4|5|6|7|89|82|836|8))\)?[-\s.]?(\d{3,4})[-\s.]?(\d{3,4})(?!\d)/g;
   let m;
   while ((m = regex.exec(normalized)) !== null) {
+    const raw = m[0];
+    const digitsOnly = raw.replace(/\D/g, '');
+    // Skip non-geographic numbers: toll-free (0800/0809), mobile (09xx), VoIP (070), value-added (020/050), international (00x)
+    if (/^(?:080[09]|09\d|070|050|020|00\d)/.test(digitsOnly)) continue;
+
     const areaCode = m[1];
     const prefix = m[2];
+    // Taiwan NCC geographic landline subscriber numbers never start with 0 or 1
+    if (/^[01]/.test(prefix)) continue;
+
     const fullDigits = `${prefix}${m[3]}`;
     // Skip obvious non-phone dates/numbers if total subscriber digits < 6 or > 8
     if (fullDigits.length < 6 || fullDigits.length > 8) continue;
@@ -76,7 +84,7 @@ export function extractTaiwanLandlines(text) {
     }
 
     matches.push({
-      raw: m[0],
+      raw,
       areaCode,
       prefix,
       isTaichung,

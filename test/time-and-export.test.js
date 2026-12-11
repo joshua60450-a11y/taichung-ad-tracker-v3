@@ -39,6 +39,13 @@ describe('Taiwan Time (Asia/Taipei), Text Sanitization & UTF-8 BOM CSV', () => {
     assert.equal(outside.length, 3);
   });
 
+  it('never misclassifies 0800/0809 toll-free, 09xx mobile, or 070/050/020 numbers as Pingtung/outer-county landlines', () => {
+    const phones = extractTaiwanLandlines(
+      '貴賓專線 0800623888、0800-623-888、0800-399968、0809-001-234、手機 0912-345-678、網路電話 070-1234-5678、050-1234-5678、020-1234-5678',
+    );
+    assert.equal(phones.length, 0, `Expected 0 geographic landlines, got: ${JSON.stringify(phones)}`);
+  });
+
   it('strips Meta dynamic {{...}} placeholders cleanly including filters, spaces, and localized keys', () => {
     assert.equal(
       stripMetaPlaceholders(

@@ -96,6 +96,11 @@ describe('4-Track Discovery & profile.php?id=615... Reverse Lookup', () => {
     }
     assert.ok(pool.some((x) => x.subtype === 'phone_prefix' && x.query.includes('04-2')));
     assert.ok(pool.some((x) => x.subtype === 'phone_prefix' && x.query.includes('04-3')));
+    assert.ok(pool.some((x) => x.subtype === 'phone_prefix' && x.query.includes('04-2 接待中心')));
+    assert.ok(pool.some((x) => x.subtype === 'phone_prefix' && x.query.includes('04-2 貴賓專線')));
+    assert.ok(pool.some((x) => x.subtype === 'phone_prefix' && x.query.includes('0800 台中')));
+    assert.ok(pool.some((x) => x.subtype === 'zone_reception' && x.query.includes('七期 接待中心')));
+    assert.ok(pool.some((x) => x.subtype === 'zone_reception' && x.query.includes('成屋')));
 
     // Verify disambiguation for 大安區
     const daan = districtEntries.find((x) => x.hint.district === '大安區');

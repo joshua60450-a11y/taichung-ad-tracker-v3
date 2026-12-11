@@ -36,6 +36,34 @@ export function reclassifyKnownMultiCityPages(stateStore, logger = console) {
 }
 
 /**
+ * Auto-heals `data/rejected-ads.json` entries that were falsely rejected as `outside_taichung_phone`
+ * due to legacy parsing of Taiwan non-geographic numbers (0800/0809 toll-free, 09xx mobile, 070/050/020).
+ */
+export function unblockFalseTollFreeRejections(stateStore, logger = console) {
+  const rejectedState = stateStore.loadRejectedAds();
+  const map = rejectedState.rejected || {};
+  const unblockedIds = [];
+
+  for (const [id, rec] of Object.entries(map)) {
+    if (rec?.source !== 'prefilter' || rec?.reason !== 'outside_taichung_phone') continue;
+    const match = String(rec.details || '').match(/\(([^)]+)\)/);
+    const digits = (match ? match[1] : '').replace(/\D/g, '');
+    if (/^(?:080[09]|09\d|070|050|020|00\d)/.test(digits)) {
+      delete map[id];
+      unblockedIds.push(id);
+    }
+  }
+
+  if (unblockedIds.length > 0) {
+    stateStore.saveRejectedAds(rejectedState);
+    logger.log?.(
+      `  [Auto-Heal] Unblocked ${unblockedIds.length} falsely rejected 0800/non-geographic phone ad(s) in data/rejected-ads.json`,
+    );
+  }
+  return unblockedIds.length;
+}
+
+/**
  * Main 3-Layer Pipeline Orchestrator.
  *
  * Execution order:
@@ -120,8 +148,10 @@ export async function runPipeline(config, options = {}) {
   const mediaStore = new MediaStore(config);
   const startedAt = formatTaipeiISO();
 
-  // Auto-upgrade known nationwide corporate developer pages (e.g. 遠雄房地產) to multi_city_developer
+  // Auto-upgrade known nationwide corporate developer/portal pages (e.g. 遠雄房地產, 樂居) to multi_city_developer
   reclassifyKnownMultiCityPages(stateStore, logger);
+  // Auto-unblock any legacy 0800/0809 toll-free false phone rejections in data/rejected-ads.json
+  unblockFalseTollFreeRejections(stateStore, logger);
 
   const summary = {
     started_at: startedAt,
@@ -375,10 +405,17 @@ export async function runPipeline(config, options = {}) {
         for (let qIdx = 0; qIdx < allQueries.length; qIdx += 1) {
           const qItem = allQueries[qIdx];
           summary.discovery_queries_run += 1;
+          const isHighYieldQuery =
+            qItem.subtype === 'phone_prefix' || qItem.subtype === 'zone_reception';
+          const queryMaxScrolls = fullSweep
+            ? isHighYieldQuery
+              ? 30
+              : 15
+            : Math.min(25, config.crawler.maxScrolls);
           const res = await crawlWithRecovery({
             query: qItem.query,
             activeStatus: 'active',
-            maxScrolls: fullSweep ? 15 : Math.min(25, config.crawler.maxScrolls),
+            maxScrolls: queryMaxScrolls,
             scrollWaitMs: config.crawler.scrollWaitMs,
           });
           logger.log(

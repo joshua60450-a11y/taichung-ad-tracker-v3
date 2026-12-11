@@ -5,7 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { isMultiCityDeveloperPage, prefilterAd } from '../src/filters/prefilter.js';
 import { buildRoundRobinQueue, processPendingQueue } from '../src/pipeline/audit-queue.js';
-import { reclassifyKnownMultiCityPages } from '../src/pipeline/run-pipeline.js';
+import {
+  reclassifyKnownMultiCityPages,
+  unblockFalseTollFreeRejections,
+} from '../src/pipeline/run-pipeline.js';
 import { StateStore } from '../src/pipeline/state-store.js';
 import { MediaStore } from '../src/storage/media-store.js';
 
@@ -162,6 +165,51 @@ describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Ea
     assert.equal(stats.prefilterCleaned, 2);
     assert.equal(Object.keys(stateStore.loadPending().items).length, 0);
     assert.equal(Object.keys(stateStore.loadRejectedAds().rejected).length, 2);
+
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('classifies nationwide portals (樂居 / 房地王) as multi_city_developer and auto-unblocks 0800 false phone rejects', () => {
+    assert.equal(isMultiCityDeveloperPage('樂居'), true);
+    assert.equal(isMultiCityDeveloperPage('房地王 housetube.tw'), true);
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-unblock-'));
+    const store = new StateStore({
+      pagesFile: path.join(tmpDir, 'pages.json'),
+      pendingFile: path.join(tmpDir, 'pending.json'),
+      rejectedAdsFile: path.join(tmpDir, 'rejected.json'),
+      discoveryStateFile: path.join(tmpDir, 'disc.json'),
+      webAdsFile: path.join(tmpDir, 'ads.json'),
+      webMetaFile: path.join(tmpDir, 'meta.json'),
+    });
+
+    store.saveRejectedAds({
+      rejected: {
+        false_0800: {
+          ad_archive_id: 'false_0800',
+          source: 'prefilter',
+          reason: 'outside_taichung_phone',
+          details: 'Non-Taichung landline detected (0800623888) without Taichung 04-2/04-3 phone',
+        },
+        true_taipei: {
+          ad_archive_id: 'true_taipei',
+          source: 'prefilter',
+          reason: 'outside_taichung_phone',
+          details: 'Non-Taichung landline detected (02-2531-5388) without Taichung 04-2/04-3 phone',
+        },
+        true_changhua: {
+          ad_archive_id: 'true_changhua',
+          source: 'prefilter',
+          reason: 'outside_taichung_phone',
+          details: 'Non-Taichung landline detected (04-722-8899) without Taichung 04-2/04-3 phone',
+        },
+      },
+    });
+
+    const unblocked = unblockFalseTollFreeRejections(store, { log: () => {} });
+    assert.equal(unblocked, 1);
+    const remaining = Object.keys(store.loadRejectedAds().rejected);
+    assert.deepEqual(remaining.sort(), ['true_changhua', 'true_taipei']);
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
