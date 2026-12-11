@@ -1,5 +1,6 @@
 import { QuotaExhaustedError } from '../ai/gemini-auditor.js';
 import { isMultiCityDeveloperPage, prefilterAd } from '../filters/prefilter.js';
+import { stripMetaPlaceholders } from '../utils/text.js';
 import { computeRunningDays, formatTaipeiDate, formatTaipeiISO } from '../utils/time.js';
 
 /**
@@ -246,10 +247,10 @@ export async function processPendingQueue({
           video_url: publishedMedia.video_url,
           video_poster_url: publishedMedia.video_poster_url,
           media_storage: publishedMedia.storage_mode,
-          body: item.body || '',
-          link_title: item.link_title || '',
-          link_caption: item.link_caption || '',
-          link_description: item.link_description || '',
+          body: stripMetaPlaceholders(item.body || ''),
+          link_title: stripMetaPlaceholders(item.link_title || ''),
+          link_caption: stripMetaPlaceholders(item.link_caption || ''),
+          link_description: stripMetaPlaceholders(item.link_description || ''),
           cta_text: item.cta_text || '',
           link_url: item.link_url || '',
           ad_library_url:

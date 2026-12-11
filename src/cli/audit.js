@@ -6,6 +6,7 @@ import { getConfig, loadDotEnv } from '../config/env.js';
 import { findUnboundMoiProjects, loadMoiTaichungProjects } from '../discovery/track-a-moi.js';
 import { buildSystemMeta } from '../pipeline/run-pipeline.js';
 import { StateStore } from '../pipeline/state-store.js';
+import { stripMetaPlaceholders } from '../utils/text.js';
 import { formatTaipeiISO } from '../utils/time.js';
 
 loadDotEnv();
@@ -13,12 +14,41 @@ loadDotEnv();
 /**
  * Coverage & Data Integrity Audit Report Generator (`npm run audit`).
  */
-export function runCoverageAudit(config) {
+export function runCoverageAudit(config, { fix = false } = {}) {
   const stateStore = new StateStore(config.paths);
   const pagesState = stateStore.loadPages();
   const pendingState = stateStore.loadPending();
   const rejectedState = stateStore.loadRejectedAds();
-  const ads = stateStore.loadPublishedAds();
+  let ads = stateStore.loadPublishedAds();
+
+  let fixedPlaceholders = 0;
+  if (fix && ads.length > 0) {
+    ads = ads.map((ad) => {
+      const nextBody = stripMetaPlaceholders(ad.body || '');
+      const nextTitle = stripMetaPlaceholders(ad.link_title || '');
+      const nextCaption = stripMetaPlaceholders(ad.link_caption || '');
+      const nextDesc = stripMetaPlaceholders(ad.link_description || '');
+      if (
+        nextBody !== (ad.body || '') ||
+        nextTitle !== (ad.link_title || '') ||
+        nextCaption !== (ad.link_caption || '') ||
+        nextDesc !== (ad.link_description || '')
+      ) {
+        fixedPlaceholders += 1;
+        return {
+          ...ad,
+          body: nextBody,
+          link_title: nextTitle,
+          link_caption: nextCaption,
+          link_description: nextDesc,
+        };
+      }
+      return ad;
+    });
+    if (fixedPlaceholders > 0) {
+      stateStore.savePublishedAds(ads);
+    }
+  }
 
   const pages = Object.values(pagesState.pages || {});
   const activeAds = ads.filter((a) => a.status === 'active');
@@ -47,7 +77,7 @@ export function runCoverageAudit(config) {
     if (!VALID_DISTRICT_VALUES.includes(ad.district)) {
       issues.push(`Ad ${ad.ad_archive_id} has invalid district: "${ad.district}"`);
     }
-    if (/\{\{[^}]+\}\}/.test(`${ad.body || ''} ${ad.link_title || ''}`)) {
+    if (/\{\{[^{}]*\}\}/.test(`${ad.body || ''} ${ad.link_title || ''}`)) {
       issues.push(`Ad ${ad.ad_archive_id} still contains Meta {{...}} placeholder`);
     }
     if ((ad.secondary_appeals || []).length > 3) {
@@ -133,8 +163,9 @@ export function runCoverageAudit(config) {
 
 // Run when invoked directly via CLI
 if (import.meta.url === `file://${process.argv[1]}`) {
+  const fix = process.argv.includes('--fix');
   const config = getConfig();
-  const report = runCoverageAudit(config);
+  const report = runCoverageAudit(config, { fix });
 
   console.log('==============================================================');
   console.log(' 台中新建案 Meta 廣告追蹤系統 — 覆蓋率與資料完整性稽核報告');

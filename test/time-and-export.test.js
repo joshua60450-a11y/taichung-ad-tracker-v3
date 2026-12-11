@@ -39,9 +39,11 @@ describe('Taiwan Time (Asia/Taipei), Text Sanitization & UTF-8 BOM CSV', () => {
     assert.equal(outside.length, 3);
   });
 
-  it('strips Meta dynamic {{...}} placeholders cleanly', () => {
+  it('strips Meta dynamic {{...}} placeholders cleanly including filters, spaces, and localized keys', () => {
     assert.equal(
-      stripMetaPlaceholders('台中北屯 {{product.name}} 限量公開 {{ad.title}}'),
+      stripMetaPlaceholders(
+        '台中北屯 {{product.name}} 限量公開 {{product.price | strip_zeros}} {{建案名稱}} {{ad.title}}',
+      ),
       '台中北屯 限量公開',
     );
   });

@@ -10,7 +10,7 @@
 export function stripMetaPlaceholders(text) {
   if (typeof text !== 'string') return '';
   return text
-    .replace(/\{\{\s*[a-zA-Z0-9_.\-]+\s*\}\}/g, '')
+    .replace(/\{\{[^{}]*\}\}/g, '')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .replace(/[ \t]{2,}/g, ' ')
