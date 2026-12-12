@@ -12,7 +12,12 @@ import {
   parseMoiCsv,
 } from '../src/discovery/track-a-moi.js';
 import { buildTrackBQueries } from '../src/discovery/track-b-developers.js';
-import { buildFullTrackCPool, buildTrackCQueries } from '../src/discovery/track-c-geo.js';
+import {
+  EVERY_RUN_RADAR_QUERIES,
+  buildFullTrackCPool,
+  buildRadarQueries,
+  buildTrackCQueries,
+} from '../src/discovery/track-c-geo.js';
 
 describe('4-Track Discovery & profile.php?id=615... Reverse Lookup', () => {
   it('parses profile.php?id=615... and reverse-looks up real view_all_page_id', async () => {
@@ -129,5 +134,19 @@ describe('4-Track Discovery & profile.php?id=615... Reverse Lookup', () => {
       '61550000111122',
     );
     assert.equal(res.pageId, '109876543210');
+  });
+
+  it('buildRadarQueries returns 6 shallow-scroll radar queries and deduplicates against current Track C batch', () => {
+    const radar = buildRadarQueries();
+    assert.equal(radar.length, 6);
+    assert.deepEqual(
+      radar.map((q) => q.query),
+      [...EVERY_RUN_RADAR_QUERIES],
+    );
+    assert.ok(radar.every((q) => q.track === 'track_c_radar' && q.maxScrolls === 8));
+
+    const deduped = buildRadarQueries({ excludeQueries: ['04-2 接待會館', '04-2 接待中心'] });
+    assert.equal(deduped.length, 4);
+    assert.ok(!deduped.some((q) => q.query === '04-2 接待會館' || q.query === '04-2 接待中心'));
   });
 });

@@ -2,7 +2,11 @@ import { GeminiAuditor } from '../ai/gemini-auditor.js';
 import { crawlAdLibraryTarget, launchCrawlerBrowser } from '../crawler/meta-ad-library.js';
 import { buildTrackAQueries, loadMoiTaichungProjects } from '../discovery/track-a-moi.js';
 import { buildTrackBQueries, loadDeveloperRoster } from '../discovery/track-b-developers.js';
-import { buildFullTrackCPool, buildTrackCQueries } from '../discovery/track-c-geo.js';
+import {
+  buildFullTrackCPool,
+  buildRadarQueries,
+  buildTrackCQueries,
+} from '../discovery/track-c-geo.js';
 import { isMultiCityDeveloperPage, prefilterAd } from '../filters/prefilter.js';
 import { MediaStore } from '../storage/media-store.js';
 import { formatTaipeiISO } from '../utils/time.js';
@@ -387,14 +391,25 @@ export async function runPipeline(config, options = {}) {
             })
           : { queries: [], nextCursor: discoveryState.track_c_cursor };
 
-        let allQueries = [...trackA.queries, ...trackB.queries, ...trackC.queries];
+        // On normal scheduled runs, prepend the 6 high-hit real-time radar queries (shallow scroll = 8)
+        // excluding any keyword already scheduled in this run's deep Track C rotation batch.
+        const radarQueries = !fullSweep
+          ? buildRadarQueries({ excludeQueries: trackC.queries.map((q) => q.query) })
+          : [];
+
+        let allQueries = [
+          ...radarQueries,
+          ...trackA.queries,
+          ...trackB.queries,
+          ...trackC.queries,
+        ];
         if (maxQueries && maxQueries > 0 && allQueries.length > maxQueries) {
           allQueries = allQueries.slice(0, maxQueries);
         }
 
         logger.log(
           `[Layer 2 Discovery${fullSweep ? ' FULL-SWEEP' : ''}] Running ${allQueries.length} queries ` +
-            `(Track A: ${trackA.queries.length}, Track B: ${trackB.queries.length}, Track C: ${trackC.queries.length})`,
+            `(${radarQueries.length > 0 ? `Radar: ${radarQueries.length}, ` : ''}Track A: ${trackA.queries.length}, Track B: ${trackB.queries.length}, Track C: ${trackC.queries.length})`,
         );
 
         let curA = discoveryState.track_a_cursor;
@@ -407,11 +422,14 @@ export async function runPipeline(config, options = {}) {
           summary.discovery_queries_run += 1;
           const isHighYieldQuery =
             qItem.subtype === 'phone_prefix' || qItem.subtype === 'zone_reception';
-          const queryMaxScrolls = fullSweep
-            ? isHighYieldQuery
-              ? 30
-              : 15
-            : Math.min(25, config.crawler.maxScrolls);
+          const queryMaxScrolls =
+            typeof qItem.maxScrolls === 'number'
+              ? qItem.maxScrolls
+              : fullSweep
+                ? isHighYieldQuery
+                  ? 30
+                  : 15
+                : Math.min(25, config.crawler.maxScrolls);
           const res = await crawlWithRecovery({
             query: qItem.query,
             activeStatus: 'active',

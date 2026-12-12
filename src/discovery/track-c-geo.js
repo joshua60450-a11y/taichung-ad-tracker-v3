@@ -153,6 +153,31 @@ export function buildFullTrackCPool() {
   return pool;
 }
 
+/**
+ * High-hit, low-noise Taichung new-housing radar queries executed on EVERY scheduled run
+ * (shallow scroll depth = 8) so newly launched Taichung projects are discovered within 12 hours
+ * instead of waiting 4–5 days for the full Track C pool to rotate back around.
+ */
+export const EVERY_RUN_RADAR_QUERIES = Object.freeze([
+  '04-2 接待會館',
+  '04-2 接待中心',
+  '04-2 預約專線',
+  '04-2 貴賓專線',
+  '(04)2 預約',
+  '0800 台中 預約',
+]);
+
+export function buildRadarQueries({ excludeQueries = [] } = {}) {
+  const excluded = new Set(excludeQueries);
+  return EVERY_RUN_RADAR_QUERIES.filter((q) => !excluded.has(q)).map((q) => ({
+    track: 'track_c_radar',
+    subtype: 'radar',
+    query: q,
+    maxScrolls: 8,
+    hint: {},
+  }));
+}
+
 export function buildTrackCQueries({ cursor = 0, batchSize = 8 } = {}) {
   const pool = buildFullTrackCPool();
   const count = Math.min(batchSize, pool.length);
