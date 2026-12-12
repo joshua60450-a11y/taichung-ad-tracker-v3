@@ -1,13 +1,21 @@
 import { GeminiAuditor } from '../ai/gemini-auditor.js';
 import { crawlAdLibraryTarget, launchCrawlerBrowser } from '../crawler/meta-ad-library.js';
 import { buildTrackAQueries, loadMoiTaichungProjects } from '../discovery/track-a-moi.js';
-import { buildTrackBQueries, loadDeveloperRoster } from '../discovery/track-b-developers.js';
+import {
+  buildTrackBQueries,
+  deriveDeveloperSearchQuery,
+  loadDeveloperRoster,
+} from '../discovery/track-b-developers.js';
 import {
   buildFullTrackCPool,
   buildRadarQueries,
   buildTrackCQueries,
 } from '../discovery/track-c-geo.js';
-import { isMultiCityDeveloperPage, prefilterAd } from '../filters/prefilter.js';
+import {
+  STRONG_HOUSING_SIGNAL_RE,
+  isMultiCityDeveloperPage,
+  prefilterAd,
+} from '../filters/prefilter.js';
 import { MediaStore } from '../storage/media-store.js';
 import { formatTaipeiISO } from '../utils/time.js';
 import { processPendingQueue } from './audit-queue.js';
@@ -65,6 +73,91 @@ export function unblockFalseTollFreeRejections(stateStore, logger = console) {
     );
   }
   return unblockedIds.length;
+}
+
+/**
+ * Returns true if an unknown Track B discovery candidate is legacy `keyword_unordered` single-char
+ * split spam (the searched developer brand stem does not appear contiguously in the ad AND the page
+ * name does not carry a strong housing signal).
+ */
+function isTrackBFuzzyNoise(ad, discoveryTrack, discoveryHint) {
+  if (discoveryTrack !== 'track_b_developers') return false;
+  const dev = discoveryHint?.developer;
+  if (!dev) return false;
+  const stem = deriveDeveloperSearchQuery({ name: dev, role: 'taichung_developer' });
+  if (!stem) return false;
+  const fullTxt = [
+    ad?.page_name,
+    ad?.body,
+    ad?.link_title,
+    ad?.link_caption,
+    ad?.link_description,
+    ...(Array.isArray(ad?.extra_texts) ? ad.extra_texts : []),
+    ...(Array.isArray(ad?.cards)
+      ? ad.cards.map((c) => [c?.title, c?.body, c?.caption].filter(Boolean).join(' '))
+      : []),
+  ]
+    .filter(Boolean)
+    .join(' ');
+  if (fullTxt.includes(stem) || fullTxt.includes(dev)) return false;
+  // Still keep if the page_name itself is obviously a housing developer/project (e.g. 新建案/建設)
+  if (STRONG_HOUSING_SIGNAL_RE.test(ad?.page_name || '')) return false;
+  return true;
+}
+
+/**
+ * Purges non-real-estate spam and legacy Meta `keyword_unordered` fuzzy-split noise from
+ * `data/pending.json` with 0 Gemini calls. Never drops items belonging to known `taichung_project`
+ * or `manual_watchlist` pages.
+ */
+export function purgeIrrelevantPendingItems(stateStore, logger = console) {
+  const pendingState = stateStore.loadPending();
+  const pagesMap = stateStore.loadPages().pages || {};
+  const items = pendingState.items || {};
+
+  let purgedFuzzy = 0;
+  let purgedPrefilter = 0;
+
+  for (const [id, item] of Object.entries(items)) {
+    const knownPage = item?.page_id ? pagesMap[String(item.page_id)] || null : null;
+    if (knownPage?.category === 'taichung_project' || knownPage?.category === 'manual_watchlist') {
+      continue;
+    }
+
+    if (isTrackBFuzzyNoise(item, item?.discovery_track, item?.discovery_hint)) {
+      delete items[id];
+      purgedFuzzy += 1;
+      continue;
+    }
+
+    const effectiveCategory =
+      knownPage?.category ||
+      (isMultiCityDeveloperPage(item?.page_name) ? 'multi_city_developer' : null);
+    const check = prefilterAd(item, { pageCategory: effectiveCategory });
+    if (!check.pass) {
+      delete items[id];
+      purgedPrefilter += 1;
+      if (check.reason !== 'non_real_estate_irrelevant') {
+        stateStore.markAdPermanentlyRejected(id, {
+          reason: check.reason,
+          details: check.details,
+          pageId: item?.page_id,
+          pageName: item?.page_name,
+          source: 'prefilter_recheck',
+        });
+      }
+    }
+  }
+
+  const totalPurged = purgedFuzzy + purgedPrefilter;
+  if (totalPurged > 0) {
+    stateStore.savePending(pendingState);
+    logger.log?.(
+      `  [Auto-Clean] Purged ${totalPurged} non-real-estate/fuzzy-noise item(s) from data/pending.json ` +
+        `(Track B fuzzy: ${purgedFuzzy}, prefilter: ${purgedPrefilter}; remaining: ${Object.keys(items).length})`,
+    );
+  }
+  return { totalPurged, purgedFuzzy, purgedPrefilter, remaining: Object.keys(items).length };
 }
 
 /**
@@ -156,6 +249,8 @@ export async function runPipeline(config, options = {}) {
   reclassifyKnownMultiCityPages(stateStore, logger);
   // Auto-unblock any legacy 0800/0809 toll-free false phone rejections in data/rejected-ads.json
   unblockFalseTollFreeRejections(stateStore, logger);
+  // Auto-purge non-real-estate & legacy Track B fuzzy-split noise from data/pending.json (0 Gemini calls)
+  purgeIrrelevantPendingItems(stateStore, logger);
 
   const summary = {
     started_at: startedAt,
@@ -208,16 +303,24 @@ export async function runPipeline(config, options = {}) {
         knownPage?.category ||
         (isMultiCityDeveloperPage(ad.page_name) ? 'multi_city_developer' : null);
 
+      // Drop unknown Track B fuzzy-split spam before queuing
+      if (!knownPage && isTrackBFuzzyNoise(ad, discoveryTrack, discoveryHint)) {
+        summary.prefilter_rejected += 1;
+        continue;
+      }
+
       const check = prefilterAd(ad, { pageCategory: effectiveCategory });
       if (!check.pass) {
         summary.prefilter_rejected += 1;
-        stateStore.markAdPermanentlyRejected(id, {
-          reason: check.reason,
-          details: check.details,
-          pageId: ad.page_id,
-          pageName: ad.page_name,
-          source: 'prefilter',
-        });
+        if (check.reason !== 'non_real_estate_irrelevant') {
+          stateStore.markAdPermanentlyRejected(id, {
+            reason: check.reason,
+            details: check.details,
+            pageId: ad.page_id,
+            pageName: ad.page_name,
+            source: 'prefilter',
+          });
+        }
         continue;
       }
 

@@ -6,6 +6,7 @@ import { getConfig, loadDotEnv } from '../config/env.js';
 import { findUnboundMoiProjects, loadMoiTaichungProjects } from '../discovery/track-a-moi.js';
 import {
   buildSystemMeta,
+  purgeIrrelevantPendingItems,
   reclassifyKnownMultiCityPages,
   unblockFalseTollFreeRejections,
 } from '../pipeline/run-pipeline.js';
@@ -23,6 +24,7 @@ export function runCoverageAudit(config, { fix = false } = {}) {
   if (fix) {
     reclassifyKnownMultiCityPages(stateStore, console);
     unblockFalseTollFreeRejections(stateStore, console);
+    purgeIrrelevantPendingItems(stateStore, console);
   }
   const pagesState = stateStore.loadPages();
   const pendingState = stateStore.loadPending();

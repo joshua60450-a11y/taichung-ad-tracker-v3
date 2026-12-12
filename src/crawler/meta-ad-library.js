@@ -42,6 +42,7 @@ export function buildAdLibraryUrl({
   query = null,
   activeStatus = 'active',
   country = 'TW',
+  searchType = null,
 }) {
   const params = new URLSearchParams({
     active_status: activeStatus,
@@ -53,8 +54,13 @@ export function buildAdLibraryUrl({
     params.set('view_all_page_id', String(pageId));
     params.set('search_type', 'page');
   } else if (query) {
-    params.set('q', String(query));
-    params.set('search_type', 'keyword_unordered');
+    const trimmed = String(query).trim();
+    params.set('q', trimmed);
+    // Single contiguous Chinese brand/project names MUST use keyword_exact_phrase;
+    // keyword_unordered splits 2-char names (e.g. 親家 -> 親 + 家) and returns thousands of unrelated spam ads.
+    const resolvedType =
+      searchType || (/\s/.test(trimmed) ? 'keyword_unordered' : 'keyword_exact_phrase');
+    params.set('search_type', resolvedType);
   }
   return `https://www.facebook.com/ads/library/?${params.toString()}`;
 }

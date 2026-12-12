@@ -21,7 +21,7 @@ import { extractTaiwanLandlines, normalizeForMatch } from '../utils/text.js';
  * Crucially includes 「信義代銷」 so it is NEVER confused with 「信義房屋」.
  */
 export const ALLOWED_SALES_AGENCIES_RE =
-  /信義代銷|海悅國際|海悅廣告|海悅代銷|甲山林|新聯陽|創意家|萬群地產|上揚國際|聯碩地產|華磐國際|圓石灘|敦璟|大橘代銷|寶佳|興富發|聯聚|寶輝|由鉅|龍寶|精銳|雙橡園|惠宇|富宇|豐邑|總太|國泰建設|遠雄|長虹|冠德|潤泰|華固|達麗|順天建設|陸府|久樘|鉅虹|坤悅|漢宇|大城營建|櫻花建設|登陽|勝美|聚合發|親家|澄石|允將|時代建設|慶仁|理仁|德鑫|亞昕|皇普|麗寶|宏普|新潤|太子建設|鄉林/i;
+  /信義代銷|海悅國際|海悅廣告|海悅代銷|甲山林|新聯陽|創意家|萬群地產|上揚國際|聯碩地產|華磐國際|圓石灘|敦璟|大橘代銷|寶佳|興富發|聯聚|寶輝|由鉅|龍寶|精銳|雙橡園|惠宇|富宇|豐邑|總太|富華創新|國泰建設|遠雄|長虹|冠德|潤泰|華固|達麗|順天建設|陸府|久樘|鉅虹|坤悅|漢宇|大城|櫻花建設|登陽|勝美|勝華|恆山|茂居|勤美|聚合發|親家|澄石|允將|時代建設|慶仁|理仁|德鑫|亞昕|皇普|麗寶|宏普|新潤|太子建設|鄉林/i;
 
 /**
  * Industry blacklist — MUST ONLY BE EVALUATED AGAINST `page_name`!
@@ -42,10 +42,17 @@ export const PAGE_NAME_INDUSTRY_BLACKLIST_RE = new RegExp(
     // Dining / cafes / retail (page_name only!)
     '咖啡廳', '咖啡館', '咖啡烘焙', '早午餐', '火鍋店', '燒肉店', '餐酒館', '義式餐廳', '日式料理', '餐廳', '烘焙坊', '甜點店', '手搖飲',
     // Hotels (exclude hotel pages, but not 飯店宅 / 飯店式住宅)
-    '(?:大飯店|商旅|文旅|民宿|渡假村|溫泉會館)(?!宅|寓|住宅)',
+    '(?:大飯店|商旅|文旅|行旅|民宿|渡假村|溫泉會館)(?!宅|寓|住宅)',
+    // E-commerce / retail / supplements / food / drama / finance / education / hardware (page_name only!)
+    '購物', '商城', '專櫃', 'Shopee', 'PChome', 'momo', 'Coupang', '酷澎', '收納用品', '鞋屋',
+    'Drama', 'minidrama', 'Novel', '影業', '華納', '電影', '唱片',
+    '生技', '保健', '藥妝', '美妝', '保養', '人蔘', '正官庄', '杏輝', '娘家', '產後護理',
+    '食品', '茶葉', '製茶廠', '伴手禮', '食堂', '零食', '團購',
+    '教育集團', '線上課程', '語言中心', '精密科技', '五金', '塗料', '搬家', '清潔公司',
     // Automotive / finance / securities / novels / gaming / legal / pets / travel (page_name only!)
     '汽車美容', '中古車', '二手車', '車業', '機車行', '輪胎館',
-    '證券', '期貨', '投顧', '投信', '人壽', '保險經紀', '產險', '貸款', '代書貸款', '當舖', '融資', '銀行(?!旁|對面)',
+    '證券', '期貨', '投顧', '投信', '基金', '理財', '股票', 'ETF', '人壽', '保險經紀', '產險', '貸款', '代書貸款', '當舖', '融資', '銀行(?!旁|對面)',
+    '開運', '風水', '樂活家族',
     '小說館', '小說', '書城', '漫畫', '手遊', '遊戲', '博弈',
     '律師事務所', '會計師事務所', '婚紗攝影', '寵物美容', '動物醫院', '獸醫院', '旅行社',
   ].join('|'),
@@ -239,6 +246,26 @@ export const TAICHUNG_SITE_EVIDENCE_RE = new RegExp(
 );
 
 /**
+ * Individual broker / portal page_name markers (evaluated ONLY on `page_name`, never `body`).
+ */
+export const PAGE_NAME_BROKER_RE = /房仲|591房屋交易網|賣房|永慶|住商|中信房屋|台灣房屋/i;
+
+/**
+ * Broad zero-false-positive real-estate / housing relevance pattern (verified 0/677 false kills
+ * on all real Taichung housing ads). Used ONLY on UNKNOWN discovery candidates not yet in `pages.json`
+ * so unrelated e-commerce/drama/supplement/food ads never flood `pending.json` or burn Gemini quota.
+ */
+export const HOUSING_RELEVANCE_RE =
+  /建案|新建案|預售|成屋|新成屋|接待會館|接待中心|永久會館|銷售中心|禮賓會館|賞屋|鑑賞|建商|建設|營建|代銷|置地|開發|地產|建築|重劃區|房型|[1234一二兩三四]\s*[-~～至到]?\s*[234二三四]?房|透天|別墅|電梯宅|電梯大樓|公設|坪數|\d+\s*坪|首付|自備|開案|完銷|交屋|完工|落成|基地|戶數|樓層|平車|平面車位|坡道平面|高鐵特區|捷運|公園首排|水岸|學區|雙衛|邊間|採光|格局|棟距|建坪|地坪|總價|單價|\d字頭|成家|買房|購屋|置產|入住|社區|好宅|豪宅|森宅|公園宅|捷運宅|水岸宅|景觀宅|名宅|輕豪宅|新案|定簽開|工程零付款|制震|耐震|綠建築|宜居建築|七期|八期|十一期|十二期|十三期|十四期|(?<!\d)(?:7|8|11|12|13|14)期|水湳|機捷|單元[二三四五八十二]|烏日高鐵|台中港|貴賓專線|禮賓專線|賞屋專線|鑑賞專線|預約專線|預約資訊填妥送出後/i;
+
+/**
+ * High-confidence housing signal used by `buildRoundRobinQueue` to prioritize real new Taichung
+ * housing pages ahead of ambiguous unknown pages.
+ */
+export const STRONG_HOUSING_SIGNAL_RE =
+  /建設|建案|新建案|預售|新成屋|接待會館|接待中心|永久會館|賞屋|預約鑑賞|貴賓專線|禮賓專線|賞屋專線|鑑賞專線|代銷|營建|重劃區|[234]\s*[-~～]\s*[34]房|首付|定簽開|工程零付款/i;
+
+/**
  * Runs the zero-false-positive pre-filter on a normalized ad candidate.
  *
  * @param {object} ad - Normalized ad object ({ ad_archive_id, page_id, page_name, body, link_title, link_caption, link_description, cards, extra_texts })
@@ -306,6 +333,17 @@ export function prefilterAd(ad, options = {}) {
         details: `Matched resale brokerage chain: "${brokerMatch[0]}"`,
         signals,
       };
+    }
+    if (pageCategory !== 'taichung_project' && !signals.isAllowedAgency && pageName) {
+      const pageBroker = pageName.match(PAGE_NAME_BROKER_RE);
+      if (pageBroker) {
+        return {
+          pass: false,
+          reason: 'resale_broker_chain',
+          details: `page_name matched individual broker/resale portal: "${pageBroker[0]}"`,
+          signals,
+        };
+      }
     }
   }
 
@@ -452,6 +490,24 @@ export function prefilterAd(ad, options = {}) {
         pass: false,
         reason: 'outside_taichung_multi_city',
         details: `Matched non-Taichung landmark/transit "${nonTcMarker[0]}" with no Taichung site evidence`,
+        signals,
+      };
+    }
+  }
+
+  // 6. Zero-false-positive real-estate relevance gate ONLY for unknown discovery pages
+  //    (NEVER applied to known `taichung_project` / `manual_watchlist` pages or allowed developers/agencies!)
+  const isKnownTrackedPage =
+    pageCategory === 'taichung_project' || pageCategory === 'manual_watchlist';
+  if (!isKnownTrackedPage && !signals.isAllowedAgency) {
+    const hasHousingSignal = HOUSING_RELEVANCE_RE.test(fullText);
+    if (!hasHousingSignal) {
+      return {
+        pass: false,
+        reason: 'non_real_estate_irrelevant',
+        details: signals.hasText
+          ? 'Unknown discovery page copy has zero real-estate/housing relevance signals'
+          : 'Unknown discovery 0-text page has no housing/developer signal in page_name',
         signals,
       };
     }

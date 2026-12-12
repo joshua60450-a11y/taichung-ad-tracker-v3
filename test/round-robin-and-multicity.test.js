@@ -6,14 +6,16 @@ import path from 'node:path';
 import { isMultiCityDeveloperPage, prefilterAd } from '../src/filters/prefilter.js';
 import { buildRoundRobinQueue, processPendingQueue } from '../src/pipeline/audit-queue.js';
 import {
+  purgeIrrelevantPendingItems,
   reclassifyKnownMultiCityPages,
   unblockFalseTollFreeRejections,
 } from '../src/pipeline/run-pipeline.js';
 import { StateStore } from '../src/pipeline/state-store.js';
 import { MediaStore } from '../src/storage/media-store.js';
+import { buildAdLibraryUrl } from '../src/crawler/meta-ad-library.js';
 
 describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Early Noise Filter', () => {
-  it('buildRoundRobinQueue interleaves 1 ad per page per round and prioritizes brand-new pages over high-volume multi-city pages', () => {
+  it('buildRoundRobinQueue prioritizes known taichung_project (Tier 0) > strong-housing new pages (Tier 1) > other unknown pages (Tier 2) > multi-city pages (Tier 3)', () => {
     const pagesMap = {
       '137384896417744': { page_id: '137384896417744', page_name: '遠雄房地產', category: 'multi_city_developer' },
       '145376481997044': { page_id: '145376481997044', page_name: '精銳 WORLD', category: 'taichung_project' },
@@ -25,10 +27,12 @@ describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Ea
       { ad_archive_id: 'fg_2', page_id: '137384896417744', page_name: '遠雄房地產', queued_at: '2026-12-10T09:00:02+08:00' },
       { ad_archive_id: 'fg_3', page_id: '137384896417744', page_name: '遠雄房地產', queued_at: '2026-12-10T09:00:03+08:00' },
       { ad_archive_id: 'fg_4', page_id: '137384896417744', page_name: '遠雄房地產', queued_at: '2026-12-10T09:00:04+08:00' },
-      // Known Taichung project with 2 ads
+      // Known Taichung project with 2 ads (Tier 0)
       { ad_archive_id: 'jr_1', page_id: '145376481997044', page_name: '精銳 WORLD', queued_at: '2026-12-10T09:05:01+08:00' },
       { ad_archive_id: 'jr_2', page_id: '145376481997044', page_name: '精銳 WORLD', queued_at: '2026-12-10T09:05:02+08:00' },
-      // Two brand-new undiscovered Taichung projects queued later
+      // Ambiguous unknown page (Tier 2 — must NOT jump ahead of known or strong-housing pages!)
+      { ad_archive_id: 'ambig_1', page_id: '999099', page_name: '某生活雜貨粉絲團', body: '日常好物分享', queued_at: '2026-12-10T09:10:00+08:00' },
+      // Two brand-new strong-housing Taichung projects (Tier 1)
       { ad_archive_id: 'newA_1', page_id: '999001', page_name: '坤悅涵仰 - 太平區新建案', queued_at: '2026-12-10T10:00:01+08:00' },
       { ad_archive_id: 'newA_2', page_id: '999001', page_name: '坤悅涵仰 - 太平區新建案', queued_at: '2026-12-10T10:00:02+08:00' },
       { ad_archive_id: 'newB_1', page_id: '999002', page_name: '櫻花建設台中高鐵新案', queued_at: '2026-12-10T10:01:01+08:00' },
@@ -36,12 +40,12 @@ describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Ea
 
     const ordered = buildRoundRobinQueue(items, pagesMap).map((x) => x.ad_archive_id);
 
-    // Round 1: newA_1, newB_1 (brand-new pages), jr_1 (known taichung_project), fg_1 (multi_city)
-    assert.deepEqual(ordered.slice(0, 4), ['newA_1', 'newB_1', 'jr_1', 'fg_1']);
-    // Round 2: newA_2, jr_2, fg_2
-    assert.deepEqual(ordered.slice(4, 7), ['newA_2', 'jr_2', 'fg_2']);
+    // Round 1: jr_1 (Tier 0 known), newA_1 & newB_1 (Tier 1 strong housing), ambig_1 (Tier 2), fg_1 (Tier 3)
+    assert.deepEqual(ordered.slice(0, 5), ['jr_1', 'newA_1', 'newB_1', 'ambig_1', 'fg_1']);
+    // Round 2: jr_2, newA_2, fg_2
+    assert.deepEqual(ordered.slice(5, 8), ['jr_2', 'newA_2', 'fg_2']);
     // Remaining fg_3, fg_4
-    assert.deepEqual(ordered.slice(7), ['fg_3', 'fg_4']);
+    assert.deepEqual(ordered.slice(8), ['fg_3', 'fg_4']);
   });
 
   it('isMultiCityDeveloperPage distinguishes nationwide corporate pages from single Taichung project pages', () => {
@@ -210,6 +214,72 @@ describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Ea
     assert.equal(unblocked, 1);
     const remaining = Object.keys(store.loadRejectedAds().rejected);
     assert.deepEqual(remaining.sort(), ['true_changhua', 'true_taipei']);
+
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('uses keyword_exact_phrase for single-token brand queries and purges Track B fuzzy spam while preserving known 0-text & real housing ads', () => {
+    const exactUrl = buildAdLibraryUrl({ query: '恆山' });
+    assert.ok(exactUrl.includes('search_type=keyword_exact_phrase'));
+    const multiUrl = buildAdLibraryUrl({ query: '04-2 接待中心' });
+    assert.ok(multiUrl.includes('search_type=keyword_unordered'));
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-purge-'));
+    const store = new StateStore({
+      pagesFile: path.join(tmpDir, 'pages.json'),
+      pendingFile: path.join(tmpDir, 'pending.json'),
+      rejectedAdsFile: path.join(tmpDir, 'rejected.json'),
+      discoveryStateFile: path.join(tmpDir, 'disc.json'),
+      webAdsFile: path.join(tmpDir, 'ads.json'),
+      webMetaFile: path.join(tmpDir, 'meta.json'),
+    });
+
+    store.savePages({
+      pages: {
+        '382662984938602': { page_id: '382662984938602', page_name: '大城吾界', category: 'taichung_project' },
+      },
+    });
+
+    store.savePending({
+      items: {
+        known_zero_text: {
+          ad_archive_id: 'known_zero_text',
+          page_id: '382662984938602',
+          page_name: '大城吾界',
+          body: '',
+        },
+        fuzzy_pchome: {
+          ad_archive_id: 'fuzzy_pchome',
+          page_id: '203507002993446',
+          page_name: 'PChome 24h購物',
+          body: '年末限時優惠發送中，和好友一起搶購！',
+          discovery_track: 'track_b_developers',
+          discovery_hint: { developer: '和發建設' },
+        },
+        fuzzy_drama: {
+          ad_archive_id: 'fuzzy_drama',
+          page_id: '146194868572877',
+          page_name: 'DramaboxLite-Romance minidrama2',
+          body: '總裁歸來精彩短劇免費看',
+          discovery_track: 'track_c_geo',
+        },
+        real_new_project: {
+          ad_archive_id: 'real_new_project',
+          page_id: '978030375389244',
+          page_name: '恆山千隅｜13期公園首排2-3房',
+          body: '13期公園首排，預約鑑賞：(04)2371-0888 #恆山建設',
+          discovery_track: 'track_b_developers',
+          discovery_hint: { developer: '恆山建設' },
+        },
+      },
+    });
+
+    const res = purgeIrrelevantPendingItems(store, { log: () => {} });
+    assert.equal(res.totalPurged, 2);
+    assert.deepEqual(Object.keys(store.loadPending().items).sort(), [
+      'known_zero_text',
+      'real_new_project',
+    ]);
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });

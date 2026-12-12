@@ -1,5 +1,10 @@
 import { QuotaExhaustedError } from '../ai/gemini-auditor.js';
-import { isMultiCityDeveloperPage, prefilterAd } from '../filters/prefilter.js';
+import {
+  ALLOWED_SALES_AGENCIES_RE,
+  STRONG_HOUSING_SIGNAL_RE,
+  isMultiCityDeveloperPage,
+  prefilterAd,
+} from '../filters/prefilter.js';
 import { stripMetaPlaceholders } from '../utils/text.js';
 import { computeRunningDays, formatTaipeiDate, formatTaipeiISO } from '../utils/time.js';
 
@@ -9,12 +14,14 @@ import { computeRunningDays, formatTaipeiDate, formatTaipeiISO } from '../utils/
  * Behavior:
  * 1. Drains `data/pending.json` in **Page-Level Round-Robin** order (`buildRoundRobinQueue`) so
  *    a single high-volume nationwide page (e.g. 遠雄房地產 with 140 ads) NEVER starves dozens of
- *    newly discovered Taichung project pages!
+ *    confirmed or newly discovered Taichung project pages!
  *    - Within each page group, items with `.cache/media/` (previously 429-deferred) and oldest
  *      `queued_at` always go first.
- *    - Brand-new pages not yet registered in `data/pages.json` are prioritized in Round 1 so
- *      new Taichung projects surface quickly, while `multi_city_developer` pages still receive
- *      fair turns every round.
+ *    - Page group priority:
+ *      0 = known `taichung_project` / `manual_watchlist` page (100% verified Taichung projects!)
+ *      1 = brand-new undiscovered page with strong housing signals (建設/建案/接待中心/接待會館/貴賓專線/預售/2-3房)
+ *      2 = other brand-new unknown pages
+ *      3 = `multi_city_developer` corporate/portal pages (still receive fair turns every round)
  * 2. Re-checks `prefilterAd` before invoking Gemini so updated zero-false-positive filters clean
  *    existing noise in `pending.json` with 0 Gemini quota spent.
  * 3. Downloads & caches media into `.cache/media/<ad_id>/` BEFORE calling Gemini.
@@ -42,15 +49,26 @@ function hasCachedMedia(item) {
   );
 }
 
+function hasStrongHousingSignal(item) {
+  const sampleText = [item?.page_name, item?.body, item?.link_title, item?.link_description]
+    .filter(Boolean)
+    .join(' ');
+  return (
+    ALLOWED_SALES_AGENCIES_RE.test(item?.page_name || '') ||
+    STRONG_HOUSING_SIGNAL_RE.test(sampleText)
+  );
+}
+
 /**
  * Builds a fair page-level round-robin audit order:
  * - Groups items by `page_id` (or `page_name` fallback).
  * - Within each page: cached-media (429 retry) items first, then oldest `queued_at`.
  * - Page group priority:
- *   0 = brand-new undiscovered non-multi-city page (not yet in `pagesMap`)
- *   1 = known `taichung_project` / `manual_watchlist` page
- *   2 = `multi_city_developer` corporate page (known or detected by name)
- * - Interleaves 1 item per page per round so every discovered project surfaces immediately.
+ *   0 = known `taichung_project` / `manual_watchlist` page
+ *   1 = brand-new undiscovered non-multi-city page with strong housing signals
+ *   2 = other brand-new undiscovered pages
+ *   3 = `multi_city_developer` corporate/portal page (known or detected by name)
+ * - Interleaves 1 item per page per round so confirmed and real new Taichung projects surface immediately.
  */
 export function buildRoundRobinQueue(items, pagesMap = {}) {
   const groupsMap = new Map();
@@ -80,11 +98,13 @@ export function buildRoundRobinQueue(items, pagesMap = {}) {
       sample.discovery_hint?.suggestedCategory === 'multi_city_developer' ||
       isMultiCityDeveloperPage(sample.page_name);
 
-    let priorityTier = 1;
+    let priorityTier = 2;
     if (isMultiCity) {
-      priorityTier = 2;
-    } else if (!knownPage) {
+      priorityTier = 3;
+    } else if (knownPage) {
       priorityTier = 0;
+    } else if (list.some((it) => hasStrongHousingSignal(it))) {
+      priorityTier = 1;
     }
 
     groups.push({
