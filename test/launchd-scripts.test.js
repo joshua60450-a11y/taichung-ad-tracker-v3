@@ -183,7 +183,7 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
     assert.ok(catchupHelp.includes('--no-push'));
   });
 
-  it('run-scheduled.sh --audit-only skips cleanly when crawler.pid or auditor.pid is active', () => {
+  it('run-scheduled.sh enforces bidirectional lock safety between crawler.pid and auditor.pid', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-sched-lock-'));
     const scriptsDir = path.join(tmpDir, 'scripts');
     const cacheDir = path.join(tmpDir, '.cache');
@@ -219,6 +219,15 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
       });
       assert.ok(out2.includes('[SKIP]'), `Expected [SKIP] when auditor.pid is active, got: ${out2}`);
       assert.equal(fs.readFileSync(auditorPidPath, 'utf8').trim(), String(dummyProc.pid));
+
+      // 3. Active auditor.pid must also make default full mode skip without creating crawler.pid
+      const out3 = execFileSync('bash', [path.join(scriptsDir, 'run-scheduled.sh')], {
+        cwd: tmpDir,
+        encoding: 'utf8',
+      });
+      assert.ok(out3.includes('[SKIP]'), `Expected [SKIP] in full mode when auditor.pid is active, got: ${out3}`);
+      assert.equal(fs.readFileSync(auditorPidPath, 'utf8').trim(), String(dummyProc.pid));
+      assert.equal(fs.existsSync(crawlerPidPath), false, 'crawler.pid must not be created when skipping');
     } finally {
       dummyProc.kill('SIGKILL');
       fs.rmSync(tmpDir, { recursive: true, force: true });

@@ -106,11 +106,17 @@ read_env_var() {
   fi
 }
 
-# --- --audit-only 避讓檢查：若全量爬蟲正在跑，安全跳過以避免狀態檔碰撞 ---
+# --- 雙向避讓檢查：crawler 與 auditor 不可同時讀寫 JSON 狀態檔或執行 git ---
 if [[ "${AUDIT_ONLY}" == "true" ]] && [[ -f "${CRAWLER_PID_FILE}" ]]; then
   CRAWLER_EXISTING_PID=$(cat "${CRAWLER_PID_FILE}" 2>/dev/null || true)
   if [[ -n "${CRAWLER_EXISTING_PID}" ]] && kill -0 "${CRAWLER_EXISTING_PID}" 2>/dev/null; then
     log "[SKIP] 全量爬蟲仍在執行中 (crawler.pid, PID=${CRAWLER_EXISTING_PID})，本次 --audit-only 安全跳過。"
+    exit 0
+  fi
+elif [[ "${AUDIT_ONLY}" != "true" ]] && [[ -f "${AUDITOR_PID_FILE}" ]]; then
+  AUDITOR_EXISTING_PID=$(cat "${AUDITOR_PID_FILE}" 2>/dev/null || true)
+  if [[ -n "${AUDITOR_EXISTING_PID}" ]] && kill -0 "${AUDITOR_EXISTING_PID}" 2>/dev/null; then
+    log "[SKIP] 佇列排空排程仍在執行中 (auditor.pid, PID=${AUDITOR_EXISTING_PID})，本次全量排程安全跳過。"
     exit 0
   fi
 fi
