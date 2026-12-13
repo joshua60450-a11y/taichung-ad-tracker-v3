@@ -8,6 +8,9 @@ import {
   VALID_DISTRICT_VALUES,
   mapLegacyAppeal,
 } from '../config/constants.js';
+import { QuotaExhaustedError } from './errors.js';
+
+export { QuotaExhaustedError };
 
 /**
  * Layer 3 Mandatory Gemini Multimodal Gatekeeper (@google/genai >= 3.5.0 Interactions API).
@@ -25,15 +28,6 @@ import {
  * - Explicitly detects HTTP 429 / RESOURCE_EXHAUSTED so caller can cache media to `.cache/media/`
  *   and safely preserve the item in `data/pending.json`.
  */
-
-export class QuotaExhaustedError extends Error {
-  constructor(message, cause = null) {
-    super(message);
-    this.name = 'QuotaExhaustedError';
-    this.code = 429;
-    this.cause = cause;
-  }
-}
 
 export const GEMINI_AUDIT_SCHEMA = {
   type: 'object',

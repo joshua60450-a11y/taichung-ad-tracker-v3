@@ -62,6 +62,14 @@ export const PAGE_NAME_INDUSTRY_BLACKLIST_RE = new RegExp(
     '新聞雲', '新聞台', '新聞網', '髮型師', '燙髮', '染髮', '蟲害', '除蟲', '病媒防治',
     '保險好管家', '醫院', '健康管理中心', '健檢中心', '潛水', '浮潛', '淋浴拉門', '玻璃工程',
     '職業工會', '紗窗', '能量屋',
+    // Wave 1 zero-collision non-housing patterns from pending.json audit (page_name only!)
+    '\\bDesign\\b', '設計裝修', '室內裝修', '裝修設計', '國際設計', '設計事務所',
+    '望高莊園', '房產俱樂部', 'Nagaileben', '日商永井', '梨寶Leeboa', '系排培力', '薇薇weiisly',
+    '木工', '製鋁', '傢飾', '家事管理', '電子鎖', '居家先生', '組合屋',
+    '汽車', '車體護理', '隔熱紙', '制震桿', '機場接送', '太古福斯', '\\bSubaru\\b', '\\bHyundai\\b',
+    '婚紗', '\\bWedding\\b', '喜餅', '宴會廳', '羊肉爐', '鹹水雞', '製麵', '露營', 'glamping', '氣球',
+    '美學中心', '綜合美體', '健康管理機構', '培訓機構', '格鬥', '滑雪', '游泳', '鐘錶', '洋服', '\\bTailor\\b',
+    '書局', '公職', '長榮航空', 'Cathay Pacific', '數位多媒體', '法律協會', '沐夏會館', 'FunNow',
   ].join('|'),
   'i',
 );
@@ -134,7 +142,7 @@ export const NON_TAICHUNG_TRANSIT_MARKERS_RE =
  * Notice: 信義房屋 is excluded, while 信義代銷 is NOT in this list and is explicitly allowed.
  */
 export const RESALE_BROKER_CHAIN_RE =
-  /信義房屋|永慶房屋|永慶不動產|台灣房屋|住商不動產|中信房屋|21世紀不動產|東森房屋|太平洋房屋|有巢氏房屋|台慶不動產|大家房屋|全國不動產|群義房屋|中信仲介|樂屋網|好房網|591中古屋|幸福家不動產|南北房屋/i;
+  /信義房屋|永慶房屋|永慶不動產|永義房屋|台灣房屋|住商不動產|中信房屋|21世紀不動產|東森房屋|太平洋房屋|有巢氏房屋|台慶不動產|大家房屋|全國不動產|群義房屋|中信仲介|樂屋網|好房網|591中古屋|幸福家不動產|南北房屋/i;
 
 /**
  * Strong single-trigger resale / individual-broker ad copy indicators.
@@ -214,9 +222,9 @@ export const OUTER_COUNTY_PATTERNS = [
   // Southern / Eastern / Offshore Taiwan
   '雲林縣', '斗六市?', '虎尾鎮?', '斗南鎮?', '麥寮',
   '嘉義市', '嘉義縣', '嘉義大林', '大林鎮', '太保市?', '朴子市?', '民雄鄉?',
-  '台南市', '臺南市', '安平區?', '善化區?', '南科特區?', '歸仁區?', '仁德區?', '永康區?', '安南區', '東區虎尾寮', '九份子',
+  '台南市', '臺南市', '安平區?', '善化區?', '南科特區?', '歸仁區?', '仁德區?', '永康區?', '安南區', '東區虎尾寮', '虎尾寮', '九份子',
   '高雄市', '左營區?', '楠梓區?', '鼓山區?', '橋頭區?', '仁武區?', '鳳山區?', '苓雅區?', '前鎮區?', '三民區?', '小港區?', '岡山區?', '亞灣區?', '美術館特區高雄',
-  '屏東縣', '屏東市', '潮州鎮?', '東港鎮?',
+  '屏東縣', '屏東市', '潮州鎮?', '東港鎮?', '九如鄉',
   '宜蘭縣', '宜蘭市', '羅東鎮?', '礁溪鄉?',
   '花蓮縣', '花蓮市', '吉安鄉?',
   '台東縣', '臺東縣', '台東市', '臺東市',
@@ -236,7 +244,7 @@ export const TAICHUNG_COMMUTE_BAIT_RE =
  * Explicit site-address indicator for an outer county, e.g. "基地位於彰化員林", "接待會館：南投草屯"
  */
 const OUTER_SITE_PREFIX_RE = new RegExp(
-  `(?:基地|位置|地址|接待會館|接待中心|賞屋地址|座落|坐落|位於|插旗|首推|重磅進駐)[^\\n。]{0,14}(?:${OUTER_COUNTY_PATTERNS.join('|')})`,
+  `(?:基地|位置|位址|地址|接待會館|接待中心|賞屋地址|座落|坐落|位於|插旗|首推|重磅進駐)[^\\n。]{0,14}(?:${OUTER_COUNTY_PATTERNS.join('|')})`,
   'i',
 );
 
@@ -266,7 +274,7 @@ export const TAICHUNG_SITE_EVIDENCE_RE = new RegExp(
 /**
  * Individual broker / portal page_name markers (evaluated ONLY on `page_name`, never `body`).
  */
-export const PAGE_NAME_BROKER_RE = /房仲|仲介|店長|591房屋交易網|賣房|那一間房|擇居誌|永慶|住商|中信房屋|台灣房屋/i;
+export const PAGE_NAME_BROKER_RE = /房仲|仲介|店長|591房屋交易網|賣房|那一間房|擇居誌|永慶|住商|中信房屋|台灣房屋|信義全球資產|大台中地產網|找好房/i;
 
 /**
  * Broad zero-false-positive real-estate / housing relevance pattern (verified 0/677 false kills
@@ -517,10 +525,16 @@ export function prefilterAd(ad, options = {}) {
       new RegExp(TAICHUNG_COMMUTE_BAIT_RE.source, 'gi'),
       '',
     );
+    const isTainanHuweiliao =
+      pageCategory !== 'taichung_project' &&
+      /虎尾寮/i.test(fullText) &&
+      !/台中|臺中/.test(fullText) &&
+      !hasTaichungPhone;
     const hasPositiveTaichungSite =
-      hasTaichungPhone ||
-      TAICHUNG_SITE_EVIDENCE_RE.test(pageName) ||
-      TAICHUNG_SITE_EVIDENCE_RE.test(textWithoutCommuteBait);
+      !isTainanHuweiliao &&
+      (hasTaichungPhone ||
+        TAICHUNG_SITE_EVIDENCE_RE.test(pageName) ||
+        TAICHUNG_SITE_EVIDENCE_RE.test(textWithoutCommuteBait));
 
     if (!hasPositiveTaichungSite) {
       return {

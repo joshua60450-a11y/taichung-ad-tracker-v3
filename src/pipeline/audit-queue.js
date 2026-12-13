@@ -1,4 +1,4 @@
-import { QuotaExhaustedError } from '../ai/gemini-auditor.js';
+import { QuotaExhaustedError } from '../ai/errors.js';
 import {
   ALLOWED_SALES_AGENCIES_RE,
   STRONG_HOUSING_SIGNAL_RE,
@@ -35,9 +35,21 @@ import { computeRunningDays, formatTaipeiDate, formatTaipeiISO } from '../utils/
  *      `multi_city_developer` corporate pages vs `taichung_project` pages).
  * 5. On Gemini rejection (`is_taichung_new_project === false`):
  *    - Permanently records `ad_archive_id` in `data/rejected-ads.json` (never re-audited for life!)
+ *    - For unknown pages (NOT `taichung_project` / `multi_city_developer` / `manual_watchlist`),
+ *      if Gemini rejects >= 3 consecutive ads from the same `page_id` as `non_real_estate` or
+ *      `resale_broker`, short-circuits and marks remaining queued ads for that `page_id` as
+ *      permanently rejected (`source: 'gemini_page_shortcircuit'`) with 0 extra Gemini calls.
  * 6. On HTTP 429 QuotaExhaustedError:
  *    - Preserves cached media in `.cache/media/<ad_id>/` and keeps item safely in `data/pending.json`
  */
+
+const PROTECTED_PAGE_CATEGORIES = new Set([
+  'taichung_project',
+  'multi_city_developer',
+  'manual_watchlist',
+]);
+const SPAM_SHORTCIRCUIT_REASONS = new Set(['non_real_estate', 'resale_broker']);
+const SPAM_SHORTCIRCUIT_THRESHOLD = 3;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -91,9 +103,10 @@ function drainGroupsRoundRobin(groupList, startRound = 0) {
  *   2 = other brand-new undiscovered pages
  *   3 = `multi_city_developer` corporate/portal ads without explicit Taichung signal
  *   4 = groups where ALL items are already `ended` (always processed last)
- * - Drainage order prevents Tier 1/2/3 discovery volume from starving confirmed Tier 0 pages:
- *   Tier 0 Round 0 -> Tier 1 (top 30) Round 0 -> Tier 0 remaining rounds ->
- *   Tier 1 remaining (overflow Round 0 + all Tier 1 rounds 1+) -> Tier 2 -> Tier 3 -> Tier 4.
+ * - Drainage order ensures EVERY Tier 1 strong-housing page gets its 1st ad right after Tier 0 Round 0,
+ *   before draining Tier 0 mega-page backlogs (rounds 1+):
+ *   Tier 0 Round 0 -> ALL Tier 1 Round 0 -> Tier 0 remaining rounds ->
+ *   Tier 1 remaining rounds -> Tier 2 -> Tier 3 -> Tier 4.
  */
 export function buildRoundRobinQueue(items, pagesMap = {}) {
   const groupsMap = new Map();
@@ -178,25 +191,19 @@ export function buildRoundRobinQueue(items, pagesMap = {}) {
   const tier3 = groups.filter((g) => g.priorityTier === 3);
   const tier4 = groups.filter((g) => g.priorityTier === 4);
 
-  const tier1Top30 = tier1.slice(0, 30);
-  const tier1Overflow = tier1.slice(30);
-
   const interleaved = [];
 
   // 1. Tier 0 Round 0 (1st ad per confirmed Taichung project)
   for (const g of tier0) {
     if (g.items.length > 0) interleaved.push(g.items[0]);
   }
-  // 2. Tier 1 Top-30 Round 0 (surface newly discovered housing pages promptly)
-  for (const g of tier1Top30) {
+  // 2. ALL Tier 1 Round 0 (every newly discovered strong-housing page gets its 1st ad before Tier 0 backlogs)
+  for (const g of tier1) {
     if (g.items.length > 0) interleaved.push(g.items[0]);
   }
   // 3. Drain all remaining rounds of Tier 0 confirmed Taichung projects
   interleaved.push(...drainGroupsRoundRobin(tier0, 1));
-  // 4. Tier 1 overflow Round 0, then remaining rounds of all Tier 1 groups
-  for (const g of tier1Overflow) {
-    if (g.items.length > 0) interleaved.push(g.items[0]);
-  }
+  // 4. Drain all remaining rounds of ALL Tier 1 newly discovered strong-housing pages
   interleaved.push(...drainGroupsRoundRobin(tier1, 1));
   // 5-7. Drain Tier 2, Tier 3, and Tier 4 (ended) in round-robin order
   interleaved.push(...drainGroupsRoundRobin(tier2, 0));
@@ -215,6 +222,8 @@ export async function processPendingQueue({
   now = new Date(),
   onlyPageIds = null,
   logger = console,
+  sleepFn = sleep,
+  _pageSpamStreaks = null,
 }) {
   const pendingState = stateStore.loadPending();
   const pagesState = stateStore.loadPages();
@@ -242,29 +251,39 @@ export async function processPendingQueue({
     approved: 0,
     rejected: 0,
     prefilterCleaned: 0,
+    spamPageSkipped: 0,
     deferredQuota: 0,
     errors: 0,
     quotaHit: false,
   };
 
+  const pageSpamStreaks = _pageSpamStreaks instanceof Map ? _pageSpamStreaks : new Map();
+  let pendingDirty = false;
+
   for (const item of queueEntries) {
     if (stats.attempted >= maxPerRun) break;
 
     const adId = String(item.ad_archive_id);
+    if (!pendingState.items?.[adId]) {
+      continue;
+    }
 
     // Skip if already permanently rejected or already published
     if (rejectedState.rejected[adId]) {
       delete pendingState.items[adId];
       mediaStore.cleanupAdCache(adId);
+      pendingDirty = true;
       continue;
     }
     if (publishedById.has(adId)) {
       delete pendingState.items[adId];
       mediaStore.cleanupAdCache(adId);
+      pendingDirty = true;
       continue;
     }
 
-    const pageInfo = item.page_id ? pagesState.pages[String(item.page_id)] || null : null;
+    const pageKey = item.page_id ? String(item.page_id).trim() : '';
+    const pageInfo = pageKey ? pagesState.pages[pageKey] || null : null;
     const effectiveCategory =
       pageInfo?.category ||
       (isMultiCityDeveloperPage(item.page_name) ? 'multi_city_developer' : null);
@@ -279,9 +298,11 @@ export async function processPendingQueue({
         pageName: item.page_name,
         source: 'prefilter_recheck',
       });
+      rejectedState.rejected[adId] = { ad_archive_id: adId };
       delete pendingState.items[adId];
       mediaStore.cleanupAdCache(adId);
       stateStore.savePending(pendingState);
+      pendingDirty = false;
       stats.prefilterCleaned += 1;
       continue;
     }
@@ -306,18 +327,63 @@ export async function processPendingQueue({
       const auditResult = await auditor.auditAd(item, { cachedMedia, pageInfo });
 
       if (!auditResult.is_taichung_new_project) {
+        const rejectReason = auditResult.reject_reason || 'rejected_by_gemini';
         // Permanently reject — never re-audit for life!
         stateStore.markAdPermanentlyRejected(adId, {
-          reason: auditResult.reject_reason || 'rejected_by_gemini',
+          reason: rejectReason,
           details: auditResult.ai_summary || '',
           pageId: item.page_id,
           pageName: item.page_name,
           source: `gemini:${auditResult.gemini_model}`,
         });
+        rejectedState.rejected[adId] = { ad_archive_id: adId };
         delete pendingState.items[adId];
         mediaStore.cleanupAdCache(adId);
         stats.rejected += 1;
+
+        // Consecutive spam-page short-circuiting for unknown pages
+        const isProtectedPage = PROTECTED_PAGE_CATEGORIES.has(effectiveCategory);
+        if (pageKey && !isProtectedPage) {
+          if (SPAM_SHORTCIRCUIT_REASONS.has(rejectReason)) {
+            const nextStreak = (pageSpamStreaks.get(pageKey) || 0) + 1;
+            pageSpamStreaks.set(pageKey, nextStreak);
+            if (nextStreak >= SPAM_SHORTCIRCUIT_THRESHOLD) {
+              let skippedForPage = 0;
+              for (const [remId, remItem] of Object.entries(pendingState.items || {})) {
+                if (String(remItem?.page_id || '').trim() !== pageKey) continue;
+                if (publishedById.has(remId) || rejectedState.rejected[remId]) {
+                  delete pendingState.items[remId];
+                  mediaStore.cleanupAdCache(remId);
+                  continue;
+                }
+                stateStore.markAdPermanentlyRejected(remId, {
+                  reason: rejectReason,
+                  details: `Short-circuited after ${nextStreak} consecutive Gemini ${rejectReason} rejections on unknown page ${item.page_name || pageKey}`,
+                  pageId: remItem.page_id,
+                  pageName: remItem.page_name || item.page_name || '',
+                  source: 'gemini_page_shortcircuit',
+                });
+                rejectedState.rejected[remId] = { ad_archive_id: remId };
+                delete pendingState.items[remId];
+                mediaStore.cleanupAdCache(remId);
+                stats.spamPageSkipped += 1;
+                skippedForPage += 1;
+              }
+              if (skippedForPage > 0) {
+                logger.log?.(
+                  `  [Spam-ShortCircuit] ${item.page_name || pageKey} (${pageKey}) rejected ${nextStreak}x consecutively (${rejectReason}); skipped ${skippedForPage} remaining queued ad(s).`,
+                );
+              }
+            }
+          } else {
+            pageSpamStreaks.set(pageKey, 0);
+          }
+        }
       } else {
+        if (pageKey) {
+          pageSpamStreaks.set(pageKey, 0);
+        }
+
         // Approved! Publish media to R2 or local web/media/
         const publishedMedia = await mediaStore.publishAdMedia(adId, cachedMedia);
         const startDate = item.start_date || formatTaipeiDate(now);
@@ -432,6 +498,7 @@ export async function processPendingQueue({
       // Persist incrementally after each audited ad so progress is never lost
       stateStore.savePublishedAds(Array.from(publishedById.values()));
       stateStore.savePending(pendingState);
+      pendingDirty = false;
 
       if (stats.attempted % 5 === 0 || stats.attempted === maxPerRun) {
         const remaining = Object.keys(pendingState.items || {}).length;
@@ -439,12 +506,12 @@ export async function processPendingQueue({
           ? `✓ ${auditResult.project_name || item.page_name} (${auditResult.district})`
           : `✗ ${auditResult.reject_reason || 'rejected'}`;
         logger.log?.(
-          `  [Gemini ${stats.attempted}/${Math.min(maxPerRun, queueEntries.length)}] approved=${stats.approved} rejected=${stats.rejected} prefilterCleaned=${stats.prefilterCleaned} remaining=${remaining} | ${lastLabel}`,
+          `  [Gemini ${stats.attempted}/${Math.min(maxPerRun, queueEntries.length)}] approved=${stats.approved} rejected=${stats.rejected} prefilterCleaned=${stats.prefilterCleaned} spamPageSkipped=${stats.spamPageSkipped} remaining=${remaining} | ${lastLabel}`,
         );
       }
 
       if (delayMs > 0) {
-        await sleep(delayMs);
+        await sleepFn(delayMs);
       }
     } catch (err) {
       if (err instanceof QuotaExhaustedError || err?.code === 429) {
@@ -453,6 +520,7 @@ export async function processPendingQueue({
         item.last_attempt_at = formatTaipeiISO(now);
         pendingState.items[adId] = item;
         stateStore.savePending(pendingState);
+        pendingDirty = false;
         stats.deferredQuota += 1;
         stats.quotaHit = true;
         logger.warn?.(
@@ -461,15 +529,145 @@ export async function processPendingQueue({
         break;
       }
 
+      if (pageKey) {
+        pageSpamStreaks.set(pageKey, 0);
+      }
       item.retry_count = (Number(item.retry_count) || 0) + 1;
       item.last_error = err.message;
       item.last_attempt_at = formatTaipeiISO(now);
       pendingState.items[adId] = item;
       stateStore.savePending(pendingState);
+      pendingDirty = false;
       stats.errors += 1;
       logger.error?.(`[pending] Audit error for ad ${adId}: ${err.message}`);
     }
   }
 
+  if (pendingDirty) {
+    stateStore.savePending(pendingState);
+  }
+
   return stats;
+}
+
+/**
+ * Loops `processPendingQueue` until `data/pending.json` has 0 eligible items
+ * (or `maxLoops` / `maxQuotaRetries` is exhausted on HTTP 429).
+ */
+export async function drainPendingQueueUntilEmpty({
+  stateStore,
+  mediaStore,
+  auditor,
+  batchSize = 200,
+  delayMs = 1200,
+  maxLoops = 20,
+  quotaCooldownMs = 65_000,
+  maxQuotaRetries = 3,
+  onlyPageIds = null,
+  now = new Date(),
+  logger = console,
+  sleepFn = sleep,
+} = {}) {
+  const onlyPageSet =
+    Array.isArray(onlyPageIds) && onlyPageIds.length > 0
+      ? new Set(onlyPageIds.map((id) => String(id).trim()).filter(Boolean))
+      : null;
+
+  const countRemaining = () => {
+    const items = Object.values(stateStore.loadPending()?.items || {});
+    if (!onlyPageSet) return items.length;
+    return items.filter((it) => onlyPageSet.has(String(it?.page_id || '').trim())).length;
+  };
+
+  const effectiveBatchSize = Math.max(1, Number(batchSize) || 200);
+  const effectiveMaxLoops = Math.max(0, Number(maxLoops ?? 20));
+  const effectiveMaxQuotaRetries = Math.max(0, Number(maxQuotaRetries ?? 3));
+  const effectiveQuotaCooldownMs = Math.max(0, Number(quotaCooldownMs ?? 65_000));
+
+  const totals = {
+    loops: 0,
+    attempted: 0,
+    approved: 0,
+    rejected: 0,
+    prefilterCleaned: 0,
+    spamPageSkipped: 0,
+    deferredQuota: 0,
+    errors: 0,
+    quotaHit: false,
+    remaining: countRemaining(),
+  };
+
+  if (totals.remaining === 0 || effectiveMaxLoops === 0) {
+    return totals;
+  }
+
+  const pageSpamStreaks = new Map();
+  let quotaRetriesUsed = 0;
+  let consecutiveNoProgress = 0;
+
+  while (totals.loops < effectiveMaxLoops && totals.remaining > 0) {
+    totals.loops += 1;
+
+    const stats = await processPendingQueue({
+      stateStore,
+      mediaStore,
+      auditor,
+      maxPerRun: effectiveBatchSize,
+      delayMs,
+      now,
+      onlyPageIds,
+      logger,
+      sleepFn,
+      _pageSpamStreaks: pageSpamStreaks,
+    });
+
+    totals.attempted += stats.attempted;
+    totals.approved += stats.approved;
+    totals.rejected += stats.rejected;
+    totals.prefilterCleaned += stats.prefilterCleaned;
+    totals.spamPageSkipped += stats.spamPageSkipped || 0;
+    totals.deferredQuota += stats.deferredQuota;
+    totals.errors += stats.errors;
+    totals.remaining = countRemaining();
+    totals.quotaHit = Boolean(stats.quotaHit);
+
+    if (totals.remaining === 0) {
+      break;
+    }
+
+    if (stats.quotaHit) {
+      if (totals.loops >= effectiveMaxLoops || quotaRetriesUsed >= effectiveMaxQuotaRetries) {
+        totals.quotaHit = true;
+        logger.warn?.(
+          `[drain] Stopping after ${totals.loops} loop(s): Gemini 429 quota retries exhausted (${quotaRetriesUsed}/${effectiveMaxQuotaRetries}), remaining=${totals.remaining}.`,
+        );
+        break;
+      }
+      quotaRetriesUsed += 1;
+      logger.warn?.(
+        `[drain] Gemini 429 quota hit (cooldown retry ${quotaRetriesUsed}/${effectiveMaxQuotaRetries}, remaining=${totals.remaining}); sleeping ${effectiveQuotaCooldownMs}ms...`,
+      );
+      await sleepFn(effectiveQuotaCooldownMs);
+      continue;
+    }
+
+    const madeProgress =
+      stats.approved > 0 ||
+      stats.rejected > 0 ||
+      stats.prefilterCleaned > 0 ||
+      (stats.spamPageSkipped || 0) > 0;
+    if (!madeProgress && stats.attempted < effectiveBatchSize) {
+      consecutiveNoProgress += 1;
+      if (consecutiveNoProgress >= 2 || stats.attempted === 0) {
+        logger.warn?.(
+          `[drain] Stopping after ${totals.loops} loop(s): no further queue progress possible (errors=${stats.errors}, remaining=${totals.remaining}).`,
+        );
+        break;
+      }
+    } else {
+      consecutiveNoProgress = 0;
+    }
+  }
+
+  return totals;
 }
