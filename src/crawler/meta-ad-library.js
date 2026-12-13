@@ -1,9 +1,10 @@
 import { chromium } from 'playwright';
 import {
-  deduplicateNormalizedAds,
+  detectGraphQLRateLimitOrError,
   extractSearchPaginationHasNextPage,
+  mergeNormalizedAd,
   parseGraphQLResponseText,
-  parseSsrHtml,
+  parseSsrHtmlWithMeta,
 } from './graphql-parser.js';
 
 /**
@@ -11,9 +12,10 @@ import {
  *
  * Key guarantees:
  * 1. Intercepts BOTH initial SSR HTML JSON AND all `/api/graphql` network responses.
- * 2. Scrolls using `window.scrollTo(0, document.body.scrollHeight)` until end-of-results.
- * 3. Strictly determines `reachedEnd === true` ONLY when end-of-results indicators are verified
- *    OR scrollHeight + ad count genuinely stabilize without network/rate-limit errors.
+ * 2. Fast-paths single-page and 0-ad results directly from SSR `has_next_page: false` with 0 scrolls.
+ * 3. Scrolls using `window.scrollTo(0, document.body.scrollHeight)` until end-of-results.
+ * 4. Detects silent HTTP 200 GraphQL rate limits (e.g. `code: 1675004`) and stalled pagination
+ *    (`has_next_page === true` without progress), strictly refusing to mark `reachedEnd = true`.
  *    Downstream lifecycle reconciliation MUST refuse to mark ads `ended` unless `reachedEnd === true`.
  */
 
@@ -23,13 +25,18 @@ const END_OF_RESULTS_SELECTORS_AND_TEXT = [
   '沒有更多結果',
   '沒有相符的結果',
   'No results found',
+  'No ads match your search criteria',
   '沒有廣告符合你的搜尋條件',
 ];
 
-const RATE_LIMIT_OR_BLOCK_SIGNALS = [
+const HARD_BLOCK_SIGNALS = [
   'You’re Temporarily Blocked',
   'You are temporarily blocked',
   '你暫時遭到封鎖',
+];
+
+const RATE_LIMIT_OR_BLOCK_SIGNALS = [
+  ...HARD_BLOCK_SIGNALS,
   '請稍後再試',
   'Something went wrong',
   '發生錯誤',
@@ -67,24 +74,61 @@ export function buildAdLibraryUrl({
 }
 
 /**
- * Creates a reusable Playwright Chromium browser + context configured for Taiwan locale.
+ * Creates a reusable Playwright Chromium browser + context configured for Taiwan locale,
+ * matching Chrome User-Agent version dynamically and blocking heavy media/font/telemetry assets.
  */
-export async function launchCrawlerBrowser({ headless = true } = {}) {
-  const browser = await chromium.launch({
+export async function launchCrawlerBrowser({
+  headless = true,
+  blockHeavyAssets = true,
+  executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined,
+} = {}) {
+  const launchOpts = {
     headless,
     args: [
       '--disable-blink-features=AutomationControlled',
       '--no-sandbox',
       '--disable-setuid-sandbox',
     ],
-  });
+  };
+  if (executablePath) {
+    launchOpts.executablePath = executablePath;
+  }
+
+  const browser = await chromium.launch(launchOpts);
+  const rawVersion = String(browser.version?.() || '').trim();
+  const chromeVersion =
+    rawVersion.replace(/^HeadlessChrome\//i, '').match(/\d+(?:\.\d+){1,3}/)?.[0] || '131.0.0.0';
+  const platformToken =
+    process.platform === 'darwin' ? 'Macintosh; Intel Mac OS X 10_15_7' : 'X11; Linux x86_64';
+
   const context = await browser.newContext({
     locale: 'zh-TW',
     timezoneId: 'Asia/Taipei',
     viewport: { width: 1440, height: 960 },
-    userAgent:
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    userAgent: `Mozilla/5.0 (${platformToken}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVersion} Safari/537.36`,
   });
+
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
+  });
+
+  if (blockHeavyAssets !== false) {
+    await context.route('**/*', (route) => {
+      const req = route.request();
+      const resourceType = req.resourceType();
+      const reqUrl = req.url();
+      if (
+        resourceType === 'media' ||
+        resourceType === 'font' ||
+        resourceType === 'image' ||
+        reqUrl.includes('/ajax/bz')
+      ) {
+        return route.abort();
+      }
+      return route.continue();
+    });
+  }
+
   return { browser, context };
 }
 
@@ -97,6 +141,8 @@ export async function launchCrawlerBrowser({ headless = true } = {}) {
  *   endReason: string,
  *   scrollCount: number,
  *   graphqlResponses: number,
+ *   expectedTotalCount: number | null,
+ *   rateLimitCode: number | null,
  *   error: string | null,
  *   url: string
  * }>}
@@ -109,6 +155,7 @@ export async function crawlAdLibraryTarget(
     activeStatus = 'active',
     maxScrolls = 80,
     scrollWaitMs = 1800,
+    initialWaitMs = 2500,
     stagnantLimit = 4,
   },
 ) {
@@ -123,6 +170,8 @@ export async function crawlAdLibraryTarget(
       endReason: 'browser_closed',
       scrollCount: 0,
       graphqlResponses: 0,
+      expectedTotalCount: null,
+      rateLimitCode: null,
       error: err.message,
       url,
     };
@@ -131,48 +180,120 @@ export async function crawlAdLibraryTarget(
   const capturedById = new Map();
   let graphqlResponses = 0;
   let sawRateLimit = false;
+  let rateLimitCode = null;
+  let rateLimitError = null;
+  let lastCriticalGraphqlError = null;
+  let sawValidSearchConnection = false;
+  let expectedTotalCount = null;
   let lastGraphqlAt = Date.now();
   let hasNextPageSignal = null;
+  let lastDocumentStatus = null;
+  const pendingResponseTasks = new Set();
+
+  const flushPendingResponses = async () => {
+    while (pendingResponseTasks.size > 0) {
+      await Promise.allSettled([...pendingResponseTasks]);
+    }
+  };
+
+  const readStableContent = async () => {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        await page.waitForLoadState?.('domcontentloaded', { timeout: 15_000 }).catch(() => {});
+        return await page.content();
+      } catch (err) {
+        if (
+          /navigating|Execution context was destroyed/i.test(err?.message || '') &&
+          attempt < 4
+        ) {
+          await page.waitForTimeout(Math.min(400, Math.max(10, initialWaitMs)));
+          continue;
+        }
+        throw err;
+      }
+    }
+    return '';
+  };
 
   const mergeAds = (ads) => {
     for (const ad of ads) {
       if (!ad?.ad_archive_id) continue;
-      if (pageId && ad.page_id && ad.page_id !== String(pageId)) continue;
+      if (pageId && ad.page_id && String(ad.page_id) !== String(pageId)) continue;
       const existing = capturedById.get(ad.ad_archive_id);
       if (!existing) {
         capturedById.set(ad.ad_archive_id, ad);
       } else {
-        existing.collation_count = Math.max(existing.collation_count, ad.collation_count);
+        mergeNormalizedAd(existing, ad);
       }
     }
   };
 
-  // Intercept /api/graphql network responses
-  page.on('response', async (response) => {
-    try {
-      const reqUrl = response.url();
-      if (!reqUrl.includes('/api/graphql')) return;
-      if (response.status() === 429) {
-        sawRateLimit = true;
-        return;
-      }
-      if (response.status() >= 400) return;
-
-      const text = await response.text();
-      graphqlResponses += 1;
-      lastGraphqlAt = Date.now();
-
-      // Strictly detect ad-search container page_info.has_next_page
-      const pageHasNext = extractSearchPaginationHasNextPage(text);
-      if (pageHasNext !== null) {
-        hasNextPageSignal = pageHasNext;
-      }
-
-      const ads = parseGraphQLResponseText(text);
-      mergeAds(ads);
-    } catch {
-      // Response body may be unavailable if navigation closed; ignore safely
+  // Intercept /api/graphql network responses (and track main document status for rd_challenge redirects)
+  page.on('response', (response) => {
+    const reqUrl = response.url();
+    const req = response.request?.();
+    if (req?.resourceType?.() === 'document') {
+      lastDocumentStatus = response.status();
     }
+    if (!reqUrl.includes('/api/graphql')) return;
+
+    const friendlyName = req?.headers?.()['x-fb-friendly-name'] || '';
+    const postData = req?.postData?.() || '';
+    if (
+      friendlyName === 'AdLibraryFilterContextProviderQuery' ||
+      postData.includes('AdLibraryFilterContextProviderQuery')
+    ) {
+      return;
+    }
+
+    const task = (async () => {
+      try {
+        if (response.status() === 429) {
+          sawRateLimit = true;
+          rateLimitCode = 429;
+          rateLimitError = 'HTTP 429 from /api/graphql';
+          return;
+        }
+        if (response.status() >= 400) return;
+
+        const text = await response.text();
+        const gqlErr = detectGraphQLRateLimitOrError(text);
+        if (gqlErr.isRateLimited) {
+          sawRateLimit = true;
+          rateLimitCode = gqlErr.code ?? rateLimitCode;
+          rateLimitError = gqlErr.message || 'Meta GraphQL rate limit exceeded';
+          return;
+        }
+        if (gqlErr.hasCriticalError) {
+          lastCriticalGraphqlError =
+            gqlErr.message || `GraphQL critical error (code=${gqlErr.code ?? 'unknown'})`;
+          return;
+        }
+
+        graphqlResponses += 1;
+        lastGraphqlAt = Date.now();
+
+        // Strictly detect ad-search container page_info.has_next_page
+        const pageHasNext = extractSearchPaginationHasNextPage(text);
+        if (pageHasNext !== null) {
+          hasNextPageSignal = pageHasNext;
+          sawValidSearchConnection = true;
+        }
+
+        const ads = parseGraphQLResponseText(text);
+        if (ads.length > 0) {
+          sawValidSearchConnection = true;
+        }
+        mergeAds(ads);
+      } catch {
+        // Response body may be unavailable if navigation closed; ignore safely
+      }
+    })();
+
+    pendingResponseTasks.add(task);
+    task.finally(() => {
+      pendingResponseTasks.delete(task);
+    });
   });
 
   let reachedEnd = false;
@@ -182,15 +303,39 @@ export async function crawlAdLibraryTarget(
 
   try {
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-    await page.waitForTimeout(2500);
 
-    // 1. Parse initial SSR JSON from HTML
-    const initialHtml = await page.content();
-    mergeAds(parseSsrHtml(initialHtml));
+    // 1. Parse initial SSR JSON immediately; wait only if Meta served an initial 403 rd_challenge redirect or client-only hydration
+    let ssr = parseSsrHtmlWithMeta(await readStableContent());
+    if (!ssr.hasSearchConnection || lastDocumentStatus === 403) {
+      const waitBudgetMs = lastDocumentStatus === 403 ? Math.max(initialWaitMs, 5000) : initialWaitMs;
+      const pollMs = Math.min(400, Math.max(5, initialWaitMs));
+      const deadline = Date.now() + waitBudgetMs;
+      while (!ssr.hasSearchConnection && Date.now() < deadline) {
+        await page.waitForTimeout(pollMs);
+        ssr = parseSsrHtmlWithMeta(await readStableContent());
+      }
+    }
+
+    mergeAds(ssr.ads);
+    if (ssr.hasSearchConnection) {
+      sawValidSearchConnection = true;
+      if (ssr.totalCount !== null) {
+        expectedTotalCount = ssr.totalCount;
+      }
+      if (hasNextPageSignal === null && ssr.hasNextPage !== null) {
+        hasNextPageSignal = ssr.hasNextPage;
+      }
+    }
+
+    await flushPendingResponses();
 
     // Check if blocked or rate-limited right away
     const initialText = await page.evaluate(() => document.body?.innerText || '');
-    if (RATE_LIMIT_OR_BLOCK_SIGNALS.some((s) => initialText.includes(s))) {
+    const initialHardBlock = HARD_BLOCK_SIGNALS.some((s) => initialText.includes(s));
+    const initialSoftBlock =
+      !sawValidSearchConnection && RATE_LIMIT_OR_BLOCK_SIGNALS.some((s) => initialText.includes(s));
+
+    if (sawRateLimit || initialHardBlock || initialSoftBlock) {
       sawRateLimit = true;
       return {
         ads: Array.from(capturedById.values()),
@@ -198,7 +343,24 @@ export async function crawlAdLibraryTarget(
         endReason: 'rate_limited',
         scrollCount: 0,
         graphqlResponses,
-        error: 'Meta Ad Library returned rate-limit or block notice',
+        expectedTotalCount,
+        rateLimitCode,
+        error: rateLimitError || 'Meta Ad Library returned rate-limit or block notice',
+        url,
+      };
+    }
+
+    // SSR fast-path: single-page or 0-ad results already confirmed complete by SSR!
+    if (sawValidSearchConnection && hasNextPageSignal === false && !sawRateLimit) {
+      return {
+        ads: Array.from(capturedById.values()),
+        reachedEnd: true,
+        endReason: 'ssr_has_next_page_false',
+        scrollCount: 0,
+        graphqlResponses,
+        expectedTotalCount,
+        rateLimitCode: null,
+        error: null,
         url,
       };
     }
@@ -209,9 +371,12 @@ export async function crawlAdLibraryTarget(
     let stagnantRounds = 0;
 
     for (let i = 0; i < maxScrolls; i += 1) {
+      await flushPendingResponses();
+
       if (sawRateLimit) {
         reachedEnd = false;
         endReason = 'rate_limited';
+        error = rateLimitError || 'Meta Ad Library rate limit exceeded';
         break;
       }
 
@@ -234,10 +399,20 @@ export async function crawlAdLibraryTarget(
         break;
       }
 
-      if (hasNextPageSignal === false && !pageState.hasSpinner && i >= 1 && stagnantRounds >= 1) {
-        reachedEnd = true;
-        endReason = 'graphql_has_next_page_false';
-        break;
+      if (hasNextPageSignal === false && !pageState.hasSpinner) {
+        await page.waitForTimeout(250);
+        await flushPendingResponses();
+        if (sawRateLimit) {
+          reachedEnd = false;
+          endReason = 'rate_limited';
+          error = rateLimitError || 'Meta Ad Library rate limit exceeded';
+          break;
+        }
+        if (hasNextPageSignal === false) {
+          reachedEnd = true;
+          endReason = 'graphql_has_next_page_false';
+          break;
+        }
       }
 
       // Mandatory scrolling method: window.scrollTo(0, document.body.scrollHeight)
@@ -246,6 +421,14 @@ export async function crawlAdLibraryTarget(
       });
       scrollCount += 1;
       await page.waitForTimeout(scrollWaitMs);
+      await flushPendingResponses();
+
+      if (sawRateLimit) {
+        reachedEnd = false;
+        endReason = 'rate_limited';
+        error = rateLimitError || 'Meta Ad Library rate limit exceeded';
+        break;
+      }
 
       const nextScrollHeight = await page.evaluate(() => document.body?.scrollHeight || 0);
       const nextAdCount = capturedById.size;
@@ -255,33 +438,50 @@ export async function crawlAdLibraryTarget(
         // Wait a little extra if a GraphQL request just arrived
         if (Date.now() - lastGraphqlAt < scrollWaitMs) {
           await page.waitForTimeout(1000);
+          await flushPendingResponses();
         }
         if (stagnantRounds >= stagnantLimit) {
+          await flushPendingResponses();
           // Verify no spinner and no rate-limit before declaring reachedEnd
           const finalCheck = await page.evaluate(
-            ({ endTexts, blockTexts }) => {
+            ({ endTexts, hardBlockTexts, blockTexts }) => {
               const text = document.body?.innerText || '';
               return {
                 hasEndMarker: endTexts.some((t) => text.includes(t)),
-                hasBlock: blockTexts.some((t) => text.includes(t)),
-                hasSpinner: Boolean(document.querySelector('[role="progressbar"]')),
+                hasHardBlock: hardBlockTexts.some((t) => text.includes(t)),
+                hasSoftBlock: blockTexts.some((t) => text.includes(t)),
+                hasSpinner: Boolean(
+                  document.querySelector('[role="progressbar"], [aria-label*="Loading"], [aria-label*="載入"]'),
+                ),
               };
             },
             {
               endTexts: END_OF_RESULTS_SELECTORS_AND_TEXT,
+              hardBlockTexts: HARD_BLOCK_SIGNALS,
               blockTexts: RATE_LIMIT_OR_BLOCK_SIGNALS,
             },
           );
-          if (finalCheck.hasBlock) {
+          if (
+            sawRateLimit ||
+            finalCheck.hasHardBlock ||
+            (!sawValidSearchConnection && finalCheck.hasSoftBlock)
+          ) {
             sawRateLimit = true;
             reachedEnd = false;
             endReason = 'rate_limited';
-          } else if (!finalCheck.hasSpinner) {
-            reachedEnd = true;
-            endReason = finalCheck.hasEndMarker ? 'end_marker_detected' : 'scroll_stabilized';
-          } else {
+            error = rateLimitError || 'Meta Ad Library returned rate-limit or block notice';
+          } else if (finalCheck.hasSpinner) {
             reachedEnd = false;
             endReason = 'spinner_stuck';
+          } else if (hasNextPageSignal === true && !finalCheck.hasEndMarker) {
+            reachedEnd = false;
+            endReason = 'pagination_stalled';
+            error =
+              lastCriticalGraphqlError ||
+              'Pagination stalled while Meta still reported has_next_page=true';
+          } else {
+            reachedEnd = true;
+            endReason = finalCheck.hasEndMarker ? 'end_marker_detected' : 'scroll_stabilized';
           }
           break;
         }
@@ -292,23 +492,43 @@ export async function crawlAdLibraryTarget(
       }
     }
 
-    if (!reachedEnd && endReason === 'incomplete' && scrollCount >= maxScrolls) {
-      endReason = 'max_scrolls_reached';
+    if (!reachedEnd && endReason === 'incomplete') {
+      await flushPendingResponses();
+      if (sawRateLimit) {
+        endReason = 'rate_limited';
+        error = rateLimitError || 'Meta Ad Library rate limit exceeded';
+      } else if (hasNextPageSignal === false) {
+        const hasSpinner = await page.evaluate(() =>
+          Boolean(
+            document.querySelector('[role="progressbar"], [aria-label*="Loading"], [aria-label*="載入"]'),
+          ),
+        );
+        if (!hasSpinner) {
+          reachedEnd = true;
+          endReason = 'graphql_has_next_page_false';
+        }
+      }
+      if (!reachedEnd && endReason === 'incomplete' && scrollCount >= maxScrolls) {
+        endReason = 'max_scrolls_reached';
+      }
     }
   } catch (err) {
     error = err.message;
     reachedEnd = false;
     endReason = 'navigation_error';
   } finally {
+    await flushPendingResponses().catch(() => {});
     await page.close().catch(() => {});
   }
 
   return {
-    ads: deduplicateNormalizedAds([]).concat(Array.from(capturedById.values())),
+    ads: Array.from(capturedById.values()),
     reachedEnd,
     endReason,
     scrollCount,
     graphqlResponses,
+    expectedTotalCount,
+    rateLimitCode,
     error,
     url,
   };

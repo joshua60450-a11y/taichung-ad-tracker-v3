@@ -1,3 +1,5 @@
+import { launchCrawlerBrowser } from './meta-ad-library.js';
+
 /**
  * Meta Page ID Resolver & `profile.php?id=615...` Reverse-Lookup Converter.
  *
@@ -79,7 +81,8 @@ export function parsePageInput(input) {
 
 /**
  * Extracts canonical `view_all_page_id` and `page_name` from a Facebook / Ad Library HTML document.
- * Handles `delegate_page`, `associated_page_id`, `pageID`, `view_all_page_id`, and `<title>`.
+ * Handles standard JSON, escaped JSON (`\"delegate_page\":...`), unquoted numbers, and `<title>`.
+ * Scans all matches across each pattern so a non-615 canonical ID is always preferred over `originalProfileId`.
  */
 export function extractCanonicalPageIdFromHtml(html, originalProfileId = null) {
   if (typeof html !== 'string' || !html) {
@@ -87,31 +90,52 @@ export function extractCanonicalPageIdFromHtml(html, originalProfileId = null) {
   }
 
   const patterns = [
-    { name: 'view_all_page_id', re: /view_all_page_id[=\\"]+([0-9]{6,20})/i },
-    { name: 'delegate_page_id', re: /"delegate_page"\s*:\s*\{[^}]*"id"\s*:\s*"(\d{6,20})"/i },
-    { name: 'associated_page_id', re: /"associated_page_id"\s*:\s*"(\d{6,20})"/i },
-    { name: 'owning_profile_id', re: /"page_id"\s*:\s*"(\d{6,20})"/i },
-    { name: 'pageID', re: /"pageID"\s*:\s*"(\d{6,20})"/i },
-    { name: 'entity_id', re: /"entity_id"\s*:\s*"(\d{6,20})"/i },
+    {
+      name: 'view_all_page_id',
+      re: /view_all_page_id(?:=|%3D|\\?"\s*[:=]\s*\\?"?)(\d{6,20})/gi,
+    },
+    {
+      name: 'delegate_page_id',
+      re: /(?:\\?")?delegate_page(?:\\?")?\s*:\s*\{[^}]*?(?:\\?")?id(?:\\?")?\s*:\s*(?:\\?")?(\d{6,20})(?:\\?")?/gi,
+    },
+    {
+      name: 'associated_page_id',
+      re: /(?:\\?")?associated_page_id(?:\\?")?\s*:\s*(?:\\?")?(\d{6,20})(?:\\?")?/gi,
+    },
+    {
+      name: 'owning_profile_id',
+      re: /(?:\\?")?page_id(?:\\?")?\s*:\s*(?:\\?")?(\d{6,20})(?:\\?")?/gi,
+    },
+    {
+      name: 'pageID',
+      re: /(?:\\?")?pageID(?:\\?")?\s*:\s*(?:\\?")?(\d{6,20})(?:\\?")?/gi,
+    },
+    {
+      name: 'entity_id',
+      re: /(?:\\?")?entity_id(?:\\?")?\s*:\s*(?:\\?")?(\d{6,20})(?:\\?")?/gi,
+    },
   ];
 
   let foundId = null;
   let foundSource = null;
 
   for (const { name, re } of patterns) {
-    const match = html.match(re);
-    if (match && match[1]) {
-      // Prefer an ID different from the 615... profile ID if one exists
-      if (originalProfileId && match[1] === originalProfileId && !foundId) {
-        foundId = match[1];
-        foundSource = name;
+    for (const match of html.matchAll(re)) {
+      const candidate = match[1];
+      if (!candidate) continue;
+      if (originalProfileId && candidate === originalProfileId) {
+        if (!foundId) {
+          foundId = candidate;
+          foundSource = name;
+        }
         continue;
       }
-      if (!originalProfileId || match[1] !== originalProfileId) {
-        foundId = match[1];
-        foundSource = name;
-        break;
-      }
+      foundId = candidate;
+      foundSource = name;
+      break;
+    }
+    if (foundId && (!originalProfileId || foundId !== originalProfileId)) {
+      break;
     }
   }
 
@@ -134,15 +158,80 @@ export function extractCanonicalPageIdFromHtml(html, originalProfileId = null) {
   };
 }
 
+async function resolveViaPlaywright(parsed, originalProfileId, initialPageName = null) {
+  const { browser, context } = await launchCrawlerBrowser({
+    headless: true,
+    blockHeavyAssets: true,
+  });
+
+  try {
+    const page = await context.newPage();
+    await page.goto(parsed.url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.waitForTimeout(1500);
+
+    const redirected = parsePageInput(page.url());
+    const html = await page.content();
+    const extracted = extractCanonicalPageIdFromHtml(html, originalProfileId);
+    const resolvedName = extracted.pageName || initialPageName || null;
+
+    if (redirected.kind === 'view_all_page_id' && redirected.id) {
+      return {
+        pageId: redirected.id,
+        pageName: resolvedName,
+        convertedFromProfileId: originalProfileId,
+        source: 'playwright_redirect',
+      };
+    }
+
+    if (extracted.pageId && (!originalProfileId || extracted.pageId !== originalProfileId)) {
+      return {
+        pageId: extracted.pageId,
+        pageName: resolvedName,
+        convertedFromProfileId: originalProfileId,
+        source: `playwright_html:${extracted.source}`,
+      };
+    }
+
+    if (resolvedName) {
+      const adLibUrl = `https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=TW&q=${encodeURIComponent(resolvedName)}&search_type=page`;
+      await page.goto(adLibUrl, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+      await page.waitForTimeout(2000);
+      const adRedirected = parsePageInput(page.url());
+      if (adRedirected.kind === 'view_all_page_id' && adRedirected.id) {
+        return {
+          pageId: adRedirected.id,
+          pageName: resolvedName,
+          convertedFromProfileId: originalProfileId,
+          source: 'playwright_ad_library_redirect',
+        };
+      }
+      const adHtml = await page.content();
+      const adExtracted = extractCanonicalPageIdFromHtml(adHtml, originalProfileId);
+      if (adExtracted.pageId && (!originalProfileId || adExtracted.pageId !== originalProfileId)) {
+        return {
+          pageId: adExtracted.pageId,
+          pageName: resolvedName,
+          convertedFromProfileId: originalProfileId,
+          source: `playwright_ad_library:${adExtracted.source}`,
+        };
+      }
+    }
+
+    return null;
+  } finally {
+    await browser.close().catch(() => {});
+  }
+}
+
 /**
  * Resolves any user-supplied page identifier (including `profile.php?id=615...`)
  * into a canonical `view_all_page_id`.
  *
- * Uses a lightweight fetch first (injectable `fetchImpl` for unit testing), and if needed
- * can optionally verify against Meta Ad Library.
+ * Uses a lightweight fetch first (injectable `fetchImpl` for unit testing), and optionally
+ * falls back to headless Playwright live reverse-lookup when `playwrightFallback: true`.
  */
 export async function resolveCanonicalPageId(input, options = {}) {
-  const { fetchImpl = globalThis.fetch } = options;
+  const { fetchImpl = globalThis.fetch, playwrightFallback = false } = options;
   const parsed = parsePageInput(input);
 
   if (parsed.kind === 'view_all_page_id' && parsed.id) {
@@ -159,6 +248,8 @@ export async function resolveCanonicalPageId(input, options = {}) {
   }
 
   const originalProfileId = parsed.kind === 'profile_615' ? parsed.id : null;
+  let extracted = { pageId: null, pageName: null, source: null };
+  let fetchError = null;
 
   // Step 1: Fetch the Facebook page HTML to inspect delegate_page / pageID / view_all_page_id
   try {
@@ -171,7 +262,7 @@ export async function resolveCanonicalPageId(input, options = {}) {
       },
     });
     const html = await res.text();
-    const extracted = extractCanonicalPageIdFromHtml(html, originalProfileId);
+    extracted = extractCanonicalPageIdFromHtml(html, originalProfileId);
 
     if (extracted.pageId && (!originalProfileId || extracted.pageId !== originalProfileId)) {
       return {
@@ -195,7 +286,7 @@ export async function resolveCanonicalPageId(input, options = {}) {
       });
       const adHtml = await adRes.text();
       const adExtracted = extractCanonicalPageIdFromHtml(adHtml, originalProfileId);
-      if (adExtracted.pageId) {
+      if (adExtracted.pageId && (!originalProfileId || adExtracted.pageId !== originalProfileId)) {
         return {
           pageId: adExtracted.pageId,
           pageName: extracted.pageName,
@@ -204,26 +295,46 @@ export async function resolveCanonicalPageId(input, options = {}) {
         };
       }
     }
-
-    // Step 3: Fallback if 615... itself is directly accepted by Ad Library
-    if (extracted.pageId || originalProfileId) {
-      return {
-        pageId: extracted.pageId || originalProfileId,
-        pageName: extracted.pageName,
-        convertedFromProfileId: originalProfileId,
-        source: 'fallback_original_id',
-      };
-    }
   } catch (err) {
+    fetchError = err;
+  }
+
+  // Step 3: Optional Playwright fallback for JS-rendered pages or blocked plain fetch
+  if (playwrightFallback) {
+    try {
+      const pwResolved = await resolveViaPlaywright(
+        parsed,
+        originalProfileId,
+        extracted.pageName,
+      );
+      if (pwResolved?.pageId) {
+        return pwResolved;
+      }
+    } catch {
+      // Fall through to fallback_original_id / error handling
+    }
+  }
+
+  if (fetchError) {
     if (originalProfileId) {
       return {
         pageId: originalProfileId,
-        pageName: null,
+        pageName: extracted.pageName,
         convertedFromProfileId: originalProfileId,
-        source: `network_fallback:${err.message}`,
+        source: `network_fallback:${fetchError.message}`,
       };
     }
-    throw new Error(`反查粉專 ID 失敗 (${parsed.url}): ${err.message}`);
+    throw new Error(`反查粉專 ID 失敗 (${parsed.url}): ${fetchError.message}`);
+  }
+
+  // Step 4: Fallback if 615... itself is directly accepted by Ad Library
+  if (extracted.pageId || originalProfileId) {
+    return {
+      pageId: extracted.pageId || originalProfileId,
+      pageName: extracted.pageName,
+      convertedFromProfileId: originalProfileId,
+      source: 'fallback_original_id',
+    };
   }
 
   throw new Error(`無法從頁面擷取 view_all_page_id：${input}`);

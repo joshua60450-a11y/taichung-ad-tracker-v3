@@ -423,13 +423,20 @@ export async function runPipeline(config, options = {}) {
   // Phase 1 & 2: Playwright Crawling (Layer 1 known pages + Layer 2 Discovery Tracks A/B/C)
   if (!auditOnly) {
     const RECYCLE_BROWSER_EVERY = 15;
-    let session = await launchCrawlerBrowser({ headless: config.crawler.headless });
+    let session = await launchCrawlerBrowser({
+      headless: config.crawler.headless,
+      blockHeavyAssets: config.crawler.blockHeavyAssets,
+    });
     let targetsSinceRecycle = 0;
+    let consecutiveRateLimits = 0;
 
     const restartBrowser = async (reason) => {
       logger.log(`  [Browser] Recycling Chromium (${reason})...`);
       await session.browser.close().catch(() => {});
-      session = await launchCrawlerBrowser({ headless: config.crawler.headless });
+      session = await launchCrawlerBrowser({
+        headless: config.crawler.headless,
+        blockHeavyAssets: config.crawler.blockHeavyAssets,
+      });
       targetsSinceRecycle = 0;
     };
 
@@ -452,6 +459,27 @@ export async function runPipeline(config, options = {}) {
         targetsSinceRecycle += 1;
         res = await crawlAdLibraryTarget(session.context, targetOpts);
       }
+
+      if (res.endReason === 'rate_limited') {
+        consecutiveRateLimits += 1;
+        const baseCooldownMs = Number(config.crawler.rateLimitCooldownMs ?? 15_000);
+        const backoffMs = Math.min(60_000, Math.max(0, baseCooldownMs) * consecutiveRateLimits);
+        logger.log(
+          `  [RateLimit] Hit Meta rate limit (code=${res.rateLimitCode || 'unknown'}); cooling down ${backoffMs}ms and recycling Chromium...`,
+        );
+        if (backoffMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, backoffMs));
+        }
+        await restartBrowser('rate limit cooldown & cookie reset');
+        targetsSinceRecycle += 1;
+        res = await crawlAdLibraryTarget(session.context, targetOpts);
+        if (res.endReason !== 'rate_limited') {
+          consecutiveRateLimits = 0;
+        }
+      } else {
+        consecutiveRateLimits = 0;
+      }
+
       return res;
     };
 

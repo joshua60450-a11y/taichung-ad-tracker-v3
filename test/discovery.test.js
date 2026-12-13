@@ -128,12 +128,26 @@ describe('4-Track Discovery & profile.php?id=615... Reverse Lookup', () => {
     assert.equal(batch.nextCursor, 8);
   });
 
-  it('extractCanonicalPageIdFromHtml prefers non-615 delegate ID over original 615 ID', () => {
+  it('extractCanonicalPageIdFromHtml prefers non-615 delegate ID over original 615 ID across multi-match and escaped JSON', () => {
     const res = extractCanonicalPageIdFromHtml(
       '{"page_id":"61550000111122","delegate_page":{"id":"109876543210"}}',
       '61550000111122',
     );
     assert.equal(res.pageId, '109876543210');
+
+    // First page_id is the 615... ID and second page_id is the true canonical ID
+    const multiMatch = extractCanonicalPageIdFromHtml(
+      '{"page_id":"61550000111122","owning":{"page_id":"108372615294012"}}',
+      '61550000111122',
+    );
+    assert.equal(multiMatch.pageId, '108372615294012');
+
+    // Escaped JSON inside SSR script payload
+    const escapedJson = extractCanonicalPageIdFromHtml(
+      '\\"delegate_page\\":{\\"id\\":\\"200099887766\\"}',
+      '61550000111122',
+    );
+    assert.equal(escapedJson.pageId, '200099887766');
   });
 
   it('buildRadarQueries returns 6 shallow-scroll radar queries and deduplicates against current Track C batch', () => {

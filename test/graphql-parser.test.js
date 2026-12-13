@@ -1,10 +1,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  detectGraphQLRateLimitOrError,
   extractSearchPaginationHasNextPage,
   isMetaLeadFormBoilerplate,
+  mergeNormalizedAd,
   parseGraphQLResponseText,
   parseSsrHtml,
+  parseSsrHtmlWithMeta,
+  stripLeadFormBoilerplateFromBody,
 } from '../src/crawler/graphql-parser.js';
 
 describe('Meta Ad Library SSR JSON & /api/graphql Parser', () => {
@@ -177,7 +181,7 @@ describe('Meta Ad Library SSR JSON & /api/graphql Parser', () => {
     assert.equal(extractSearchPaginationHasNextPage(finalPagePayload), false);
   });
 
-  it('strips Meta Lead Form boilerplate from extra_texts while preserving genuine DCO copy', () => {
+  it('strips Meta Lead Form boilerplate from extra_texts while preserving genuine DCO copy and 0800 hotlines', () => {
     assert.equal(isMetaLeadFormBoilerplate('請留下您的聯絡資訊'), true);
     assert.equal(
       isMetaLeadFormBoilerplate('預約資訊填妥送出後，請靜候專人回電是否完成預約。'),
@@ -186,7 +190,31 @@ describe('Meta Ad Library SSR JSON & /api/graphql Parser', () => {
     assert.equal(isMetaLeadFormBoilerplate('Full name'), true);
     assert.equal(isMetaLeadFormBoilerplate('姓名'), true);
     assert.equal(isMetaLeadFormBoilerplate('櫻花建設台中高鐵新案的條款與條件'), true);
+    assert.equal(isMetaLeadFormBoilerplate('購屋用途'), true);
+    assert.equal(isMetaLeadFormBoilerplate('需求坪數'), true);
+    assert.equal(isMetaLeadFormBoilerplate('Inbox URL'), true);
+    assert.equal(isMetaLeadFormBoilerplate('感謝您，已提交表單。'), true);
+    assert.equal(isMetaLeadFormBoilerplate('Terms and Conditions for 鉅森匯'), true);
+    assert.equal(isMetaLeadFormBoilerplate("鉅森匯's Privacy Policy."), true);
+    assert.equal(
+      isMetaLeadFormBoilerplate(
+        '我們將使用您的聯絡資料為您註冊看屋服務，並持續向您提供該區域其他待售房屋的相關資訊。',
+      ),
+      true,
+    );
     assert.equal(isMetaLeadFormBoilerplate('35-40坪三房雙面採光'), false);
+    assert.equal(
+      isMetaLeadFormBoilerplate(
+        '將由專人盡快與您聯繫，若沒有接到電話，可致電查詢：0800-623-888',
+      ),
+      false,
+    );
+    assert.equal(
+      isMetaLeadFormBoilerplate(
+        '◆ 北屯機捷Ｘ好市多，核心雙首排\n區域旗艦級，探索先入場，專人先款待',
+      ),
+      false,
+    );
 
     const graphqlBody = JSON.stringify({
       data: {
@@ -206,6 +234,15 @@ describe('Meta Ad Library SSR JSON & /api/graphql Parser', () => {
                       { text: '姓名' },
                       { text: '電話' },
                       { text: 'Email' },
+                      { text: 'Inbox URL' },
+                      { text: '購屋用途' },
+                      { text: '需求坪數' },
+                      { text: '感謝您，已提交表單。' },
+                      { text: 'Terms and Conditions for 鉅森匯' },
+                      { text: "鉅森匯's Privacy Policy." },
+                      {
+                        text: '我們將使用您的聯絡資料為您註冊看屋服務，並持續向您提供該區域其他待售房屋的相關資訊。',
+                      },
                       { text: '櫻花建設台中高鐵新案的條款與條件' },
                       { text: '查看櫻花建設台中高鐵新案的隱私政策。' },
                       { text: '您的預約資料已送出' },
@@ -223,5 +260,308 @@ describe('Meta Ad Library SSR JSON & /api/graphql Parser', () => {
     const ads = parseGraphQLResponseText(graphqlBody);
     assert.equal(ads.length, 1);
     assert.equal(ads[0].body, '台中高鐵特區雙面採光三房');
+  });
+
+  it('detectGraphQLRateLimitOrError detects silent HTTP 200 code 1675004, NDJSON rate limits, critical errors, and benign payloads', () => {
+    const rateLimitPayload = JSON.stringify({
+      errors: [{ message: 'Rate limit exceeded', severity: 'CRITICAL', code: 1675004 }],
+      extensions: { is_final: true },
+    });
+    const r1 = detectGraphQLRateLimitOrError(rateLimitPayload);
+    assert.deepEqual(r1, {
+      isRateLimited: true,
+      hasCriticalError: true,
+      code: 1675004,
+      message: 'Rate limit exceeded',
+    });
+
+    const ndjsonMixed = [
+      JSON.stringify({
+        data: {
+          ad_library_main: {
+            search_results_connection: {
+              edges: [{ node: { collated_results: [{ ad_archive_id: '111', page_id: '222' }] } }],
+            },
+          },
+        },
+      }),
+      JSON.stringify({
+        errors: [{ message: 'Too many requests; rate limit hit', code: 613, severity: 'CRITICAL' }],
+      }),
+    ].join('\n');
+    const r2 = detectGraphQLRateLimitOrError(`for (;;);${ndjsonMixed}`);
+    assert.equal(r2.isRateLimited, true);
+    assert.equal(r2.code, 613);
+
+    const benignPayload = JSON.stringify({
+      data: {
+        ad_library_main: {
+          dynamic_filter_options: { content_languages: [{ count: 1, key: 'zh' }] },
+        },
+      },
+    });
+    assert.deepEqual(detectGraphQLRateLimitOrError(benignPayload), {
+      isRateLimited: false,
+      hasCriticalError: false,
+      code: null,
+      message: null,
+    });
+
+    const criticalNonRateLimit = JSON.stringify({
+      errors: [{ message: 'Query timeout', severity: 'CRITICAL', code: 1357001 }],
+    });
+    assert.deepEqual(detectGraphQLRateLimitOrError(criticalNonRateLimit), {
+      isRateLimited: false,
+      hasCriticalError: true,
+      code: 1357001,
+      message: 'Query timeout',
+    });
+  });
+
+  it('parseSsrHtmlWithMeta detects single-page, 0-ad (without ad_archive_id), and multi-page SSR metadata accurately', () => {
+    const singlePagePayload = {
+      require: [
+        [
+          'RelayPrefetchedStreamCache',
+          'next',
+          [],
+          {
+            __bbox: {
+              result: {
+                data: {
+                  ad_library_main: {
+                    search_results_connection: {
+                      count: 2,
+                      page_info: { end_cursor: '', has_next_page: false },
+                      edges: [
+                        {
+                          node: {
+                            collated_results: [
+                              { ad_archive_id: '101', page_id: '145376481997044', snapshot: {} },
+                              { ad_archive_id: '102', page_id: '145376481997044', snapshot: {} },
+                            ],
+                          },
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      ],
+    };
+    const resSingle = parseSsrHtmlWithMeta(
+      `<script type="application/json">${JSON.stringify(singlePagePayload)}</script>`,
+    );
+    assert.equal(resSingle.ads.length, 2);
+    assert.equal(resSingle.hasSearchConnection, true);
+    assert.equal(resSingle.hasNextPage, false);
+    assert.equal(resSingle.totalCount, 2);
+
+    // 0-ad page with NO ad_archive_id anywhere in HTML and unrelated ad_library_page_info.page_info
+    const zeroAdPayload = {
+      require: [
+        [
+          'RelayPrefetchedStreamCache',
+          'next',
+          [],
+          {
+            __bbox: {
+              result: {
+                data: {
+                  ad_library_main: {
+                    search_results_connection: {
+                      count: 0,
+                      edges: [],
+                      page_info: { end_cursor: '', has_next_page: false },
+                    },
+                  },
+                  ad_library_page_info: {
+                    page_info: { related_pages: [], has_blank_ads: false, hidden_ads: 0 },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      ],
+    };
+    const resZero = parseSsrHtmlWithMeta(
+      `<script type="application/json">${JSON.stringify(zeroAdPayload)}</script>`,
+    );
+    assert.equal(resZero.ads.length, 0);
+    assert.equal(resZero.hasSearchConnection, true);
+    assert.equal(resZero.hasNextPage, false);
+    assert.equal(resZero.totalCount, 0);
+
+    const multiPagePayload = {
+      data: {
+        ad_library_main: {
+          search_results_connection: {
+            count: 50,
+            page_info: { end_cursor: 'CURSOR_1', has_next_page: true },
+            edges: [
+              {
+                node: {
+                  collated_results: [
+                    { ad_archive_id: '201', page_id: '366726684110100', snapshot: {} },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      },
+    };
+    const resMulti = parseSsrHtmlWithMeta(
+      `<script type="application/json">${JSON.stringify(multiPagePayload)}</script>`,
+    );
+    assert.equal(resMulti.ads.length, 1);
+    assert.equal(resMulti.hasSearchConnection, true);
+    assert.equal(resMulti.hasNextPage, true);
+    assert.equal(resMulti.totalCount, 50);
+  });
+
+  it('mergeNormalizedAd preserves richest body/media/platforms/collation_count across duplicate captures', () => {
+    const initial = {
+      ad_archive_id: '777',
+      page_id: '888',
+      page_name: '',
+      collation_count: 1,
+      platforms: ['FACEBOOK'],
+      body: '',
+      link_title: '',
+      cta_text: '',
+      media_type: 'unknown',
+      source_image_urls: [],
+      source_video_urls: [],
+      source_video_poster_urls: [],
+      extra_texts: [],
+      cards: [],
+    };
+    const richer = {
+      ad_archive_id: '777',
+      page_id: '888',
+      page_name: '大陸建設・丽格',
+      collation_count: 4,
+      platforms: ['FACEBOOK', 'INSTAGRAM'],
+      body: '七期夏綠地園道首排',
+      link_title: '預約鑑賞',
+      cta_text: 'Learn more',
+      media_type: 'image',
+      source_image_urls: ['https://cdn.example.com/a.jpg'],
+      source_video_urls: [],
+      source_video_poster_urls: [],
+      extra_texts: ['147坪傳世經典'],
+      cards: [{ title: '卡1', body: '主臥景觀' }],
+    };
+
+    const merged = mergeNormalizedAd(initial, richer);
+    assert.equal(merged.collation_count, 4);
+    assert.equal(merged.page_name, '大陸建設・丽格');
+    assert.equal(merged.body, '七期夏綠地園道首排');
+    assert.equal(merged.link_title, '預約鑑賞');
+    assert.equal(merged.cta_text, 'Learn more');
+    assert.deepEqual(merged.platforms, ['FACEBOOK', 'INSTAGRAM']);
+    assert.deepEqual(merged.source_image_urls, ['https://cdn.example.com/a.jpg']);
+    assert.equal(merged.cards.length, 1);
+    assert.equal(merged.media_type, 'image');
+  });
+
+  it('captures DCO/carousel watermarked media fallbacks, card cta_text, and root_reshared_post fallbacks', () => {
+    const payload = {
+      data: {
+        ad_library_main: {
+          search_results_connection: {
+            edges: [
+              {
+                node: {
+                  collated_results: [
+                    {
+                      ad_archive_id: '555111',
+                      page_id: '999',
+                      snapshot: {
+                        body: { text: 'DCO 測試文案' },
+                        cta_text: '',
+                        cards: [
+                          {
+                            title: '卡1',
+                            cta_text: '立即預約',
+                            watermarked_resized_image_url: 'https://cdn.example.com/wm1.jpg',
+                          },
+                          {
+                            title: '卡2',
+                            watermarked_video_hd_url: 'https://cdn.example.com/wm2.mp4',
+                          },
+                        ],
+                      },
+                    },
+                    {
+                      ad_archive_id: '555222',
+                      page_id: '999',
+                      snapshot: {
+                        body: { text: '' },
+                        images: [],
+                        videos: [],
+                        root_reshared_post: {
+                          body: { text: '轉分享建案貼文：台中北屯機捷特區' },
+                          images: [{ original_image_url: 'https://cdn.example.com/reshared.jpg' }],
+                        },
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      },
+    };
+
+    const ads = parseGraphQLResponseText(JSON.stringify(payload));
+    assert.equal(ads.length, 2);
+
+    const dco = ads.find((a) => a.ad_archive_id === '555111');
+    assert.equal(dco.cta_text, '立即預約');
+    assert.deepEqual(dco.source_image_urls, ['https://cdn.example.com/wm1.jpg']);
+    assert.deepEqual(dco.source_video_urls, ['https://cdn.example.com/wm2.mp4']);
+    assert.equal(dco.media_type, 'video');
+
+    const reshared = ads.find((a) => a.ad_archive_id === '555222');
+    assert.equal(reshared.body, '轉分享建案貼文：台中北屯機捷特區');
+    assert.deepEqual(reshared.source_image_urls, ['https://cdn.example.com/reshared.jpg']);
+    assert.equal(reshared.media_type, 'image');
+  });
+
+  it('stripLeadFormBoilerplateFromBody removes multi-line privacy policies and form prompts while protecting mixed consent+housing copy', () => {
+    const mixedHousingCopy =
+      '本人已知悉個人資料蒐集聲明事項並同意透過電話、簡訊或郵件方式與我聯絡。鼎佳建設｜北屯正核心．成屋新案｜38~48坪 ▌立即預約：04-2293-2288 ▌接待會館：北屯區興安路二段106號';
+    assert.equal(isMetaLeadFormBoilerplate(mixedHousingCopy), false);
+
+    assert.equal(isMetaLeadFormBoilerplate('請問需求坪數？'), true);
+    assert.equal(isMetaLeadFormBoilerplate('在下方提供資料以深入瞭解。'), true);
+    assert.equal(isMetaLeadFormBoilerplate('感謝您，已收到您的預約'), true);
+
+    const privacyPolicyBlock =
+      '一、個人資料之蒐集目的與類別\n本公司將因您購買本公司相關產品取得您的資料。\n二、個人資料保護法聲明\n瀏覽遠雄房地產的隱私政策';
+    const rawBody = [
+      '七期罕見千坪大基地，精準25~38坪',
+      '在下方提供資料以深入瞭解。',
+      '請問需求坪數？',
+      '購屋用途',
+      'Full name',
+      'Phone number',
+      '感謝您，已收到您的預約',
+      privacyPolicyBlock,
+    ].join('\n');
+
+    const cleaned = stripLeadFormBoilerplateFromBody(rawBody, [
+      privacyPolicyBlock,
+      '請問需求坪數？',
+      '購屋用途',
+    ]);
+    assert.equal(cleaned, '七期罕見千坪大基地，精準25~38坪');
   });
 });

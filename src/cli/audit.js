@@ -3,6 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { TAICHUNG_DISTRICTS, VALID_DISTRICT_VALUES } from '../config/constants.js';
 import { getConfig, loadDotEnv } from '../config/env.js';
+import {
+  isMetaLeadFormBoilerplate,
+  stripLeadFormBoilerplateFromBody,
+} from '../crawler/graphql-parser.js';
 import { findUnboundMoiProjects, loadMoiTaichungProjects } from '../discovery/track-a-moi.js';
 import {
   buildSystemMeta,
@@ -28,6 +32,28 @@ export function runCoverageAudit(config, { fix = false } = {}) {
   }
   const pagesState = stateStore.loadPages();
   const pendingState = stateStore.loadPending();
+  if (fix) {
+    let cleanedPending = 0;
+    for (const item of Object.values(pendingState.items || {})) {
+      if (!item || typeof item !== 'object') continue;
+      const nextBody = stripLeadFormBoilerplateFromBody(item.body || '', item.extra_texts || []);
+      const prevExtras = Array.isArray(item.extra_texts) ? item.extra_texts : [];
+      const nextExtras = prevExtras.filter((t) => !isMetaLeadFormBoilerplate(t));
+      if (nextBody !== (item.body || '') || nextExtras.length !== prevExtras.length) {
+        item.body = nextBody;
+        if (Array.isArray(item.extra_texts)) {
+          item.extra_texts = nextExtras;
+        }
+        cleanedPending += 1;
+      }
+    }
+    if (cleanedPending > 0) {
+      stateStore.savePending(pendingState);
+      console.log(
+        `  [Auto-Clean] Stripped Lead Form boilerplate from ${cleanedPending} pending item(s) in data/pending.json`,
+      );
+    }
+  }
   const rejectedState = stateStore.loadRejectedAds();
   let ads = stateStore.loadPublishedAds();
 

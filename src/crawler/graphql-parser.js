@@ -16,10 +16,14 @@ import { normalizeMetaDate } from '../utils/time.js';
  */
 
 const LEAD_FORM_LABEL_RE =
-  /^(?:Full name|Phone number|Email|City|Phone|Name|姓名|名字|電話|手機|聯絡電話|居住地|居住區域|所在城市|電子郵件|方便聯繫時間|聯繫時間|聯絡時間)$/i;
+  /^(?:Full name|Phone number|Email|City|Phone|Name|Inbox URL|姓名|名字|貴賓姓名|電話|手機|聯絡電話|聯繫電話|居住地|居住區域|居住地區|目前居住地區|所在城市|電子郵件|方便聯繫時間|聯繫時間|聯絡時間|方便聯絡時間|方便聯絡時段|方便聯絡的時段|方便連絡的時間|方便連繫時間|希望專人聯絡時間|希望專人聯絡時段|僅假日方便|購屋用途|需求坪數|需求房型|房型需求|需求房)[？?:：]?$/i;
 
 const LEAD_FORM_BOILERPLATE_RE =
-  /請留下您的聯絡資訊|請留下您的基本資料|預約資訊填妥送出後[，,]?\s*請靜候專人回電|的條款與條件[。.]?$|隱私權?政策|Visit\s+.+?'s\s+Privacy|個人資料蒐集聲明|表單已成功提交|您的預約資料已送出|感謝您的預約[，,]?\s*請靜待專人|我們將盡快與[你您]聯繫/i;
+  /請留下您的聯絡資訊|請留下您的基本資料|預約資訊填妥送出後[，,]?\s*請靜候專人回電|的條款與條件[。.]?$|隱私權?政策|隱私權?聲明|Visit\s+.+?'s\s+Privacy|個人資料蒐集聲明|表單已成功提交|您的預約資料已送出|感謝您的預約[，,]?\s*請靜待專人|感謝[你您][，,]?\s*已提交表單|感謝[你您][，,]?\s*已收到您的預約[。.]?$|[你您](?:現在)?可(?:以)?瀏覽我們的網站或離開表單|請在下方輸入您的資料|請留下聯絡資訊[，,]?\s*將請專人與您聯繫|我們將使用您的聯絡資料為您|Terms and Conditions for\s+|'s Privacy Policy|^請問(?:您的?)?(?:購屋用途|購屋預算|需求坪數|需求房型|現居地|居住的?區域)|^在下方提供資料以深入瞭解[。.]?$|^(?:將有專[人員]與您聯[繫絡]|我們將盡快與[你您]聯[繫絡])[。.!！]?$/i;
+
+const HOUSING_COPY_GUARD_RE =
+  /(?:04-[23]|接待會館|接待中心|\d+[~～\-]\d+坪|預約專線|洽詢專線)/;
+const LEGAL_POLICY_GUARD_RE = /一、個人資料之蒐集目的|個人資料保護法/;
 
 /**
  * Returns true if `text` is a Meta Instant/Lead Form UI boilerplate line rather than real ad copy.
@@ -27,7 +31,42 @@ const LEAD_FORM_BOILERPLATE_RE =
 export function isMetaLeadFormBoilerplate(text) {
   const norm = normalizeForMatch(text || '');
   if (!norm) return false;
+  if (
+    norm.includes('個人資料蒐集聲明') &&
+    HOUSING_COPY_GUARD_RE.test(norm) &&
+    !LEGAL_POLICY_GUARD_RE.test(norm)
+  ) {
+    return false;
+  }
   return LEAD_FORM_LABEL_RE.test(norm) || LEAD_FORM_BOILERPLATE_RE.test(norm);
+}
+
+/**
+ * Strips Meta Instant/Lead Form boilerplate fragments (including multi-line privacy policies
+ * matched from `extraTexts`) and standalone boilerplate lines from an ad's merged `body`.
+ */
+export function stripLeadFormBoilerplateFromBody(body, extraTexts = []) {
+  let cleaned = typeof body === 'string' ? body : '';
+  if (!cleaned) return '';
+
+  const bpExtras = (Array.isArray(extraTexts) ? extraTexts : [])
+    .filter((t) => typeof t === 'string' && isMetaLeadFormBoilerplate(t))
+    .sort((a, b) => b.length - a.length);
+
+  for (const bp of bpExtras) {
+    const trimmedBp = bp.trim();
+    if (!trimmedBp) continue;
+    if (cleaned.includes(trimmedBp)) {
+      cleaned = cleaned.split(trimmedBp).join('\n');
+    }
+  }
+
+  return cleaned
+    .split(/\r?\n/)
+    .filter((line) => !isMetaLeadFormBoilerplate(line))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 const AD_SEARCH_CONTAINER_KEYS = new Set([
@@ -36,6 +75,165 @@ const AD_SEARCH_CONTAINER_KEYS = new Set([
   'ad_library_search_results',
   'adLibrarySearchResults',
 ]);
+
+const RATE_LIMIT_ERROR_CODES = new Set([1675004, 1675013, 1675007, 4, 17, 32, 613, 368]);
+const RATE_LIMIT_MESSAGE_RE =
+  /rate\s*limit|temporarily\s*blocked|too\s*many\s*requests|請稍後再試|暫時遭到封鎖/i;
+
+function parseJsonPayloads(responseText) {
+  if (typeof responseText !== 'string' || !responseText.trim()) return [];
+  const cleaned = responseText.replace(/^\s*for\s*\(\s*;\s*;\s*\)\s*;\s*/, '').trim();
+  const parsedObjects = [];
+
+  try {
+    parsedObjects.push(JSON.parse(cleaned));
+  } catch {
+    for (const line of cleaned.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) continue;
+      try {
+        parsedObjects.push(JSON.parse(trimmed));
+      } catch {
+        // Ignore non-JSON line
+      }
+    }
+  }
+  return parsedObjects;
+}
+
+function objectContainsAdSearchData(root) {
+  const visited = new WeakSet();
+  function walk(node) {
+    if (!node || typeof node !== 'object') return false;
+    if (visited.has(node)) return false;
+    visited.add(node);
+    if (Array.isArray(node)) {
+      return node.some((item) => walk(item));
+    }
+    if (pick(node, 'ad_archive_id', 'adArchiveID', 'adArchiveId') !== undefined) {
+      return true;
+    }
+    for (const [k, v] of Object.entries(node)) {
+      if (AD_SEARCH_CONTAINER_KEYS.has(k) && v && typeof v === 'object') {
+        return true;
+      }
+      if (v && typeof v === 'object' && walk(v)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  return walk(root);
+}
+
+/**
+ * Inspects Meta `/api/graphql` JSON / NDJSON response payloads for silent HTTP 200
+ * rate limits (e.g. `code: 1675004` "Rate limit exceeded") or critical GraphQL errors.
+ *
+ * @returns {{ isRateLimited: boolean, hasCriticalError: boolean, code: number | null, message: string | null }}
+ */
+export function detectGraphQLRateLimitOrError(responseText) {
+  const parsedObjects = parseJsonPayloads(responseText);
+  if (parsedObjects.length === 0) {
+    return { isRateLimited: false, hasCriticalError: false, code: null, message: null };
+  }
+
+  let isRateLimited = false;
+  let sawCritical = false;
+  let code = null;
+  let message = null;
+  let hasSearchData = false;
+
+  for (const obj of parsedObjects) {
+    if (!obj || typeof obj !== 'object') continue;
+    if (!hasSearchData && objectContainsAdSearchData(obj)) {
+      hasSearchData = true;
+    }
+
+    if (Array.isArray(obj.errors)) {
+      for (const err of obj.errors) {
+        if (!err || typeof err !== 'object') continue;
+        const rawCode = err.code;
+        const errCode =
+          typeof rawCode === 'number'
+            ? rawCode
+            : rawCode !== undefined && rawCode !== null && rawCode !== '' && Number.isFinite(Number(rawCode))
+              ? Number(rawCode)
+              : null;
+        const errMsg = String(err.message || err.description || err.summary || '').trim();
+        const severity = String(err.severity || '').toUpperCase();
+
+        if ((errCode !== null && RATE_LIMIT_ERROR_CODES.has(errCode)) || RATE_LIMIT_MESSAGE_RE.test(errMsg)) {
+          isRateLimited = true;
+          if (code === null && errCode !== null) code = errCode;
+          if (!message && errMsg) message = errMsg;
+        } else {
+          if (severity === 'CRITICAL') sawCritical = true;
+          if (code === null && errCode !== null) code = errCode;
+          if (!message && errMsg) message = errMsg;
+        }
+      }
+    }
+
+    if (obj.error !== undefined && obj.error !== null) {
+      if (typeof obj.error === 'object') {
+        const rawCode = obj.error.code;
+        const errCode =
+          typeof rawCode === 'number'
+            ? rawCode
+            : rawCode !== undefined && rawCode !== null && rawCode !== '' && Number.isFinite(Number(rawCode))
+              ? Number(rawCode)
+              : null;
+        const errMsg = String(
+          obj.error.message || obj.error.description || obj.error.summary || obj.errorDescription || obj.errorSummary || '',
+        ).trim();
+        const severity = String(obj.error.severity || '').toUpperCase();
+        if ((errCode !== null && RATE_LIMIT_ERROR_CODES.has(errCode)) || RATE_LIMIT_MESSAGE_RE.test(errMsg)) {
+          isRateLimited = true;
+          if (code === null && errCode !== null) code = errCode;
+          if (!message && errMsg) message = errMsg;
+        } else {
+          if (severity === 'CRITICAL') sawCritical = true;
+          if (code === null && errCode !== null) code = errCode;
+          if (!message && errMsg) message = errMsg;
+        }
+      } else {
+        const errCode =
+          typeof obj.error === 'number'
+            ? obj.error
+            : /^\d+$/.test(String(obj.error).trim())
+              ? Number(String(obj.error).trim())
+              : null;
+        const errMsg = String(
+          obj.errorDescription || obj.errorSummary || (typeof obj.error === 'string' ? obj.error : ''),
+        ).trim();
+        if ((errCode !== null && RATE_LIMIT_ERROR_CODES.has(errCode)) || RATE_LIMIT_MESSAGE_RE.test(errMsg)) {
+          isRateLimited = true;
+          if (code === null && errCode !== null) code = errCode;
+          if (!message && errMsg) message = errMsg;
+        } else if (errCode !== null || errMsg) {
+          if (code === null && errCode !== null) code = errCode;
+          if (!message && errMsg) message = errMsg;
+        }
+      }
+    } else if (obj.errorSummary || obj.errorDescription) {
+      const errMsg = String(obj.errorDescription || obj.errorSummary || '').trim();
+      if (RATE_LIMIT_MESSAGE_RE.test(errMsg)) {
+        isRateLimited = true;
+        if (!message) message = errMsg;
+      } else if (!message && errMsg) {
+        message = errMsg;
+      }
+    }
+  }
+
+  return {
+    isRateLimited,
+    hasCriticalError: (sawCritical || isRateLimited) && !hasSearchData,
+    code,
+    message,
+  };
+}
 
 function nodeContainsAdRecordHint(node, depth = 0) {
   if (!node || typeof node !== 'object' || depth > 3) return false;
@@ -54,34 +252,11 @@ function nodeContainsAdRecordHint(node, depth = 0) {
   return false;
 }
 
-/**
- * Strictly extracts pagination `has_next_page` ONLY from Meta Ad Library ad-search result
- * connection containers (never from unrelated sub-connections in the GraphQL payload).
- *
- * Returns `true` if any ad-search container reports has_next_page=true,
- * `false` if ad-search containers exist and report false, or `null` if none are present.
- */
-export function extractSearchPaginationHasNextPage(responseText) {
-  if (typeof responseText !== 'string' || !responseText.trim()) return null;
-  const cleaned = responseText.replace(/^\s*for\s*\(\s*;\s*;\s*\)\s*;\s*/, '').trim();
-  const parsedObjects = [];
-
-  try {
-    parsedObjects.push(JSON.parse(cleaned));
-  } catch {
-    for (const line of cleaned.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) continue;
-      try {
-        parsedObjects.push(JSON.parse(trimmed));
-      } catch {
-        // Ignore non-JSON line
-      }
-    }
-  }
-
+function inspectPaginationContainers(parsedObjects) {
+  let hasSearchConnection = false;
   let foundTrue = false;
   let foundFalse = false;
+  let totalCount = null;
   const visited = new WeakSet();
 
   function walk(node, parentKey = '') {
@@ -94,16 +269,22 @@ export function extractSearchPaginationHasNextPage(responseText) {
       return;
     }
 
-    const pageInfo = pick(node, 'page_info', 'pageInfo');
-    if (pageInfo && typeof pageInfo === 'object') {
-      const isNamedAdContainer = AD_SEARCH_CONTAINER_KEYS.has(parentKey);
-      const edges = pick(node, 'edges');
-      const collated = pick(node, 'collated_results', 'collatedResults');
-      const hasAdEdges =
-        (Array.isArray(edges) && edges.some((e) => nodeContainsAdRecordHint(e))) ||
-        (Array.isArray(collated) && collated.some((c) => nodeContainsAdRecordHint(c)));
+    const isNamedAdContainer = AD_SEARCH_CONTAINER_KEYS.has(parentKey);
+    const edges = pick(node, 'edges');
+    const collated = pick(node, 'collated_results', 'collatedResults');
+    const hasAdEdges =
+      (Array.isArray(edges) && edges.some((e) => nodeContainsAdRecordHint(e))) ||
+      (Array.isArray(collated) && collated.some((c) => nodeContainsAdRecordHint(c)));
 
-      if (isNamedAdContainer || hasAdEdges) {
+    if (isNamedAdContainer || hasAdEdges) {
+      hasSearchConnection = true;
+      const rawCount = pick(node, 'count', 'total_count', 'totalCount');
+      if (typeof rawCount === 'number' && Number.isFinite(rawCount) && (totalCount === null || isNamedAdContainer)) {
+        totalCount = rawCount;
+      }
+
+      const pageInfo = pick(node, 'page_info', 'pageInfo');
+      if (pageInfo && typeof pageInfo === 'object') {
         const hasNext = pick(pageInfo, 'has_next_page', 'hasNextPage');
         if (hasNext === true) {
           foundTrue = true;
@@ -124,9 +305,24 @@ export function extractSearchPaginationHasNextPage(responseText) {
     walk(obj, '');
   }
 
-  if (foundTrue) return true;
-  if (foundFalse) return false;
-  return null;
+  return {
+    hasSearchConnection,
+    hasNextPage: foundTrue ? true : foundFalse ? false : null,
+    totalCount,
+  };
+}
+
+/**
+ * Strictly extracts pagination `has_next_page` ONLY from Meta Ad Library ad-search result
+ * connection containers (never from unrelated sub-connections in the GraphQL payload).
+ *
+ * Returns `true` if any ad-search container reports has_next_page=true,
+ * `false` if ad-search containers exist and report false, or `null` if none are present.
+ */
+export function extractSearchPaginationHasNextPage(responseText) {
+  const parsedObjects = parseJsonPayloads(responseText);
+  if (parsedObjects.length === 0) return null;
+  return inspectPaginationContainers(parsedObjects).hasNextPage;
 }
 
 /** Picks the first defined non-null property from an object among candidate keys. */
@@ -297,7 +493,7 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
   const snapshotLinkDesc = extractTextValue(
     pick(snapshot, 'link_description', 'linkDescription'),
   );
-  const ctaText = extractTextValue(pick(snapshot, 'cta_text', 'ctaText'));
+  const snapshotCtaText = extractTextValue(pick(snapshot, 'cta_text', 'ctaText'));
   const linkUrl = String(pick(snapshot, 'link_url', 'linkUrl') || '').trim();
   const pageProfileUri = String(
     pick(snapshot, 'page_profile_uri', 'pageProfileUri', 'page_profile_picture_url', 'pageProfilePictureUrl') ||
@@ -314,9 +510,10 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
     }
   }
 
-  // Extract carousel cards
+  // Extract carousel / DCO cards
   const rawCards = pick(snapshot, 'cards', 'carousel_cards', 'carouselCards') || [];
   const cards = [];
+  const cardCtaTexts = [];
   const imageUrls = [];
   const videoUrls = [];
   const videoPosterUrls = [];
@@ -337,12 +534,35 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
       const cardLinkDesc = extractTextValue(
         pick(card, 'link_description', 'linkDescription'),
       );
+      const cardCta = extractTextValue(pick(card, 'cta_text', 'ctaText'));
+      if (cardCta) cardCtaTexts.push(cardCta);
+
       const cardImage =
-        pick(card, 'original_image_url', 'originalImageUrl', 'resized_image_url', 'resizedImageUrl', 'image_url', 'imageUrl') ||
-        '';
+        pick(
+          card,
+          'original_image_url',
+          'originalImageUrl',
+          'resized_image_url',
+          'resizedImageUrl',
+          'image_url',
+          'imageUrl',
+          'watermarked_resized_image_url',
+          'watermarkedResizedImageUrl',
+        ) || '';
       const cardVideo =
-        pick(card, 'video_hd_url', 'videoHdUrl', 'video_sd_url', 'videoSdUrl', 'video_url', 'videoUrl') ||
-        '';
+        pick(
+          card,
+          'video_hd_url',
+          'videoHdUrl',
+          'video_sd_url',
+          'videoSdUrl',
+          'video_url',
+          'videoUrl',
+          'watermarked_video_hd_url',
+          'watermarkedVideoHdUrl',
+          'watermarked_video_sd_url',
+          'watermarkedVideoSdUrl',
+        ) || '';
       const cardVideoPoster =
         pick(card, 'video_preview_image_url', 'videoPreviewImageUrl', 'poster_url', 'posterUrl') ||
         '';
@@ -385,6 +605,7 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
           'resized_image_url',
           'resizedImageUrl',
           'watermarked_resized_image_url',
+          'watermarkedResizedImageUrl',
           'url',
         ),
       );
@@ -402,7 +623,18 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
     if (!vid || typeof vid !== 'object') continue;
     pushUnique(
       videoUrls,
-      pick(vid, 'video_hd_url', 'videoHdUrl', 'video_sd_url', 'videoSdUrl', 'url'),
+      pick(
+        vid,
+        'video_hd_url',
+        'videoHdUrl',
+        'video_sd_url',
+        'videoSdUrl',
+        'url',
+        'watermarked_video_hd_url',
+        'watermarkedVideoHdUrl',
+        'watermarked_video_sd_url',
+        'watermarkedVideoSdUrl',
+      ),
     );
     pushUnique(
       videoPosterUrls,
@@ -416,10 +648,84 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
     );
   }
 
+  // Fallback for reshared posts when top-level snapshot body/images/videos are empty
+  const reshared = pick(snapshot, 'root_reshared_post', 'rootResharedPost');
+  let resharedBody = '';
+  if (reshared && typeof reshared === 'object') {
+    if (!snapshotBody) {
+      resharedBody = extractTextValue(
+        pick(reshared, 'body', 'ad_body', 'adBody', 'text', 'message'),
+      );
+    }
+    if (imageUrls.length === 0) {
+      const resharedImages = [
+        ...(Array.isArray(pick(reshared, 'images')) ? pick(reshared, 'images') : []),
+        ...(Array.isArray(pick(reshared, 'extra_images', 'extraImages'))
+          ? pick(reshared, 'extra_images', 'extraImages')
+          : []),
+      ];
+      for (const img of resharedImages) {
+        if (typeof img === 'string') {
+          pushUnique(imageUrls, img);
+        } else if (img && typeof img === 'object') {
+          pushUnique(
+            imageUrls,
+            pick(
+              img,
+              'original_image_url',
+              'originalImageUrl',
+              'resized_image_url',
+              'resizedImageUrl',
+              'watermarked_resized_image_url',
+              'watermarkedResizedImageUrl',
+              'url',
+            ),
+          );
+        }
+      }
+    }
+    if (videoUrls.length === 0) {
+      const resharedVideos = [
+        ...(Array.isArray(pick(reshared, 'videos')) ? pick(reshared, 'videos') : []),
+        ...(Array.isArray(pick(reshared, 'extra_videos', 'extraVideos'))
+          ? pick(reshared, 'extra_videos', 'extraVideos')
+          : []),
+      ];
+      for (const vid of resharedVideos) {
+        if (!vid || typeof vid !== 'object') continue;
+        pushUnique(
+          videoUrls,
+          pick(
+            vid,
+            'video_hd_url',
+            'videoHdUrl',
+            'video_sd_url',
+            'videoSdUrl',
+            'url',
+            'watermarked_video_hd_url',
+            'watermarkedVideoHdUrl',
+            'watermarked_video_sd_url',
+            'watermarkedVideoSdUrl',
+          ),
+        );
+        pushUnique(
+          videoPosterUrls,
+          pick(
+            vid,
+            'video_preview_image_url',
+            'videoPreviewImageUrl',
+            'preview_image_url',
+            'poster_url',
+          ),
+        );
+      }
+    }
+  }
+
   // Merge body text from top-level snapshot, non-boilerplate extra_texts, and carousel cards cleanly
   const cleanExtraTexts = extraTexts.filter((t) => !isMetaLeadFormBoilerplate(t));
   const mergedBody = mergeUniqueTexts([
-    snapshotBody,
+    snapshotBody || resharedBody,
     ...cleanExtraTexts,
     ...cards.map((c) => c.body),
   ]);
@@ -438,6 +744,8 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
     [snapshotLinkDesc, ...cards.map((c) => c.link_description)],
     ' | ',
   );
+
+  const ctaText = snapshotCtaText || cardCtaTexts[0] || '';
 
   const mediaType =
     videoUrls.length > 0
@@ -479,44 +787,105 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
 }
 
 /**
+ * Merges a newly observed normalized ad record into an existing one (preserving max
+ * collation_count and richest text/media/platform metadata).
+ */
+export function mergeNormalizedAd(existing, incoming) {
+  if (!existing) return incoming;
+  if (!incoming) return existing;
+
+  existing.collation_count = Math.max(
+    Number(existing.collation_count) || 1,
+    Number(incoming.collation_count) || 1,
+  );
+
+  if (!existing.page_id && incoming.page_id) existing.page_id = incoming.page_id;
+  if (!existing.page_name && incoming.page_name) existing.page_name = incoming.page_name;
+  if (!existing.start_date && incoming.start_date) existing.start_date = incoming.start_date;
+  if (!existing.body && incoming.body) existing.body = incoming.body;
+  if (!existing.link_title && incoming.link_title) existing.link_title = incoming.link_title;
+  if (!existing.link_caption && incoming.link_caption) existing.link_caption = incoming.link_caption;
+  if (!existing.link_description && incoming.link_description) {
+    existing.link_description = incoming.link_description;
+  }
+  if (!existing.cta_text && incoming.cta_text) existing.cta_text = incoming.cta_text;
+  if (!existing.link_url && incoming.link_url) existing.link_url = incoming.link_url;
+  if (!existing.page_profile_uri && incoming.page_profile_uri) {
+    existing.page_profile_uri = incoming.page_profile_uri;
+  }
+  if (!existing.page_library_url && incoming.page_library_url) {
+    existing.page_library_url = incoming.page_library_url;
+  }
+
+  const unionStrings = (base = [], extra = []) => {
+    const out = Array.isArray(base) ? [...base] : [];
+    for (const item of Array.isArray(extra) ? extra : []) {
+      if (item && !out.includes(item)) out.push(item);
+    }
+    return out;
+  };
+
+  existing.source_image_urls = unionStrings(existing.source_image_urls, incoming.source_image_urls);
+  existing.source_video_urls = unionStrings(existing.source_video_urls, incoming.source_video_urls);
+  existing.source_video_poster_urls = unionStrings(
+    existing.source_video_poster_urls,
+    incoming.source_video_poster_urls,
+  );
+  existing.platforms = unionStrings(existing.platforms, incoming.platforms);
+  existing.extra_texts = unionStrings(existing.extra_texts, incoming.extra_texts);
+
+  if ((!existing.cards || existing.cards.length === 0) && incoming.cards?.length > 0) {
+    existing.cards = incoming.cards;
+  }
+
+  if (existing.media_type === 'unknown') {
+    existing.media_type =
+      existing.source_video_urls.length > 0
+        ? 'video'
+        : (existing.cards?.length || 0) > 1 || existing.source_image_urls.length > 1
+          ? 'carousel'
+          : existing.source_image_urls.length > 0
+            ? 'image'
+            : 'unknown';
+  }
+
+  return existing;
+}
+
+/**
  * Parses a `/api/graphql` HTTP response body (handles Meta's `for (;;);` prefix and NDJSON chunks).
  * Returns deduplicated normalized ad records.
  */
 export function parseGraphQLResponseText(responseText) {
-  if (typeof responseText !== 'string' || !responseText.trim()) return [];
-  const cleaned = responseText.replace(/^\s*for\s*\(\s*;\s*;\s*\)\s*;\s*/, '').trim();
-  const parsedObjects = [];
-
-  // Try whole-body JSON first; fall back to newline-delimited JSON chunks
-  try {
-    parsedObjects.push(JSON.parse(cleaned));
-  } catch {
-    for (const line of cleaned.split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) continue;
-      try {
-        parsedObjects.push(JSON.parse(trimmed));
-      } catch {
-        // Ignore non-JSON chunk
-      }
-    }
-  }
-
+  const parsedObjects = parseJsonPayloads(responseText);
+  if (parsedObjects.length === 0) return [];
   return deduplicateNormalizedAds(parsedObjects);
 }
 
 /**
  * Parses initial SSR HTML from Meta Ad Library page, extracting embedded `<script type="application/json">`
- * payloads and normalizing all ad records found.
+ * payloads along with ad-search pagination metadata (`hasSearchConnection`, `hasNextPage`, `totalCount`).
+ * Properly detects 0-ad pages whose `search_results_connection` has `edges: []` and no `ad_archive_id`.
  */
-export function parseSsrHtml(html) {
-  if (typeof html !== 'string' || !html) return [];
+export function parseSsrHtmlWithMeta(html) {
+  if (typeof html !== 'string' || !html) {
+    return { ads: [], hasSearchConnection: false, hasNextPage: null, totalCount: null };
+  }
   const parsedObjects = [];
   const scriptRe = /<script[^>]*type=["']application\/json["'][^>]*>([\s\S]*?)<\/script>/gi;
   let match;
   while ((match = scriptRe.exec(html)) !== null) {
     const content = match[1].trim();
-    if (!content || (!content.includes('ad_archive_id') && !content.includes('adArchiveID') && !content.includes('adArchiveId'))) {
+    if (
+      !content ||
+      (!content.includes('ad_archive_id') &&
+        !content.includes('adArchiveID') &&
+        !content.includes('adArchiveId') &&
+        !content.includes('search_results_connection') &&
+        !content.includes('searchResultsConnection') &&
+        !content.includes('ad_library_search_results') &&
+        !content.includes('adLibrarySearchResults'))
+    ) {
       continue;
     }
     try {
@@ -525,7 +894,22 @@ export function parseSsrHtml(html) {
       // Ignore malformed script tag
     }
   }
-  return deduplicateNormalizedAds(parsedObjects);
+  const { hasSearchConnection, hasNextPage, totalCount } =
+    inspectPaginationContainers(parsedObjects);
+  return {
+    ads: deduplicateNormalizedAds(parsedObjects),
+    hasSearchConnection,
+    hasNextPage,
+    totalCount,
+  };
+}
+
+/**
+ * Parses initial SSR HTML from Meta Ad Library page, extracting embedded `<script type="application/json">`
+ * payloads and normalizing all ad records found.
+ */
+export function parseSsrHtml(html) {
+  return parseSsrHtmlWithMeta(html).ads;
 }
 
 /**
@@ -543,18 +927,7 @@ export function deduplicateNormalizedAds(parsedObjects) {
       if (!existing) {
         byId.set(normalized.ad_archive_id, normalized);
       } else {
-        existing.collation_count = Math.max(existing.collation_count, normalized.collation_count);
-        if (!existing.body && normalized.body) existing.body = normalized.body;
-        if (!existing.link_title && normalized.link_title) existing.link_title = normalized.link_title;
-        if (existing.source_image_urls.length === 0 && normalized.source_image_urls.length > 0) {
-          existing.source_image_urls = normalized.source_image_urls;
-        }
-        if (existing.source_video_urls.length === 0 && normalized.source_video_urls.length > 0) {
-          existing.source_video_urls = normalized.source_video_urls;
-        }
-        if (existing.platforms.length === 0 && normalized.platforms.length > 0) {
-          existing.platforms = normalized.platforms;
-        }
+        mergeNormalizedAd(existing, normalized);
       }
     }
   }

@@ -89,6 +89,9 @@ export function getConfig(env = process.env) {
       headless: (env.PLAYWRIGHT_HEADLESS || 'true').toLowerCase() !== 'false',
       maxScrolls: Number.parseInt(env.CRAWLER_MAX_SCROLLS || '80', 10) || 80,
       scrollWaitMs: Number.parseInt(env.CRAWLER_SCROLL_WAIT_MS || '1800', 10) || 1800,
+      blockHeavyAssets: (env.CRAWLER_BLOCK_HEAVY_ASSETS || 'true').toLowerCase() !== 'false',
+      rateLimitCooldownMs:
+        Number.parseInt(env.CRAWLER_RATE_LIMIT_COOLDOWN_MS || '15000', 10) || 15000,
     },
     discovery: {
       trackABatch: Number.parseInt(env.DISCOVERY_TRACK_A_BATCH || '15', 10) || 15,

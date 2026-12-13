@@ -90,7 +90,7 @@ const stateStore = new StateStore(config.paths);
 
 console.log(`正在解析並反查真實 view_all_page_id：${opts.input}`);
 try {
-  const resolved = await resolveCanonicalPageId(opts.input);
+  const resolved = await resolveCanonicalPageId(opts.input, { playwrightFallback: true });
   const record = stateStore.upsertPage({
     page_id: resolved.pageId,
     page_name: opts.page_name || resolved.pageName || '',
