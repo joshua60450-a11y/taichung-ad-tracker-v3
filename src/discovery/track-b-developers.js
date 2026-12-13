@@ -1,9 +1,16 @@
 import path from 'node:path';
 import { readJsonSafe } from '../utils/fs-atomic.js';
+import { normalizeForMatch } from '../utils/text.js';
 
 /**
  * Discovery Track B: Taichung Developer & Sales-Agency Master Roster Rotation.
  */
+
+const ROLE_PRIORITY = Object.freeze({
+  taichung_developer: 1,
+  multi_city_developer: 2,
+  sales_agency: 3,
+});
 
 export function loadDeveloperRoster(seedsDir) {
   const rosterPath = path.join(seedsDir, 'taichung-developers.json');
@@ -13,13 +20,30 @@ export function loadDeveloperRoster(seedsDir) {
     sales_agencies: [],
   });
 
-  const entries = [
-    ...(data.local_developers || []).map((name) => ({ name, role: 'taichung_developer' })),
-    ...(data.multi_city_developers || []).map((name) => ({ name, role: 'multi_city_developer' })),
-    ...(data.sales_agencies || []).map((name) => ({ name, role: 'sales_agency' })),
+  const groups = [
+    [data.local_developers, 'taichung_developer'],
+    [data.multi_city_developers, 'multi_city_developer'],
+    [data.sales_agencies, 'sales_agency'],
   ];
 
-  return entries;
+  const byKey = new Map();
+  for (const [list, role] of groups) {
+    if (!Array.isArray(list)) continue;
+    for (const rawName of list) {
+      if (typeof rawName !== 'string') continue;
+      const name = normalizeForMatch(rawName);
+      if (!name) continue;
+      const key = name.toLowerCase();
+      const existing = byKey.get(key);
+      if (!existing) {
+        byKey.set(key, { name, role });
+      } else if (ROLE_PRIORITY[role] > ROLE_PRIORITY[existing.role]) {
+        existing.role = role;
+      }
+    }
+  }
+
+  return Array.from(byKey.values());
 }
 
 /**
@@ -31,6 +55,8 @@ const AMBIGUOUS_BRAND_STEMS = new Set([
   '有富', '創意家', '簡創', '凱爾', '大境', '品山', '北鑫', '林泰',
   '和宜', '和築', '佳泰', '佳茂', '大華', '立彩', '永福', '富來',
   '承園', '京日', '大熊', '新業', '統一', '遠東', '新光', '富邦',
+  '勝發', '長安', '方舟', '生活家', '日興', '正佳', '順福', '福寶',
+  '永宏', '誠居', '木東', '百共', '思創', '和瑞', '巨陽',
 ]);
 
 const CORPORATE_SUFFIX_RE =
@@ -68,12 +94,16 @@ export function buildTrackBQueries(rosterEntries, { cursor = 0, batchSize = 8 } 
     return { queries: [], nextCursor: 0, totalEntries: 0 };
   }
 
-  const count = Math.min(batchSize, rosterEntries.length);
+  const safeCursor =
+    ((Number.isInteger(cursor) ? cursor : 0) % rosterEntries.length + rosterEntries.length) %
+    rosterEntries.length;
+  const safeBatchSize = Math.max(0, Number.isInteger(batchSize) ? batchSize : 8);
+  const count = Math.min(safeBatchSize, rosterEntries.length);
   const queries = [];
   const seenQueries = new Set();
 
   for (let i = 0; i < count; i += 1) {
-    const idx = (cursor + i) % rosterEntries.length;
+    const idx = (safeCursor + i) % rosterEntries.length;
     const entry = rosterEntries[idx];
     const query = deriveDeveloperSearchQuery(entry);
     if (!query || seenQueries.has(query)) continue;
@@ -93,7 +123,7 @@ export function buildTrackBQueries(rosterEntries, { cursor = 0, batchSize = 8 } 
 
   return {
     queries,
-    nextCursor: (cursor + count) % rosterEntries.length,
+    nextCursor: (safeCursor + count) % rosterEntries.length,
     totalEntries: rosterEntries.length,
   };
 }
