@@ -9,7 +9,7 @@
     { "project_name": "寶輝THE TOWER", "district": "西屯區", "zone": "中科特區", "developer": "寶輝建設", "filing_id": "TC-PS-004" },
     { "project_name": "國泰MOST+", "district": "北屯區", "zone": "十四期重劃區", "developer": "國泰建設", "filing_id": "TC-PS-005" },
     { "project_name": "惠宇MY PARK", "district": "南屯區", "zone": "十三期重劃區", "developer": "惠宇建設", "filing_id": "TC-PS-006" },
-    { "project_name": "順天MR.L", "district": "北屯區", "zone": "十四期重劃區", "developer": "順天建設", "filing_id": "TC-PS-007" },
+    { "project_name": "順天MR.L", "district": "南屯區", "zone": "十三期重劃區", "developer": "順天建設", "filing_id": "TC-PS-007" },
     { "project_name": "陸府續森", "district": "北屯區", "zone": "水湳經貿園區", "developer": "陸府建設", "filing_id": "TC-PS-008" },
     { "project_name": "達麗新高鐵", "district": "烏日區", "zone": "烏日高鐵特區", "developer": "達麗建設", "filing_id": "TC-PS-009" },
     { "project_name": "遠雄幸福成", "district": "梧棲區", "zone": "台中港市鎮中心", "developer": "遠雄建設", "filing_id": "TC-PS-010" },
@@ -74,6 +74,8 @@
     { "project_name": "日升樂築", "district": "太平區", "zone": "", "developer": "日升建設", "filing_id": "TC-PS-069" },
     { "project_name": "富德星耀", "district": "沙鹿區", "zone": "", "developer": "富德建設", "filing_id": "TC-PS-070" },
     { "project_name": "總太V1", "district": "烏日區", "zone": "烏日高鐵特區", "developer": "總太地產", "filing_id": "TC-PS-071" },
-    { "project_name": "亞昕康橋大道", "district": "大里區", "zone": "", "developer": "亞昕建設", "filing_id": "TC-PS-072" }
+    { "project_name": "亞昕康橋大道", "district": "大里區", "zone": "", "developer": "亞昕建設", "filing_id": "TC-PS-072" },
+    { "project_name": "寶唐植未來", "district": "", "zone": "", "developer": "寶唐建設", "filing_id": "TC-PS-073" },
+    { "project_name": "亞昕一緻", "district": "北屯區", "zone": "崇德商圈", "developer": "亞昕建設", "filing_id": "TC-PS-074" }
   ]
 }

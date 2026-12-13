@@ -115,13 +115,16 @@ esac
 
 mkdir -p "${HOME_DIR}/Library/LaunchAgents" "${PROJECT_DIR}/logs" "${PROJECT_DIR}/.cache"
 touch "${PROJECT_DIR}/logs/crawler.log" \
+      "${PROJECT_DIR}/logs/auditor.log" \
       "${PROJECT_DIR}/logs/launchd.stdout.log" \
-      "${PROJECT_DIR}/logs/launchd.stderr.log"
+      "${PROJECT_DIR}/logs/launchd.stderr.log" \
+      "${PROJECT_DIR}/logs/auditor.stdout.log" \
+      "${PROJECT_DIR}/logs/auditor.stderr.log"
 chmod +x "${PROJECT_DIR}/scripts/"*.sh
-echo "  ✓ 已建立 logs/crawler.log 與執行權限"
+echo "  ✓ 已建立 logs/crawler.log、logs/auditor.log 與執行權限"
 
 echo ""
-echo "=== [5/5] 安裝並啟用 macOS launchd 定時排程 ==="
+echo "=== [5/5] 安裝並啟用 macOS launchd 雙排程 ==="
 # 收集 node / npm / git / gh 所在目錄寫入 launchd PATH（相容 nvm / fnm / volta / homebrew）
 EXTRA_PATHS=""
 for tool in node npm git gh; do
@@ -135,53 +138,69 @@ for tool in node npm git gh; do
 done
 EXTRA_PATHS="${EXTRA_PATHS:-/opt/homebrew/bin}"
 
-PLIST_TEMPLATE="${PROJECT_DIR}/launchd/com.taichung.adtracker.plist.template"
-PLIST_DEST="${HOME_DIR}/Library/LaunchAgents/${LABEL}.plist"
+AUDITOR_LABEL="com.taichung.adtracker.auditor"
 
-sed \
-  -e "s|__PROJECT_DIR__|${PROJECT_DIR}|g" \
-  -e "s|__HOME_DIR__|${HOME_DIR}|g" \
-  -e "s|__USER_NAME__|${USER_NAME}|g" \
-  -e "s|__EXTRA_PATHS__|${EXTRA_PATHS}|g" \
-  "${PLIST_TEMPLATE}" > "${PLIST_DEST}"
+install_agent_plist() {
+  local agent_label="$1"
+  local plist_template="$2"
+  local schedule_desc="$3"
+  local plist_dest="${HOME_DIR}/Library/LaunchAgents/${agent_label}.plist"
 
-if command -v plutil >/dev/null 2>&1; then
-  plutil -lint "${PLIST_DEST}" >/dev/null
-fi
+  sed \
+    -e "s|__PROJECT_DIR__|${PROJECT_DIR}|g" \
+    -e "s|__HOME_DIR__|${HOME_DIR}|g" \
+    -e "s|__USER_NAME__|${USER_NAME}|g" \
+    -e "s|__EXTRA_PATHS__|${EXTRA_PATHS}|g" \
+    "${plist_template}" > "${plist_dest}"
 
-if [[ "$(uname -s)" == "Darwin" ]]; then
-  # 相容新版 macOS (bootout / enable / bootstrap) 與舊版 (unload / load)
-  launchctl bootout "gui/${USER_UID}/${LABEL}" >/dev/null 2>&1 || true
-  launchctl bootout "gui/${USER_UID}" "${PLIST_DEST}" >/dev/null 2>&1 || true
-  launchctl unload "${PLIST_DEST}" >/dev/null 2>&1 || true
-
-  launchctl enable "gui/${USER_UID}/${LABEL}" >/dev/null 2>&1 || true
-  if ! launchctl bootstrap "gui/${USER_UID}" "${PLIST_DEST}" >/dev/null 2>&1; then
-    launchctl load -w "${PLIST_DEST}"
+  if command -v plutil >/dev/null 2>&1; then
+    plutil -lint "${plist_dest}" >/dev/null
   fi
 
-  echo "  ✓ 已成功載入排程：${PLIST_DEST}"
-  echo "  ✓ 定時執行時間：每日台灣時間 11:00 與 17:30"
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    # 相容新版 macOS (bootout / enable / bootstrap) 與舊版 (unload / load)
+    launchctl bootout "gui/${USER_UID}/${agent_label}" >/dev/null 2>&1 || true
+    launchctl bootout "gui/${USER_UID}" "${plist_dest}" >/dev/null 2>&1 || true
+    launchctl unload "${plist_dest}" >/dev/null 2>&1 || true
 
-  if [[ "${RUN_NOW}" == "true" ]]; then
-    echo ""
-    echo "=== 正在立即啟動一次背景排程測試 (--run-now) ==="
-    if ! launchctl kickstart -k "gui/${USER_UID}/${LABEL}" >/dev/null 2>&1; then
-      launchctl start "${LABEL}"
+    launchctl enable "gui/${USER_UID}/${agent_label}" >/dev/null 2>&1 || true
+    if ! launchctl bootstrap "gui/${USER_UID}" "${plist_dest}" >/dev/null 2>&1; then
+      launchctl load -w "${plist_dest}"
     fi
-    sleep 2
-    if [[ -f "${PROJECT_DIR}/.cache/crawler.pid" ]]; then
-      RUNNING_PID="$(cat "${PROJECT_DIR}/.cache/crawler.pid" 2>/dev/null || true)"
-      echo "  ✓ 背景排程已成功啟動！(PID=${RUNNING_PID})"
-    fi
-    echo "  最近日誌輸出："
-    tail -n 10 "${PROJECT_DIR}/logs/crawler.log" "${PROJECT_DIR}/logs/launchd.stderr.log" 2>/dev/null || true
+
+    echo "  ✓ 已成功載入排程：${plist_dest}"
+    echo "    執行時間：${schedule_desc}"
+  else
+    echo "  （非 macOS 環境，已產生 plist 設定檔：${plist_dest} — ${schedule_desc}）"
   fi
-else
-  echo "  （非 macOS 環境，已產生 plist 設定檔：${PLIST_DEST}）"
+}
+
+install_agent_plist \
+  "${LABEL}" \
+  "${PROJECT_DIR}/launchd/com.taichung.adtracker.plist.template" \
+  "每日台灣時間 11:00 與 17:30（全量抓取＋排空待審佇列）"
+
+install_agent_plist \
+  "${AUDITOR_LABEL}" \
+  "${PROJECT_DIR}/launchd/com.taichung.adtracker.auditor.plist.template" \
+  "每日台灣時間 08:00、14:00、20:00 與 23:30（輕量 --audit-only --drain-all）"
+
+if [[ "$(uname -s)" == "Darwin" ]] && [[ "${RUN_NOW}" == "true" ]]; then
+  echo ""
+  echo "=== 正在立即啟動一次背景排程測試 (--run-now) ==="
+  if ! launchctl kickstart -k "gui/${USER_UID}/${LABEL}" >/dev/null 2>&1; then
+    launchctl start "${LABEL}"
+  fi
+  sleep 2
+  if [[ -f "${PROJECT_DIR}/.cache/crawler.pid" ]]; then
+    RUNNING_PID="$(cat "${PROJECT_DIR}/.cache/crawler.pid" 2>/dev/null || true)"
+    echo "  ✓ 背景排程已成功啟動！(PID=${RUNNING_PID})"
+  fi
+  echo "  最近日誌輸出："
+  tail -n 10 "${PROJECT_DIR}/logs/crawler.log" "${PROJECT_DIR}/logs/launchd.stderr.log" 2>/dev/null || true
 fi
 
 echo ""
 echo "常用檢查指令（可直接複製貼上）："
-echo "  npm run schedule:status   查看排程是否載入、是否正在跑、最新更新時間與日誌"
+echo "  npm run schedule:status   查看雙排程是否載入、是否正在跑、最新更新時間與日誌"
 echo "  npm run schedule:logs     即時觀看爬蟲進度（按 Ctrl+C 結束觀看，不會中斷背景爬蟲）"

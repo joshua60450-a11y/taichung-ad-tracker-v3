@@ -19,7 +19,7 @@ const LEAD_FORM_LABEL_RE =
   /^(?:Full name|Phone number|Email|City|Phone|Name|Inbox URL|姓名|名字|貴賓姓名|電話|手機|聯絡電話|聯繫電話|居住地|居住區域|居住地區|目前居住地區|所在城市|電子郵件|方便聯繫時間|聯繫時間|聯絡時間|方便聯絡時間|方便聯絡時段|方便聯絡的時段|方便連絡的時間|方便連繫時間|希望專人聯絡時間|希望專人聯絡時段|僅假日方便|購屋用途|需求坪數|需求房型|房型需求|需求房)[？?:：]?$/i;
 
 const LEAD_FORM_BOILERPLATE_RE =
-  /請留下您的聯絡資訊|請留下您的基本資料|預約資訊填妥送出後[，,]?\s*請靜候專人回電|的條款與條件[。.]?$|隱私權?政策|隱私權?聲明|Visit\s+.+?'s\s+Privacy|個人資料蒐集聲明|表單已成功提交|您的預約資料已送出|感謝您的預約[，,]?\s*請靜待專人|感謝[你您][，,]?\s*已提交表單|感謝[你您][，,]?\s*已收到您的預約[。.]?$|[你您](?:現在)?可(?:以)?瀏覽我們的網站或離開表單|請在下方輸入您的資料|請留下聯絡資訊[，,]?\s*將請專人與您聯繫|我們將使用您的聯絡資料為您|Terms and Conditions for\s+|'s Privacy Policy|^請問(?:您的?)?(?:購屋用途|購屋預算|需求坪數|需求房型|現居地|居住的?區域)|^在下方提供資料以深入瞭解[。.]?$|^(?:將有專[人員]與您聯[繫絡]|我們將盡快與[你您]聯[繫絡])[。.!！]?$/i;
+  /請留下您的聯絡資訊|請留下您的基本資料|請輸入您的基本資料|資料將做為預約賞屋使用[，,]?\s*請填寫正確資訊|^如何稱呼您[？?]?$|^您的手機號碼[？?]?$|^查看.+粉絲專頁$|我們將派專員與您聯繫|也歡迎您點擊下方按鈕前往官方網站了解更多|預約資訊填妥送出後[，,]?\s*請靜候專人回電|的條款與條件[。.]?$|隱私權?政策|隱私權?聲明|Visit\s+.+?'s\s+Privacy|個人資料蒐集聲明|表單已成功提交|您的預約資料已送出|感謝您的預約[，,]?\s*請靜待專人|感謝[你您][，,]?\s*已提交表單|感謝[你您][，,]?\s*已收到您的預約[。.]?$|[你您](?:現在)?可(?:以)?瀏覽我們的網站或離開表單|請在下方輸入您的資料|請留下聯絡資訊[，,]?\s*將請專人與您聯繫|我們將使用您的聯絡資料為您|Terms and Conditions for\s+|'s Privacy Policy|^請問(?:您的?)?(?:購屋用途|購屋預算|需求坪數|需求房型|現居地|居住的?區域)|^在下方提供資料以深入瞭解[。.]?$|^(?:將有專[人員]與您聯[繫絡]|我們將盡快與[你您]聯[繫絡])[。.!！]?$/i;
 
 const HOUSING_COPY_GUARD_RE =
   /(?:04-[23]|接待會館|接待中心|\d+[~～\-]\d+坪|預約專線|洽詢專線)/;
@@ -31,11 +31,7 @@ const LEGAL_POLICY_GUARD_RE = /一、個人資料之蒐集目的|個人資料保
 export function isMetaLeadFormBoilerplate(text) {
   const norm = normalizeForMatch(text || '');
   if (!norm) return false;
-  if (
-    norm.includes('個人資料蒐集聲明') &&
-    HOUSING_COPY_GUARD_RE.test(norm) &&
-    !LEGAL_POLICY_GUARD_RE.test(norm)
-  ) {
+  if (HOUSING_COPY_GUARD_RE.test(norm) && !LEGAL_POLICY_GUARD_RE.test(norm)) {
     return false;
   }
   return LEAD_FORM_LABEL_RE.test(norm) || LEAD_FORM_BOILERPLATE_RE.test(norm);

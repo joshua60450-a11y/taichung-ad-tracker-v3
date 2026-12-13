@@ -169,6 +169,7 @@ export async function crawlAdLibraryTarget(
     pageId = null,
     query = null,
     activeStatus = 'active',
+    country = 'TW',
     maxScrolls = 80,
     scrollWaitMs = 1800,
     initialWaitMs = 2500,
@@ -176,7 +177,7 @@ export async function crawlAdLibraryTarget(
     expectAuth = false,
   },
 ) {
-  const url = buildAdLibraryUrl({ pageId, query, activeStatus });
+  const url = buildAdLibraryUrl({ pageId, query, activeStatus, country });
   let page;
   try {
     page = await context.newPage();

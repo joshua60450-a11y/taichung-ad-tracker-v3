@@ -55,6 +55,21 @@ export const PAGE_NAME_INDUSTRY_BLACKLIST_RE = new RegExp(
     '開運', '風水', '樂活家族',
     '小說館', '小說', '書城', '漫畫', '手遊', '遊戲', '博弈',
     '律師事務所', '會計師事務所', '婚紗攝影', '寵物美容', '動物醫院', '獸醫院', '旅行社',
+    // Additional non-housing pages caught in Discovery pending backlog (page_name only!)
+    '眼鏡', '鍋物', '鐵板燒', '經銷商', '家居', '北歐美學', '系統設計', '整形外科', '商務中心',
+    '瑪莎拉蒂', 'Maserati', '遠雄廣場', '統領廣場', '購物廣場', '百貨廣場', '廣場台中店',
+    '\\bspa\\b', '養生館', '旅遊', '假期', 'Traveling', '遊學', '車體包膜', '汽車包膜', '方向盤',
+    '新聞雲', '新聞台', '新聞網', '髮型師', '燙髮', '染髮', '蟲害', '除蟲', '病媒防治',
+    '保險好管家', '醫院', '健康管理中心', '健檢中心', '潛水', '浮潛', '淋浴拉門', '玻璃工程',
+    '職業工會', '紗窗', '能量屋',
+    // Wave 1 zero-collision non-housing patterns from pending.json audit (page_name only!)
+    '\\bDesign\\b', '設計裝修', '室內裝修', '裝修設計', '國際設計', '設計事務所',
+    '望高莊園', '房產俱樂部', 'Nagaileben', '日商永井', '梨寶Leeboa', '系排培力', '薇薇weiisly',
+    '木工', '製鋁', '傢飾', '家事管理', '電子鎖', '居家先生', '組合屋',
+    '汽車', '車體護理', '隔熱紙', '制震桿', '機場接送', '太古福斯', '\\bSubaru\\b', '\\bHyundai\\b',
+    '婚紗', '\\bWedding\\b', '喜餅', '宴會廳', '羊肉爐', '鹹水雞', '製麵', '露營', 'glamping', '氣球',
+    '美學中心', '綜合美體', '健康管理機構', '培訓機構', '格鬥', '滑雪', '游泳', '鐘錶', '洋服', '\\bTailor\\b',
+    '書局', '公職', '長榮航空', 'Cathay Pacific', '數位多媒體', '法律協會', '沐夏會館', 'FunNow',
   ].join('|'),
   'i',
 );
@@ -100,6 +115,7 @@ const MULTI_CITY_CORPORATE_PATTERNS = [
   /^住展(?:房屋網|雜誌)?$/i,
   /^1510\s*房產/i,
   /^土地婆/i,
+  /^興富發\s*品味生活誌$/i,
 ];
 
 /**
@@ -126,7 +142,7 @@ export const NON_TAICHUNG_TRANSIT_MARKERS_RE =
  * Notice: 信義房屋 is excluded, while 信義代銷 is NOT in this list and is explicitly allowed.
  */
 export const RESALE_BROKER_CHAIN_RE =
-  /信義房屋|永慶房屋|永慶不動產|台灣房屋|住商不動產|中信房屋|21世紀不動產|東森房屋|太平洋房屋|有巢氏房屋|台慶不動產|大家房屋|全國不動產|群義房屋|中信仲介|樂屋網|好房網|591中古屋|幸福家不動產|南北房屋/i;
+  /信義房屋|永慶房屋|永慶不動產|永義房屋|台灣房屋|住商不動產|中信房屋|21世紀不動產|東森房屋|太平洋房屋|有巢氏房屋|台慶不動產|大家房屋|全國不動產|群義房屋|中信仲介|樂屋網|好房網|591中古屋|幸福家不動產|南北房屋/i;
 
 /**
  * Strong single-trigger resale / individual-broker ad copy indicators.
@@ -198,7 +214,7 @@ export const OUTER_COUNTY_PATTERNS = [
 
   // Northern Taiwan
   '台北市', '臺北市', '新北市', '基隆市?', '桃園市', '桃園區', '中壢區?', '青埔', '八德區?', '蘆竹區?', '南崁',
-  '龜山區?', 'A7重劃區', '林口區?', '板橋區?', '中和區', '永和區', '新店區', '新莊區', '淡水區?', '土城區?',
+  '龜山區?', 'A7重劃區', '林口區?', '板橋區?', '中和區', '永和區', '新店區', '新莊(?:副都心|區|浮世繪|重劃|頭前|塭仔圳|中原|幸福|丹鳳|迴龍)', '淡水區?', '土城區?',
   '汐止區?', '三峽區?', '鶯歌區?', '樹林區?', '五股區?', '泰山區?', '蘆洲區?', '內湖區?', '南港區?', '士林區?', '北投區?',
   '信義計畫區', '松山區?', '萬華區?', '中山區(?!路)', '大同區',
   '新竹市', '新竹縣', '竹北市?', '竹東鎮?', '湖口鄉?', '新豐鄉?', '關埔重劃區?', '高鐵新竹', '竹科(?!台中)',
@@ -206,9 +222,9 @@ export const OUTER_COUNTY_PATTERNS = [
   // Southern / Eastern / Offshore Taiwan
   '雲林縣', '斗六市?', '虎尾鎮?', '斗南鎮?', '麥寮',
   '嘉義市', '嘉義縣', '嘉義大林', '大林鎮', '太保市?', '朴子市?', '民雄鄉?',
-  '台南市', '臺南市', '安平區?', '善化區?', '南科特區?', '歸仁區?', '仁德區?', '永康區?', '安南區', '東區虎尾寮', '九份子',
+  '台南市', '臺南市', '安平區?', '善化區?', '南科特區?', '歸仁區?', '仁德區?', '永康區?', '安南區', '東區虎尾寮', '虎尾寮', '九份子',
   '高雄市', '左營區?', '楠梓區?', '鼓山區?', '橋頭區?', '仁武區?', '鳳山區?', '苓雅區?', '前鎮區?', '三民區?', '小港區?', '岡山區?', '亞灣區?', '美術館特區高雄',
-  '屏東縣', '屏東市', '潮州鎮?', '東港鎮?',
+  '屏東縣', '屏東市', '潮州鎮?', '東港鎮?', '九如鄉',
   '宜蘭縣', '宜蘭市', '羅東鎮?', '礁溪鄉?',
   '花蓮縣', '花蓮市', '吉安鄉?',
   '台東縣', '臺東縣', '台東市', '臺東市',
@@ -228,16 +244,24 @@ export const TAICHUNG_COMMUTE_BAIT_RE =
  * Explicit site-address indicator for an outer county, e.g. "基地位於彰化員林", "接待會館：南投草屯"
  */
 const OUTER_SITE_PREFIX_RE = new RegExp(
-  `(?:基地|位置|地址|接待會館|接待中心|賞屋地址|座落|坐落|位於|插旗|首推|重磅進駐)[^\\n。]{0,14}(?:${OUTER_COUNTY_PATTERNS.join('|')})`,
+  `(?:基地|位置|位址|地址|接待會館|接待中心|賞屋地址|座落|坐落|位於|插旗|首推|重磅進駐)[^\\n。]{0,14}(?:${OUTER_COUNTY_PATTERNS.join('|')})`,
   'i',
 );
 
 /**
  * Strong positive Taichung physical-site evidence (29 districts or exclusive Taichung zones).
- * Excludes bare "大安區" unless prefixed by 台中/臺中 so Taipei 大安區 never triggers positive Taichung evidence.
+ * Excludes bare "大安區" unless prefixed by 台中/臺中 so Taipei 大安區 never triggers positive Taichung evidence,
+ * and prevents outer-city prefixed directional districts (e.g. 臺北西區 / 台北東區 / 台南東區) from matching.
  */
+const AMBIGUOUS_DIRECTION_DISTRICTS = new Set(['中區', '東區', '南區', '西區', '北區']);
+const OUTER_CITY_PREFIX_LOOKBEHIND =
+  '(?<!台北市?|臺北市?|新北市?|桃園市?|新竹[市縣]?|苗栗|彰化|南投|雲林|嘉義市?|台南市?|臺南市?|高雄市?|屏東|宜蘭|花蓮|台東|臺東|台灣|臺灣)';
 const TAICHUNG_EXPLICIT_DISTRICTS_PATTERN = TAICHUNG_DISTRICTS.filter((d) => d !== '大安區')
-  .map((d) => `(?:臺中市?|台中市?)?${d}`)
+  .map((d) =>
+    AMBIGUOUS_DIRECTION_DISTRICTS.has(d)
+      ? `(?:臺中市?|台中市?)?${OUTER_CITY_PREFIX_LOOKBEHIND}${d}`
+      : `(?:臺中市?|台中市?)?${d}`,
+  )
   .join('|');
 
 const TAICHUNG_ZONES_PATTERN = TAICHUNG_ZONES.join('|');
@@ -250,7 +274,7 @@ export const TAICHUNG_SITE_EVIDENCE_RE = new RegExp(
 /**
  * Individual broker / portal page_name markers (evaluated ONLY on `page_name`, never `body`).
  */
-export const PAGE_NAME_BROKER_RE = /房仲|仲介|店長|591房屋交易網|賣房|那一間房|擇居誌|永慶|住商|中信房屋|台灣房屋/i;
+export const PAGE_NAME_BROKER_RE = /房仲|仲介|店長|591房屋交易網|賣房|那一間房|擇居誌|永慶|住商|中信房屋|台灣房屋|信義全球資產|大台中地產網|找好房/i;
 
 /**
  * Broad zero-false-positive real-estate / housing relevance pattern (verified 0/677 false kills
@@ -348,7 +372,7 @@ export function prefilterAd(ad, options = {}) {
 
   // 1. Non-real-estate industry blacklist: STRICTLY scans ONLY `page_name`!
   //    Never scans link_title / body / cards / extra_texts to protect lifestyle/amenity copy.
-  if (pageCategory !== 'taichung_project' && !signals.isAllowedAgency && pageName) {
+  if (pageCategory !== 'taichung_project' && pageName) {
     const industryMatch = pageName.match(PAGE_NAME_INDUSTRY_BLACKLIST_RE);
     if (industryMatch) {
       return {
@@ -501,10 +525,16 @@ export function prefilterAd(ad, options = {}) {
       new RegExp(TAICHUNG_COMMUTE_BAIT_RE.source, 'gi'),
       '',
     );
+    const isTainanHuweiliao =
+      pageCategory !== 'taichung_project' &&
+      /虎尾寮/i.test(fullText) &&
+      !/台中|臺中/.test(fullText) &&
+      !hasTaichungPhone;
     const hasPositiveTaichungSite =
-      hasTaichungPhone ||
-      TAICHUNG_SITE_EVIDENCE_RE.test(pageName) ||
-      TAICHUNG_SITE_EVIDENCE_RE.test(textWithoutCommuteBait);
+      !isTainanHuweiliao &&
+      (hasTaichungPhone ||
+        TAICHUNG_SITE_EVIDENCE_RE.test(pageName) ||
+        TAICHUNG_SITE_EVIDENCE_RE.test(textWithoutCommuteBait));
 
     if (!hasPositiveTaichungSite) {
       return {

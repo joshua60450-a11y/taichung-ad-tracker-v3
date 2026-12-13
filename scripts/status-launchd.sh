@@ -10,10 +10,15 @@ PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${PROJECT_DIR}"
 
 LABEL="com.taichung.adtracker"
+AUDITOR_LABEL="com.taichung.adtracker.auditor"
 PLIST_DEST="${HOME}/Library/LaunchAgents/${LABEL}.plist"
+AUDITOR_PLIST_DEST="${HOME}/Library/LaunchAgents/${AUDITOR_LABEL}.plist"
 PID_FILE="${PROJECT_DIR}/.cache/crawler.pid"
+AUDITOR_PID_FILE="${PROJECT_DIR}/.cache/auditor.pid"
 MAIN_LOG="${PROJECT_DIR}/logs/crawler.log"
+AUDITOR_LOG="${PROJECT_DIR}/logs/auditor.log"
 ERR_LOG="${PROJECT_DIR}/logs/launchd.stderr.log"
+AUDITOR_ERR_LOG="${PROJECT_DIR}/logs/auditor.stderr.log"
 
 echo "=============================================================="
 echo " 台中新建案 Meta 廣告追蹤系統 — 排程與自動更新狀態檢查"
@@ -21,41 +26,60 @@ echo "=============================================================="
 
 echo "[1] .env 自動推送設定："
 if [[ -f "${PROJECT_DIR}/.env" ]]; then
-  grep -E '^[[:space:]]*(AUTO_GIT_PUSH|GIT_BRANCH)=' "${PROJECT_DIR}/.env" || echo "  未明確設定（run-scheduled.sh 預設 AUTO_GIT_PUSH=true）"
+  grep -E '^[[:space:]]*(AUTO_GIT_PUSH|GIT_BRANCH|GEMINI_DRAIN_ALL_ON_SCHEDULE|CRAWLER_CONCURRENCY)=' "${PROJECT_DIR}/.env" || echo "  未明確設定（run-scheduled.sh 預設 AUTO_GIT_PUSH=true, GEMINI_DRAIN_ALL_ON_SCHEDULE=true）"
 else
   echo "  ✗ 尚未建立 .env"
 fi
 
 echo ""
 echo "[2] macOS launchd 排程載入狀態："
-if [[ "$(uname -s)" == "Darwin" ]]; then
-  if [[ -f "${PLIST_DEST}" ]]; then
-    echo "  ✓ Plist 檔案存在：${PLIST_DEST}"
+check_agent_status() {
+  local agent_label="$1"
+  local agent_plist="$2"
+  local agent_desc="$3"
+  echo "  • ${agent_label}（${agent_desc}）"
+  if [[ -f "${agent_plist}" ]]; then
+    echo "    ✓ Plist 檔案存在：${agent_plist}"
   else
-    echo "  ✗ Plist 檔案不存在（請執行 npm run setup-schedule）"
+    echo "    ✗ Plist 檔案不存在（請執行 npm run setup-schedule 或 bash scripts/install-launchd.sh）"
   fi
-  LAUNCH_ROW="$(launchctl list 2>/dev/null | grep "${LABEL}" || true)"
-  if [[ -n "${LAUNCH_ROW}" ]]; then
-    echo "  ✓ launchctl 已載入：${LAUNCH_ROW}  （第1欄為執行中PID或-，第2欄為上次結束碼 0=正常）"
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    local launch_row
+    launch_row="$(launchctl list 2>/dev/null | grep -E "[[:space:]]${agent_label}$" || true)"
+    if [[ -n "${launch_row}" ]]; then
+      echo "    ✓ launchctl 已載入：${launch_row}  （第1欄為執行中PID或-，第2欄為上次結束碼 0=正常）"
+    else
+      echo "    ✗ launchctl 尚未載入此排程（請執行 bash scripts/install-launchd.sh）"
+    fi
   else
-    echo "  ✗ launchctl 尚未載入此排程（請執行 npm run setup-schedule）"
+    echo "    （目前非 macOS 系統，略過 launchctl 查詢）"
   fi
-else
-  echo "  （目前非 macOS 系統）"
-fi
+}
+check_agent_status "${LABEL}" "${PLIST_DEST}" "11:00 / 17:30 全量抓取＋排空"
+check_agent_status "${AUDITOR_LABEL}" "${AUDITOR_PLIST_DEST}" "08:00 / 14:00 / 20:00 / 23:30 佇列排空"
 
 echo ""
 echo "[3] 目前是否有爬蟲正在背景執行："
-if [[ -f "${PID_FILE}" ]]; then
-  CUR_PID="$(cat "${PID_FILE}" 2>/dev/null || true)"
-  if [[ -n "${CUR_PID}" ]] && kill -0 "${CUR_PID}" 2>/dev/null; then
-    echo "  ▶ 正在執行中！(PID=${CUR_PID})"
-    ps -p "${CUR_PID}" -o pid,etime,command || true
-  else
-    echo "  目前未在執行（偵測到舊 PID 檔 ${CUR_PID}，下次啟動時會自動清理）"
+ANY_RUNNING=false
+check_pid_lock() {
+  local lock_label="$1"
+  local lock_path="$2"
+  if [[ -f "${lock_path}" ]]; then
+    local cur_pid
+    cur_pid="$(cat "${lock_path}" 2>/dev/null || true)"
+    if [[ -n "${cur_pid}" ]] && kill -0 "${cur_pid}" 2>/dev/null; then
+      echo "  ▶ [${lock_label}] 正在執行中！(PID=${cur_pid})"
+      ps -p "${cur_pid}" -o pid,etime,command || true
+      ANY_RUNNING=true
+    else
+      echo "  [${lock_label}] 未在執行（偵測到舊 PID 檔 ${cur_pid}，下次啟動時會自動清理）"
+    fi
   fi
-else
-  echo "  目前未在執行（等待下次 11:00 / 17:30 排程，或可執行 npm run schedule:run-now 立即跑一次）"
+}
+check_pid_lock "crawler (${LABEL})" "${PID_FILE}"
+check_pid_lock "auditor (${AUDITOR_LABEL})" "${AUDITOR_PID_FILE}"
+if [[ "${ANY_RUNNING}" != "true" ]] && [[ ! -f "${PID_FILE}" ]] && [[ ! -f "${AUDITOR_PID_FILE}" ]]; then
+  echo "  目前未在執行（等待 11:00/17:30 全量或 08:00/14:00/20:00/23:30 排空排程，或執行 npm run schedule:run-now）"
 fi
 
 echo ""
@@ -137,8 +161,20 @@ else
   echo "  （尚無爬蟲日誌輸出）"
 fi
 
+if [[ -f "${AUDITOR_LOG}" ]] && [[ -s "${AUDITOR_LOG}" ]]; then
+  echo ""
+  echo "[6b] 最近 15 行佇列排空日誌 (logs/auditor.log)："
+  tail -n 15 "${AUDITOR_LOG}"
+fi
+
 if [[ -f "${ERR_LOG}" ]] && [[ -s "${ERR_LOG}" ]]; then
   echo ""
   echo "[7] launchd 背景錯誤日誌 (logs/launchd.stderr.log)："
   tail -n 20 "${ERR_LOG}"
+fi
+
+if [[ -f "${AUDITOR_ERR_LOG}" ]] && [[ -s "${AUDITOR_ERR_LOG}" ]]; then
+  echo ""
+  echo "[7b] auditor 背景錯誤日誌 (logs/auditor.stderr.log)："
+  tail -n 20 "${AUDITOR_ERR_LOG}"
 fi

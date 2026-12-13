@@ -1,5 +1,3 @@
-import { GeminiAuditor } from '../ai/gemini-auditor.js';
-import { crawlAdLibraryTarget, launchCrawlerBrowser } from '../crawler/meta-ad-library.js';
 import { buildTrackAQueries, loadMoiTaichungProjects } from '../discovery/track-a-moi.js';
 import {
   buildTrackBQueries,
@@ -21,11 +19,142 @@ import {
 } from '../filters/prefilter.js';
 import { MediaStore } from '../storage/media-store.js';
 import { formatTaipeiISO } from '../utils/time.js';
-import { processPendingQueue } from './audit-queue.js';
+import { drainPendingQueueUntilEmpty, processPendingQueue } from './audit-queue.js';
 import { reconcilePageAdLifecycle } from './lifecycle.js';
 import { StateStore } from './state-store.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Returns true if a Layer 1 tracked page had 0 active ads confirmed at end-of-results
+ * within `dormantIntervalHours`, so routine crawls can skip it safely.
+ */
+export function isDormantPageEligibleForSkip(
+  pageRec,
+  { now = new Date(), dormantIntervalHours = 36, allPages = false, targetPageIds = null } = {},
+) {
+  if (!pageRec || allPages) return false;
+  if (Array.isArray(targetPageIds) && targetPageIds.length > 0) return false;
+  const intervalHours = Number(dormantIntervalHours);
+  if (!(intervalHours > 0)) return false;
+  if (pageRec.last_active_ad_count !== 0 || pageRec.last_reached_end !== true) {
+    return false;
+  }
+  if (!pageRec.last_crawled_at) return false;
+  const lastCrawledMs = Date.parse(pageRec.last_crawled_at);
+  if (Number.isNaN(lastCrawledMs)) return false;
+  const elapsedMs = now.getTime() - lastCrawledMs;
+  if (elapsedMs < 0) return true;
+  return elapsedMs < intervalHours * 3600 * 1000;
+}
+
+/**
+ * Sorts Layer 1 active pages so never-crawled pages (`!p.last_crawled_at`) crawl FIRST,
+ * followed by previously crawled pages ordered oldest `last_crawled_at` first.
+ */
+export function sortLayer1Pages(pages) {
+  return [...(pages || [])].sort((a, b) => {
+    const aNever = !a?.last_crawled_at;
+    const bNever = !b?.last_crawled_at;
+    if (aNever !== bNever) return aNever ? -1 : 1;
+    if (aNever && bNever) return 0;
+
+    const aMs = Date.parse(a.last_crawled_at);
+    const bMs = Date.parse(b.last_crawled_at);
+    const aValid = !Number.isNaN(aMs);
+    const bValid = !Number.isNaN(bMs);
+    if (aValid !== bValid) return aValid ? 1 : -1;
+    if (aValid && bValid && aMs !== bMs) return aMs - bMs;
+    return 0;
+  });
+}
+
+/**
+ * Runs Layer 1 page crawls across `concurrency` (clamped 1..3) workers with stagger/jitter,
+ * automatically downgrading active concurrency to 1 upon any `rate_limited` response,
+ * and calling `onPageDone` synchronously on the main JS event loop per completed page.
+ */
+export async function runLayer1PagePool({
+  pages = [],
+  concurrency = 2,
+  crawlPage,
+  onPageDone,
+  onCleanupWorker = null,
+  sleepFn = sleep,
+  randomFn = Math.random,
+  logger = console,
+} = {}) {
+  if (!Array.isArray(pages) || pages.length === 0) {
+    return { initialConcurrency: 1, finalConcurrency: 1, downgradedToOne: false };
+  }
+
+  const parsedConc = Number.parseInt(String(concurrency ?? ''), 10);
+  const clampedConc = Number.isFinite(parsedConc) ? Math.min(3, Math.max(1, parsedConc)) : 2;
+  const initialConcurrency = Math.min(clampedConc, pages.length);
+
+  let activeLimit = initialConcurrency;
+  let downgradedToOne = false;
+  let nextIndex = 0;
+
+  const downgradeToOne = (reason = 'rate_limited') => {
+    if (activeLimit > 1) {
+      logger.warn?.(
+        `  [Layer 1 Pool] ${reason} detected — downgrading Layer 1 concurrency from ${activeLimit} to 1`,
+      );
+      activeLimit = 1;
+      downgradedToOne = true;
+    }
+  };
+
+  const workerLoop = async (workerId) => {
+    let didAnonCrawl = false;
+    try {
+      if (workerId > 0) {
+        const staggerMs = workerId * (350 + Math.floor(randomFn() * 450));
+        if (staggerMs > 0) await sleepFn(staggerMs);
+      }
+
+      while (true) {
+        if (workerId >= activeLimit) break;
+
+        if (didAnonCrawl) {
+          const jitterMs = 250 + Math.floor(randomFn() * 550);
+          if (jitterMs > 0) await sleepFn(jitterMs);
+          if (workerId >= activeLimit) break;
+        }
+
+        const idx = nextIndex;
+        if (idx >= pages.length) break;
+        nextIndex += 1;
+
+        const pageRec = pages[idx];
+        const outcome = await crawlPage(pageRec, {
+          workerId,
+          onRateLimit: () => downgradeToOne('rate_limited'),
+        });
+
+        didAnonCrawl = Boolean(outcome?.usedAnon);
+        if (outcome?.rateLimited) {
+          downgradeToOne('rate_limited');
+        }
+
+        onPageDone(pageRec, outcome);
+      }
+    } finally {
+      if (onCleanupWorker) {
+        await onCleanupWorker(workerId);
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: initialConcurrency }, (_, workerId) => workerLoop(workerId)));
+
+  return {
+    initialConcurrency,
+    finalConcurrency: activeLimit,
+    downgradedToOne,
+  };
+}
 
 /**
  * Automatically upgrades known nationwide corporate developer/agency/portal pages (e.g. "遠雄房地產",
@@ -247,9 +376,38 @@ export function purgeIrrelevantPendingItems(stateStore, logger = console) {
 
 export function buildSystemMeta({ stateStore, config, lastRunSummary = null }) {
   const ads = stateStore.loadPublishedAds();
-  const pages = Object.values(stateStore.loadPages().pages || {});
-  const pendingCount = Object.keys(stateStore.loadPending().items || {}).length;
+  const pagesMap = stateStore.loadPages().pages || {};
+  const pages = Object.values(pagesMap);
+  const pendingItems = Object.values(stateStore.loadPending().items || {});
+  const pendingCount = pendingItems.length;
   const rejectedAdsCount = Object.keys(stateStore.loadRejectedAds().rejected || {}).length;
+
+  const pendingByPage = new Map();
+  for (const item of pendingItems) {
+    if (!item || typeof item !== 'object') continue;
+    const pageId = String(item.page_id || '').trim();
+    if (!pageId) continue;
+    const knownPage = pagesMap[pageId];
+    if (knownPage?.category === 'rejected') continue;
+    const existing = pendingByPage.get(pageId);
+    const pageName = String(knownPage?.page_name || item.page_name || pageId).trim();
+    const projectName = String(knownPage?.project_name || '').trim();
+    if (existing) {
+      existing.count += 1;
+      if (!existing.page_name && pageName) existing.page_name = pageName;
+      if (!existing.project_name && projectName) existing.project_name = projectName;
+    } else {
+      pendingByPage.set(pageId, {
+        page_id: pageId,
+        page_name: pageName,
+        project_name: projectName,
+        count: 1,
+      });
+    }
+  }
+  const pendingPages = Array.from(pendingByPage.values()).sort(
+    (a, b) => b.count - a.count || a.page_id.localeCompare(b.page_id),
+  );
 
   const activeAds = ads.filter((a) => a.status === 'active');
   const endedAds = ads.filter((a) => a.status === 'ended');
@@ -292,6 +450,7 @@ export function buildSystemMeta({ stateStore, config, lastRunSummary = null }) {
       rejected_ads_forever: rejectedAdsCount,
       pages: pageCounts,
     },
+    pending_pages: pendingPages,
     last_run: lastRunSummary || stateStore.loadMeta().last_run || null,
   };
 }
@@ -302,10 +461,14 @@ export async function runPipeline(config, options = {}) {
     discoverOnly = false,
     auditOnly = false,
     fullSweep = false,
+    drainAll = false,
+    allPages = false,
+    concurrency = null,
     sweepTrack = 'all',
     maxQueries = null,
     moiCsvPath = null,
     onlyPageIds = null,
+    auditor: auditorOverride = null,
     logger = console,
   } = options;
 
@@ -342,6 +505,7 @@ export async function runPipeline(config, options = {}) {
     started_at: startedAt,
     finished_at: null,
     pages_crawled: 0,
+    pages_skipped_dormant: 0,
     pages_reached_end: 0,
     discovery_queries_run: 0,
     candidates_found: 0,
@@ -360,19 +524,22 @@ export async function runPipeline(config, options = {}) {
       approved: 0,
       rejected: 0,
       prefilterCleaned: 0,
+      spamPageSkipped: 0,
       deferredQuota: 0,
       errors: 0,
       quotaHit: false,
     },
   };
 
-  const auditor = config.gemini.apiKey
-    ? new GeminiAuditor({
-        apiKey: config.gemini.apiKey,
-        primaryModel: config.gemini.primaryModel,
-        fallbackModel: config.gemini.fallbackModel,
-      })
-    : null;
+  let auditor = auditorOverride;
+  if (!auditor && config.gemini.apiKey && !discoverOnly) {
+    const { GeminiAuditor } = await import('../ai/gemini-auditor.js');
+    auditor = new GeminiAuditor({
+      apiKey: config.gemini.apiKey,
+      primaryModel: config.gemini.primaryModel,
+      fallbackModel: config.gemini.fallbackModel,
+    });
+  }
 
   const enqueueCandidates = (ads, { pageCategory = null, discoveryTrack = null, discoveryHint = null } = {}) => {
     const pendingState = stateStore.loadPending();
@@ -431,10 +598,16 @@ export async function runPipeline(config, options = {}) {
     stateStore.savePending(pendingState);
   };
 
-  // Phase 0: Priority drain existing pending.json backlog first (reserve 35% budget for same-run new ads)
-  // Skipped when --page=<id> is specified so Gemini quota goes straight to the requested page(s).
+  // Phase 0: Priority drain existing pending.json backlog first (reserve 35% budget for same-run new ads).
+  // Skipped when --page=<id> is specified, or when --audit-only --drain-all will invoke drainPendingQueueUntilEmpty directly.
   const initialPendingCount = Object.keys(stateStore.loadPending().items || {}).length;
-  if (initialPendingCount > 0 && auditor && !discoverOnly && !targetPageIds) {
+  if (
+    initialPendingCount > 0 &&
+    auditor &&
+    !discoverOnly &&
+    !targetPageIds &&
+    !(auditOnly && drainAll)
+  ) {
     const phase0Max = auditOnly
       ? config.gemini.maxPerRun
       : Math.max(1, Math.floor(config.gemini.maxPerRun * 0.65));
@@ -449,34 +622,125 @@ export async function runPipeline(config, options = {}) {
       delayMs: config.gemini.delayMs,
       logger,
     });
-    Object.assign(summary.gemini_audit, drainStats);
+    summary.gemini_audit.attempted += drainStats.attempted || 0;
+    summary.gemini_audit.approved += drainStats.approved || 0;
+    summary.gemini_audit.rejected += drainStats.rejected || 0;
+    summary.gemini_audit.prefilterCleaned += drainStats.prefilterCleaned || 0;
+    summary.gemini_audit.spamPageSkipped += drainStats.spamPageSkipped || 0;
+    summary.gemini_audit.deferredQuota += drainStats.deferredQuota || 0;
+    summary.gemini_audit.errors += drainStats.errors || 0;
+    summary.gemini_audit.quotaHit = Boolean(drainStats.quotaHit);
   }
 
   const effectiveSkipDiscovery = skipDiscovery || Boolean(targetPageIds);
 
   // Phase 1 & 2: Playwright Crawling (Layer 1 known pages + Layer 2 Discovery Tracks A/B/C)
   if (!auditOnly) {
+    const { crawlAdLibraryTarget, launchCrawlerBrowser } = await import(
+      '../crawler/meta-ad-library.js'
+    );
     const RECYCLE_BROWSER_EVERY = 15;
-    let anonSession = null;
-    let anonTargetsSinceRecycle = 0;
-    let anonConsecutiveRateLimits = 0;
     let authSession = null;
     let authTargetsSinceRecycle = 0;
     let authConsecutiveRateLimits = 0;
     let authTargetsRun = 0;
     let authSessionExpired = false;
 
-    const restartAnonBrowser = async (reason = null) => {
-      if (anonSession?.browser) {
-        if (reason) logger.log(`  [Browser] Recycling Chromium (${reason})...`);
-        await anonSession.browser.close().catch(() => {});
-      }
-      anonSession = await launchCrawlerBrowser({
-        headless: config.crawler.headless,
-        blockHeavyAssets: config.crawler.blockHeavyAssets,
-      });
-      anonTargetsSinceRecycle = 0;
+    const createAnonWorker = () => {
+      const state = {
+        session: null,
+        targetsSinceRecycle: 0,
+        consecutiveRateLimits: 0,
+      };
+
+      const restartAnonBrowser = async (reason = null) => {
+        if (state.session?.browser) {
+          if (reason) logger.log(`  [Browser] Recycling Chromium (${reason})...`);
+          await state.session.browser.close().catch(() => {});
+        }
+        state.session = await launchCrawlerBrowser({
+          headless: config.crawler.headless,
+          blockHeavyAssets: config.crawler.blockHeavyAssets,
+        });
+        state.targetsSinceRecycle = 0;
+      };
+
+      const crawl = async (targetOpts, { onRateLimit = null } = {}) => {
+        if (
+          !state.session ||
+          state.targetsSinceRecycle >= RECYCLE_BROWSER_EVERY ||
+          !state.session.browser.isConnected()
+        ) {
+          await restartAnonBrowser(
+            !state.session
+              ? null
+              : !state.session.browser.isConnected()
+                ? 'disconnected'
+                : `every ${RECYCLE_BROWSER_EVERY} targets`,
+          );
+        }
+        state.targetsSinceRecycle += 1;
+
+        let res = await crawlAdLibraryTarget(state.session.context, {
+          ...targetOpts,
+          expectAuth: false,
+        });
+        const browserDied =
+          res.endReason === 'browser_closed' ||
+          !state.session.browser.isConnected() ||
+          /Target page, context or browser has been closed/i.test(res.error || '');
+
+        if (browserDied) {
+          await restartAnonBrowser('recovered after unexpected close');
+          state.targetsSinceRecycle += 1;
+          res = await crawlAdLibraryTarget(state.session.context, {
+            ...targetOpts,
+            expectAuth: false,
+          });
+        }
+
+        let sawRateLimit = res.endReason === 'rate_limited';
+        if (sawRateLimit) {
+          onRateLimit?.();
+          state.consecutiveRateLimits += 1;
+          const baseCooldownMs = Number(config.crawler.rateLimitCooldownMs ?? 15_000);
+          const backoffMs = Math.min(60_000, Math.max(0, baseCooldownMs) * state.consecutiveRateLimits);
+          logger.log(
+            `  [RateLimit] Hit Meta rate limit (code=${res.rateLimitCode || 'unknown'}); cooling down ${backoffMs}ms and recycling Chromium...`,
+          );
+          if (backoffMs > 0) {
+            await sleep(backoffMs);
+          }
+          await restartAnonBrowser('rate limit cooldown & cookie reset');
+          state.targetsSinceRecycle += 1;
+          res = await crawlAdLibraryTarget(state.session.context, {
+            ...targetOpts,
+            expectAuth: false,
+          });
+          if (res.endReason === 'rate_limited') {
+            sawRateLimit = true;
+          } else {
+            state.consecutiveRateLimits = 0;
+          }
+        } else {
+          state.consecutiveRateLimits = 0;
+        }
+
+        return { res, sawRateLimit };
+      };
+
+      const close = async () => {
+        if (state.session?.browser) {
+          await state.session.browser.close().catch(() => {});
+          state.session = null;
+        }
+      };
+
+      return { crawl, close };
     };
+
+    const primaryAnonWorker = createAnonWorker();
+    const anonWorkers = [primaryAnonWorker];
 
     const restartAuthBrowser = async (reason = null) => {
       if (authSession?.browser) {
@@ -489,66 +753,6 @@ export async function runPipeline(config, options = {}) {
         storageStatePath: fbAuthCfg.storageStatePath,
       });
       authTargetsSinceRecycle = 0;
-    };
-
-    const crawlAnon = async (targetOpts) => {
-      if (
-        !anonSession ||
-        anonTargetsSinceRecycle >= RECYCLE_BROWSER_EVERY ||
-        !anonSession.browser.isConnected()
-      ) {
-        await restartAnonBrowser(
-          !anonSession
-            ? null
-            : !anonSession.browser.isConnected()
-              ? 'disconnected'
-              : `every ${RECYCLE_BROWSER_EVERY} targets`,
-        );
-      }
-      anonTargetsSinceRecycle += 1;
-
-      let res = await crawlAdLibraryTarget(anonSession.context, {
-        ...targetOpts,
-        expectAuth: false,
-      });
-      const browserDied =
-        res.endReason === 'browser_closed' ||
-        !anonSession.browser.isConnected() ||
-        /Target page, context or browser has been closed/i.test(res.error || '');
-
-      if (browserDied) {
-        await restartAnonBrowser('recovered after unexpected close');
-        anonTargetsSinceRecycle += 1;
-        res = await crawlAdLibraryTarget(anonSession.context, {
-          ...targetOpts,
-          expectAuth: false,
-        });
-      }
-
-      if (res.endReason === 'rate_limited') {
-        anonConsecutiveRateLimits += 1;
-        const baseCooldownMs = Number(config.crawler.rateLimitCooldownMs ?? 15_000);
-        const backoffMs = Math.min(60_000, Math.max(0, baseCooldownMs) * anonConsecutiveRateLimits);
-        logger.log(
-          `  [RateLimit] Hit Meta rate limit (code=${res.rateLimitCode || 'unknown'}); cooling down ${backoffMs}ms and recycling Chromium...`,
-        );
-        if (backoffMs > 0) {
-          await sleep(backoffMs);
-        }
-        await restartAnonBrowser('rate limit cooldown & cookie reset');
-        anonTargetsSinceRecycle += 1;
-        res = await crawlAdLibraryTarget(anonSession.context, {
-          ...targetOpts,
-          expectAuth: false,
-        });
-        if (res.endReason !== 'rate_limited') {
-          anonConsecutiveRateLimits = 0;
-        }
-      } else {
-        anonConsecutiveRateLimits = 0;
-      }
-
-      return res;
     };
 
     const crawlAuth = async (targetOpts) => {
@@ -662,6 +866,14 @@ export async function runPipeline(config, options = {}) {
       return res;
     };
 
+    // Serialize all authenticated Facebook crawls so authDelayMs is strictly respected even under concurrency
+    let authLockChain = Promise.resolve();
+    const crawlAuthSerialized = (targetOpts) => {
+      const next = authLockChain.then(() => crawlAuth(targetOpts));
+      authLockChain = next.catch(() => {});
+      return next;
+    };
+
     try {
       // Layer 1: Known pages crawl (skip during discoverOnly or fullSweep focused discovery)
       if (!discoverOnly && !fullSweep) {
@@ -690,42 +902,93 @@ export async function runPipeline(config, options = {}) {
           activePages = activePages.filter((p) => targetSet.has(String(p.page_id)));
         }
 
-        logger.log(`[Layer 1] Crawling ${activePages.length} tracked pages...`);
+        const sortedPages = sortLayer1Pages(activePages);
+        const nowForTiering = new Date();
+        const dormantIntervalHours = config.crawler?.dormantIntervalHours ?? 36;
+        const pagesToCrawl = [];
+        let skippedDormantCount = 0;
+
+        for (const pageRec of sortedPages) {
+          if (
+            isDormantPageEligibleForSkip(pageRec, {
+              now: nowForTiering,
+              dormantIntervalHours,
+              allPages,
+              targetPageIds,
+            })
+          ) {
+            skippedDormantCount += 1;
+          } else {
+            pagesToCrawl.push(pageRec);
+          }
+        }
+        summary.pages_skipped_dormant = skippedDormantCount;
+
+        const rawConcurrency = concurrency ?? config.crawler?.concurrency ?? 2;
+        const parsedConcurrency = Number.parseInt(String(rawConcurrency), 10);
+        const clampedConcurrency = Number.isFinite(parsedConcurrency)
+          ? Math.min(3, Math.max(1, parsedConcurrency))
+          : 2;
+        const layer1Concurrency =
+          fbAuthCfg.mode === 'all' && authAvailable && !authSessionExpired
+            ? 1
+            : Math.min(clampedConcurrency, Math.max(1, pagesToCrawl.length));
+
+        while (anonWorkers.length < layer1Concurrency) {
+          anonWorkers.push(createAnonWorker());
+        }
+
+        logger.log(
+          `[Layer 1] Crawling ${pagesToCrawl.length} tracked pages` +
+            `${skippedDormantCount > 0 ? ` (skipped ${skippedDormantCount} dormant pages within ${dormantIntervalHours}h)` : ''}` +
+            ` [concurrency=${layer1Concurrency}]...`,
+        );
 
         let publishedAds = stateStore.loadPublishedAds();
 
-        for (let idx = 0; idx < activePages.length; idx += 1) {
-          const pageRec = activePages[idx];
-          summary.pages_crawled += 1;
-
+        const crawlSingleLayer1Page = async (pageRec, { workerId, onRateLimit }) => {
+          const worker = anonWorkers[workerId] || primaryAnonWorker;
           const updatedPageRec = { ...pageRec };
+          const pageCountry =
+            pageRec.category === 'taichung_project' ? config.crawler.pageCountry || 'ALL' : 'TW';
           let result;
+          let usedAnon = false;
+          let rateLimited = false;
 
           if (fbAuthCfg.mode === 'all' && authAvailable && !authSessionExpired) {
-            result = await crawlAuth({
+            result = await crawlAuthSerialized({
               pageId: pageRec.page_id,
               activeStatus: 'active',
+              country: pageCountry,
               maxScrolls: config.crawler.maxScrolls,
               scrollWaitMs: config.crawler.scrollWaitMs,
             });
             summary.fb_auth.auth_pages_crawled += 1;
             if (result.authExpired) {
               if (pageRec.requires_auth !== true) {
-                result = await crawlAnon({
-                  pageId: pageRec.page_id,
-                  activeStatus: 'active',
-                  maxScrolls: config.crawler.maxScrolls,
-                  scrollWaitMs: config.crawler.scrollWaitMs,
-                });
+                const anonOut = await worker.crawl(
+                  {
+                    pageId: pageRec.page_id,
+                    activeStatus: 'active',
+                    country: pageCountry,
+                    maxScrolls: config.crawler.maxScrolls,
+                    scrollWaitMs: config.crawler.scrollWaitMs,
+                  },
+                  { onRateLimit },
+                );
+                result = anonOut.res;
+                usedAnon = true;
+                rateLimited = anonOut.sawRateLimit;
               }
             } else if (!result.error && pageRec.requires_auth === true) {
               updatedPageRec.last_auth_crawled_at = formatTaipeiISO();
             }
           } else if (pageRec.requires_auth === true) {
             if (fbAuthCfg.mode !== 'off' && authAvailable && !authSessionExpired) {
-              result = await crawlAuth({
+              result = await crawlAuthSerialized({
                 pageId: pageRec.page_id,
                 activeStatus: 'active',
+                country: pageCountry,
                 maxScrolls: config.crawler.maxScrolls,
                 scrollWaitMs: config.crawler.scrollWaitMs,
               });
@@ -750,12 +1013,19 @@ export async function runPipeline(config, options = {}) {
               );
             }
           } else {
-            result = await crawlAnon({
-              pageId: pageRec.page_id,
-              activeStatus: 'active',
-              maxScrolls: config.crawler.maxScrolls,
-              scrollWaitMs: config.crawler.scrollWaitMs,
-            });
+            const anonOut = await worker.crawl(
+              {
+                pageId: pageRec.page_id,
+                activeStatus: 'active',
+                country: pageCountry,
+                maxScrolls: config.crawler.maxScrolls,
+                scrollWaitMs: config.crawler.scrollWaitMs,
+              },
+              { onRateLimit },
+            );
+            result = anonOut.res;
+            usedAnon = true;
+            rateLimited = anonOut.sawRateLimit;
 
             if (
               fbAuthCfg.mode === 'gated_only' &&
@@ -769,9 +1039,10 @@ export async function runPipeline(config, options = {}) {
               logger.log(
                 `  [Auth-Probe] ${pageRec.page_id} (${pageRec.page_name || 'unnamed'}) 未登入抓到 0 筆，以登入狀態試探是否為受限粉專...`,
               );
-              const probeRes = await crawlAuth({
+              const probeRes = await crawlAuthSerialized({
                 pageId: pageRec.page_id,
                 activeStatus: 'active',
+                country: pageCountry,
                 maxScrolls: config.crawler.maxScrolls,
                 scrollWaitMs: config.crawler.scrollWaitMs,
               });
@@ -798,12 +1069,18 @@ export async function runPipeline(config, options = {}) {
             }
           }
 
+          return { updatedPageRec, result, usedAnon, rateLimited };
+        };
+
+        // Strictly synchronous per-page commit on the main JS event loop (zero await -> zero race conditions)
+        const onLayer1PageDone = (pageRec, { updatedPageRec, result }) => {
+          summary.pages_crawled += 1;
           if (result.reachedEnd) {
             summary.pages_reached_end += 1;
           }
 
           logger.log(
-            `  [Page ${idx + 1}/${activePages.length} | ${pageRec.page_id} | ${pageRec.page_name || pageRec.project_name || 'unnamed'}] ` +
+            `  [Page ${summary.pages_crawled}/${pagesToCrawl.length} | ${pageRec.page_id} | ${pageRec.page_name || pageRec.project_name || 'unnamed'}] ` +
               `ads=${result.ads.length} reachedEnd=${result.reachedEnd} (${result.endReason})`,
           );
 
@@ -846,14 +1123,27 @@ export async function runPipeline(config, options = {}) {
             discoveryTrack: 'layer1_known_page',
           });
 
-          // Persist incrementally every 10 pages
-          if ((idx + 1) % 10 === 0) {
+          // Persist incrementally every 10 completed pages
+          if (summary.pages_crawled % 10 === 0) {
             stateStore.savePages(pagesState);
             if (publishedAds.length > 0) {
               stateStore.savePublishedAds(publishedAds);
             }
           }
-        }
+        };
+
+        await runLayer1PagePool({
+          pages: pagesToCrawl,
+          concurrency: layer1Concurrency,
+          crawlPage: crawlSingleLayer1Page,
+          onPageDone: onLayer1PageDone,
+          onCleanupWorker: async (workerId) => {
+            if (workerId > 0) {
+              await anonWorkers[workerId]?.close();
+            }
+          },
+          logger,
+        });
 
         stateStore.savePages(pagesState);
         if (publishedAds.length > 0) {
@@ -939,27 +1229,52 @@ export async function runPipeline(config, options = {}) {
 
           let res;
           if (fbAuthCfg.mode === 'all' && authAvailable && !authSessionExpired) {
-            res = await crawlAuth({
+            res = await crawlAuthSerialized({
               query: qItem.query,
               activeStatus: 'active',
               maxScrolls: queryMaxScrolls,
               scrollWaitMs: config.crawler.scrollWaitMs,
             });
             if (res.authExpired) {
-              res = await crawlAnon({
+              res = (
+                await primaryAnonWorker.crawl({
+                  query: qItem.query,
+                  activeStatus: 'active',
+                  maxScrolls: queryMaxScrolls,
+                  scrollWaitMs: config.crawler.scrollWaitMs,
+                })
+              ).res;
+            }
+          } else {
+            res = (
+              await primaryAnonWorker.crawl({
+                query: qItem.query,
+                activeStatus: 'active',
+                maxScrolls: queryMaxScrolls,
+                scrollWaitMs: config.crawler.scrollWaitMs,
+              })
+            ).res;
+
+            if (
+              config.discovery?.authProbeMoi &&
+              qItem.track === 'track_a_moi' &&
+              fbAuthCfg.mode === 'gated_only' &&
+              authAvailable &&
+              !authSessionExpired &&
+              res.ads.length === 0 &&
+              !res.error
+            ) {
+              const authProbeRes = await crawlAuthSerialized({
                 query: qItem.query,
                 activeStatus: 'active',
                 maxScrolls: queryMaxScrolls,
                 scrollWaitMs: config.crawler.scrollWaitMs,
               });
+              summary.fb_auth.auth_pages_crawled += 1;
+              if (!authProbeRes.authExpired && !authProbeRes.error && authProbeRes.ads.length > 0) {
+                res = authProbeRes;
+              }
             }
-          } else {
-            res = await crawlAnon({
-              query: qItem.query,
-              activeStatus: 'active',
-              maxScrolls: queryMaxScrolls,
-              scrollWaitMs: config.crawler.scrollWaitMs,
-            });
           }
 
           logger.log(
@@ -995,8 +1310,8 @@ export async function runPipeline(config, options = {}) {
         });
       }
     } finally {
-      if (anonSession?.browser) {
-        await anonSession.browser.close().catch(() => {});
+      for (const worker of anonWorkers) {
+        await worker.close();
       }
       if (authSession?.browser) {
         await authSession.browser.close().catch(() => {});
@@ -1006,7 +1321,9 @@ export async function runPipeline(config, options = {}) {
 
   // Phase 3: Mandatory Gemini Audit for remaining/new pending items
   const remainingBudget = Math.max(0, config.gemini.maxPerRun - summary.gemini_audit.attempted);
-  if (!discoverOnly && !summary.gemini_audit.quotaHit && remainingBudget > 0) {
+  const shouldRunPhase3 =
+    !discoverOnly && (drainAll || (!summary.gemini_audit.quotaHit && remainingBudget > 0));
+  if (shouldRunPhase3) {
     if (!auditor) {
       logger.warn(
         '[Layer 3] GEMINI_API_KEY not set — candidates safely preserved in data/pending.json and NOT written to web/data/ads.json.',
@@ -1017,23 +1334,52 @@ export async function runPipeline(config, options = {}) {
         ? pendingEntries.filter((it) => targetPageIds.includes(String(it?.page_id || '').trim())).length
         : pendingEntries.length;
       if (pendingNow > 0) {
-        logger.log(`[Layer 3] Auditing up to ${Math.min(remainingBudget, pendingNow)} pending ads with Gemini...`);
-        const stats = await processPendingQueue({
-          stateStore,
-          mediaStore,
-          auditor,
-          maxPerRun: remainingBudget,
-          delayMs: config.gemini.delayMs,
-          onlyPageIds: targetPageIds,
-          logger,
-        });
-        summary.gemini_audit.attempted += stats.attempted;
-        summary.gemini_audit.approved += stats.approved;
-        summary.gemini_audit.rejected += stats.rejected;
-        summary.gemini_audit.prefilterCleaned += stats.prefilterCleaned || 0;
-        summary.gemini_audit.deferredQuota += stats.deferredQuota;
-        summary.gemini_audit.errors += stats.errors;
-        summary.gemini_audit.quotaHit = summary.gemini_audit.quotaHit || stats.quotaHit;
+        if (drainAll) {
+          logger.log(
+            `[Layer 3] Drain-all mode: auditing all ${pendingNow} pending ad(s) with Gemini ` +
+              `(batchSize=${config.gemini.maxPerRun}, maxLoops=${config.gemini.drainMaxLoops})...`,
+          );
+          const stats = await drainPendingQueueUntilEmpty({
+            stateStore,
+            mediaStore,
+            auditor,
+            batchSize: config.gemini.maxPerRun,
+            delayMs: config.gemini.delayMs,
+            maxLoops: config.gemini.drainMaxLoops,
+            quotaCooldownMs: config.gemini.quotaCooldownMs,
+            onlyPageIds: targetPageIds,
+            logger,
+          });
+          summary.gemini_audit.attempted += stats.attempted || 0;
+          summary.gemini_audit.approved += stats.approved || 0;
+          summary.gemini_audit.rejected += stats.rejected || 0;
+          summary.gemini_audit.prefilterCleaned += stats.prefilterCleaned || 0;
+          summary.gemini_audit.spamPageSkipped += stats.spamPageSkipped || 0;
+          summary.gemini_audit.deferredQuota += stats.deferredQuota || 0;
+          summary.gemini_audit.errors += stats.errors || 0;
+          summary.gemini_audit.quotaHit = Boolean(stats.quotaHit);
+          summary.gemini_audit.loops = (summary.gemini_audit.loops || 0) + (stats.loops || 0);
+          summary.gemini_audit.remaining = stats.remaining;
+        } else {
+          logger.log(`[Layer 3] Auditing up to ${Math.min(remainingBudget, pendingNow)} pending ads with Gemini...`);
+          const stats = await processPendingQueue({
+            stateStore,
+            mediaStore,
+            auditor,
+            maxPerRun: remainingBudget,
+            delayMs: config.gemini.delayMs,
+            onlyPageIds: targetPageIds,
+            logger,
+          });
+          summary.gemini_audit.attempted += stats.attempted || 0;
+          summary.gemini_audit.approved += stats.approved || 0;
+          summary.gemini_audit.rejected += stats.rejected || 0;
+          summary.gemini_audit.prefilterCleaned += stats.prefilterCleaned || 0;
+          summary.gemini_audit.spamPageSkipped += stats.spamPageSkipped || 0;
+          summary.gemini_audit.deferredQuota += stats.deferredQuota || 0;
+          summary.gemini_audit.errors += stats.errors || 0;
+          summary.gemini_audit.quotaHit = summary.gemini_audit.quotaHit || Boolean(stats.quotaHit);
+        }
       }
     }
   }

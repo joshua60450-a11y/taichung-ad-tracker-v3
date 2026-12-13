@@ -163,4 +163,27 @@ describe('4-Track Discovery & profile.php?id=615... Reverse Lookup', () => {
     assert.equal(deduped.length, 4);
     assert.ok(!deduped.some((q) => q.query === '04-2 接待會館' || q.query === '04-2 接待中心'));
   });
+
+  it('includes 寶唐建設 in taichung-developers, fixes 順天MR.L district in MOI seed, and adds Track C district_product combos', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const devs = JSON.parse(
+      fs.readFileSync(path.resolve('data/seeds/taichung-developers.json'), 'utf8'),
+    );
+    assert.ok(devs.local_developers.includes('寶唐建設'));
+
+    const moi = JSON.parse(
+      fs.readFileSync(path.resolve('data/seeds/moi-taichung-presale.json'), 'utf8'),
+    );
+    const mrl = moi.projects.find((p) => p.project_name === '順天MR.L');
+    assert.equal(mrl?.district, '南屯區');
+
+    const pool = buildFullTrackCPool();
+    assert.equal(pool.filter((x) => x.subtype === 'district').length, 29);
+    const productEntries = pool.filter((x) => x.subtype === 'district_product');
+    assert.ok(productEntries.length >= 20);
+    assert.ok(productEntries.some((x) => x.query.includes('透天')));
+    assert.ok(productEntries.some((x) => x.query.includes('別墅')));
+    assert.ok(productEntries.some((x) => x.query.includes('大安')));
+  });
 });
