@@ -1,7 +1,7 @@
 {
   "version": "3.0.0",
   "timezone": "Asia/Taipei",
-  "last_updated": "2026-12-14T01:03:53+08:00",
+  "last_updated": "2026-12-14T01:32:15+08:00",
   "media_storage_mode": "r2",
   "fb_auth_mode": "gated_only",
   "gemini_models": {
@@ -14,8 +14,8 @@
     "ended_ads": 158,
     "active_variants": 1908,
     "unique_projects": 429,
-    "pending_queue": 1248,
-    "rejected_ads_forever": 8461,
+    "pending_queue": 1155,
+    "rejected_ads_forever": 8554,
     "pages": {
       "taichung_project": 363,
       "multi_city_developer": 6,
@@ -157,12 +157,6 @@
       "page_name": "長安建設",
       "project_name": "長安大序",
       "count": 10
-    },
-    {
-      "page_id": "2211012629180607",
-      "page_name": "本設計Ben design",
-      "project_name": "",
-      "count": 9
     },
     {
       "page_id": "705372052669828",
@@ -345,12 +339,6 @@
       "count": 4
     },
     {
-      "page_id": "122022241215041",
-      "page_name": "望高莊園",
-      "project_name": "",
-      "count": 4
-    },
-    {
       "page_id": "1250676571473130",
       "page_name": "磐鈺XV",
       "project_name": "磐鈺XV",
@@ -360,12 +348,6 @@
       "page_id": "1426391037220967",
       "page_name": "勝旺美和 14期松強國小明星學區宅",
       "project_name": "勝旺美和",
-      "count": 4
-    },
-    {
-      "page_id": "150918125062389",
-      "page_name": "易構設計 EGO Design",
-      "project_name": "",
       "count": 4
     },
     {
@@ -399,22 +381,10 @@
       "count": 4
     },
     {
-      "page_id": "774847369048587",
-      "page_name": "BeamLink Club 房產俱樂部",
-      "project_name": "",
-      "count": 4
-    },
-    {
       "page_id": "904318672759744",
       "page_name": "勝旺悅 南屯13期｜都會水岸軸心生活",
       "project_name": "勝旺悅",
       "count": 4
-    },
-    {
-      "page_id": "101403282630603",
-      "page_name": "Nagaileben 日商永井",
-      "project_name": "",
-      "count": 3
     },
     {
       "page_id": "1041404702385652",
@@ -474,24 +444,6 @@
       "page_id": "146471933506",
       "page_name": "房地王 housetube.tw",
       "project_name": "房地王平台聚合建案",
-      "count": 3
-    },
-    {
-      "page_id": "165711422779",
-      "page_name": "薇薇weiisly",
-      "project_name": "",
-      "count": 3
-    },
-    {
-      "page_id": "176301819486394",
-      "page_name": "系排培力 - 穩穩，接噴少年",
-      "project_name": "",
-      "count": 3
-    },
-    {
-      "page_id": "278755578824516",
-      "page_name": "梨寶Leeboa",
-      "project_name": "",
       "count": 3
     },
     {
@@ -615,12 +567,6 @@
       "count": 2
     },
     {
-      "page_id": "109721172131611",
-      "page_name": "大和製鋁",
-      "project_name": "",
-      "count": 2
-    },
-    {
       "page_id": "110652275176436",
       "page_name": "國聚之邑 全新落成",
       "project_name": "國聚之邑",
@@ -636,12 +582,6 @@
       "page_id": "111385748576171",
       "page_name": "豐邑 太原YES",
       "project_name": "豐邑太原YES",
-      "count": 2
-    },
-    {
-      "page_id": "120905100910187",
-      "page_name": "日出喜餅",
-      "project_name": "",
       "count": 2
     },
     {
@@ -705,12 +645,6 @@
       "count": 2
     },
     {
-      "page_id": "201790826557368",
-      "page_name": "Sinyi Global 信義全球資產",
-      "project_name": "",
-      "count": 2
-    },
-    {
       "page_id": "2191547097738803",
       "page_name": "寶輝建設",
       "project_name": "寶輝Park",
@@ -720,12 +654,6 @@
       "page_id": "260305260501112",
       "page_name": "富宇富嶼",
       "project_name": "富宇富嶼",
-      "count": 2
-    },
-    {
-      "page_id": "261719244224766",
-      "page_name": "震廣車體護理 CK CarCare",
-      "project_name": "",
       "count": 2
     },
     {
@@ -741,33 +669,15 @@
       "count": 2
     },
     {
-      "page_id": "360086220519793",
-      "page_name": "永義房屋-穩勝加盟店",
-      "project_name": "",
-      "count": 2
-    },
-    {
       "page_id": "389660427566982",
       "page_name": "文心・崇德・漢口生活圈｜精品2-3房",
       "project_name": "文心崇德漢口案",
       "count": 2
     },
     {
-      "page_id": "396235663562003",
-      "page_name": "iPretty專業美學中心/綜合美體時尚-廣三店",
-      "project_name": "",
-      "count": 2
-    },
-    {
       "page_id": "402535532948437",
       "page_name": "和瑞文心樂章x南台中最美角地",
       "project_name": "文心樂章",
-      "count": 2
-    },
-    {
-      "page_id": "516403291566782",
-      "page_name": "FunNow",
-      "project_name": "",
       "count": 2
     },
     {
@@ -780,18 +690,6 @@
       "page_id": "582896881577503",
       "page_name": "穩喬 東園墅",
       "project_name": "東園墅",
-      "count": 2
-    },
-    {
-      "page_id": "595693420290807",
-      "page_name": "卓越專業機場接送",
-      "project_name": "",
-      "count": 2
-    },
-    {
-      "page_id": "602138936473378",
-      "page_name": "太古福斯大台中粉絲團",
-      "project_name": "",
       "count": 2
     },
     {
@@ -855,12 +753,6 @@
       "count": 2
     },
     {
-      "page_id": "100209958188128",
-      "page_name": "美兆健康管理機構",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "100688932124117",
       "page_name": "慶山建設",
       "project_name": "慶山明仁",
@@ -915,27 +807,9 @@
       "count": 1
     },
     {
-      "page_id": "102039682063681",
-      "page_name": "高雄找好房-住得適",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "102418241580310",
-      "page_name": "咕蔬搖-新概念舒肥鹹水雞",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "102559742331728",
       "page_name": "艾德霍客行銷 Adholic",
       "project_name": "台灣大道角地新案",
-      "count": 1
-    },
-    {
-      "page_id": "1028719380601750",
-      "page_name": "Subaru台中丞慶",
-      "project_name": "",
       "count": 1
     },
     {
@@ -954,18 +828,6 @@
       "page_id": "103660257708339",
       "page_name": "國泰建設在台中",
       "project_name": "國泰蒔萃",
-      "count": 1
-    },
-    {
-      "page_id": "104138074955484",
-      "page_name": "IImpa培訓機構/中華運動培訓教育學會caete",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "104583629658309",
-      "page_name": "宥盈-汽車建築專業隔熱紙",
-      "project_name": "",
       "count": 1
     },
     {
@@ -993,12 +855,6 @@
       "count": 1
     },
     {
-      "page_id": "106367481075480",
-      "page_name": "B2C 巨峰汽車音響-專營安卓系統車機",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "106563485801664",
       "page_name": "JE潔藝車體美研",
       "project_name": "",
@@ -1011,18 +867,6 @@
       "count": 1
     },
     {
-      "page_id": "106913377706473",
-      "page_name": "京睿建設有限公司",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "107162861090654",
-      "page_name": "法律協會-前置協商 更生 清算 免費諮詢",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "107382805228177",
       "page_name": "銀櫃旗艦套房 Luxury Condo",
       "project_name": "銀櫃旗艦套房",
@@ -1031,18 +875,6 @@
     {
       "page_id": "108287078403306",
       "page_name": "蟬說：霧繞 WooRao",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "108618297718974",
-      "page_name": "日造國際設計",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "108710914161314",
-      "page_name": "彩胤傢飾 Charming Living",
       "project_name": "",
       "count": 1
     },
@@ -1071,12 +903,6 @@
       "count": 1
     },
     {
-      "page_id": "1097596360106757",
-      "page_name": "森邸 宴會廳",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "1104341212771159",
       "page_name": "麗寶ACE 鵬程台中智匯總部",
       "project_name": "麗寶ACE 鵬程台中智匯總部",
@@ -1101,18 +927,6 @@
       "count": 1
     },
     {
-      "page_id": "111697361852756",
-      "page_name": "Kia 創睿汽車",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "112774885050491",
-      "page_name": "謙謙開發建築",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "112874111168672",
       "page_name": "富宇上和苑 典藏南區國圖館",
       "project_name": "富宇上和苑",
@@ -1127,12 +941,6 @@
     {
       "page_id": "114761473728422",
       "page_name": "達麗創世紀 水湳智慧城",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "116111564848739",
-      "page_name": "源蓉製麵工坊 - 天然蔬果手工麵",
       "project_name": "",
       "count": 1
     },
@@ -1161,12 +969,6 @@
       "count": 1
     },
     {
-      "page_id": "120049121025319",
-      "page_name": "忘憂草原 Tatami 聖愛營地丨台中露營丨懶人露營丨glamping",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "1233017123223243",
       "page_name": "阿瑋陪你買好車",
       "project_name": "",
@@ -1188,12 +990,6 @@
       "page_id": "124737557392272",
       "page_name": "茂洋馥域 - 千坪花園飯店宅",
       "project_name": "茂洋馥域",
-      "count": 1
-    },
-    {
-      "page_id": "1264750616732138",
-      "page_name": "上道滑雪",
-      "project_name": "",
       "count": 1
     },
     {
@@ -1227,12 +1023,6 @@
       "count": 1
     },
     {
-      "page_id": "143039229176602",
-      "page_name": "EVA Airways Corp. 長榮航空",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "1431467256721738",
       "page_name": "大里史上最強透天別墅．即將公開",
       "project_name": "懷洛宇",
@@ -1257,18 +1047,6 @@
       "count": 1
     },
     {
-      "page_id": "1463736650606150",
-      "page_name": "大台中地產網",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "1472003722867901",
-      "page_name": "柚山洋服 Yousan Suit Bespoke Tailor",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "149365065409226",
       "page_name": "大陸建設・敦南案",
       "project_name": "",
@@ -1281,20 +1059,8 @@
       "count": 1
     },
     {
-      "page_id": "163595676826626",
-      "page_name": "Hyundai現代汽車 花壇店",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "164981906915336",
       "page_name": "guapa",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "167981079722494",
-      "page_name": "九號氣球-No.9 Balloon",
       "project_name": "",
       "count": 1
     },
@@ -1305,44 +1071,14 @@
       "count": 1
     },
     {
-      "page_id": "1737867066447225",
-      "page_name": "天文鐘錶 Tien-Wen Watch",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "1835746813334240",
       "page_name": "日興建設機構",
       "project_name": "日興中港御園Ⅱ",
       "count": 1
     },
     {
-      "page_id": "186809575615",
-      "page_name": "樂活游泳快樂雄",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "188601804510803",
-      "page_name": "呂岡山羊肉爐",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "1914295885532504",
-      "page_name": "台灣婚紗 女神殿 Goddess Wedding",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "1937914016529106",
       "page_name": "DAVIE HAIR 莊大衛精誠店",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "2010107495956021",
-      "page_name": "立飛多功能創意組合屋 / 台灣製造組合屋 / 新型組合屋專利 / 全台服務",
       "project_name": "",
       "count": 1
     },
@@ -1353,27 +1089,9 @@
       "count": 1
     },
     {
-      "page_id": "234967423189472",
-      "page_name": "High Line惠霖精品 車身動態平衡制震桿",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "237497592785232",
       "page_name": "佳鏵玥寬庭",
       "project_name": "佳鏵玥寬庭",
-      "count": 1
-    },
-    {
-      "page_id": "2412680975633713",
-      "page_name": "森日快樂露營區",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "245280458674882",
-      "page_name": "欣想事成",
-      "project_name": "",
       "count": 1
     },
     {
@@ -1395,38 +1113,8 @@
       "count": 1
     },
     {
-      "page_id": "274182766269480",
-      "page_name": "台南-韓辰汽車音響｜專業改裝・高評價",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "278640482175749",
-      "page_name": "直得設計裝修有限公司",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "285468058232141",
-      "page_name": "元亨利鐘錶",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "292139610877002",
-      "page_name": "艾肯數位多媒體",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "301515099908110",
       "page_name": "社團法人台灣基地協會",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "307016175995598",
-      "page_name": "Queena Wedding",
       "project_name": "",
       "count": 1
     },
@@ -1434,12 +1122,6 @@
       "page_id": "319008651857658",
       "page_name": "允將建設",
       "project_name": "允將青曦",
-      "count": 1
-    },
-    {
-      "page_id": "321081391093269",
-      "page_name": "拳拳格鬥運動館",
-      "project_name": "",
       "count": 1
     },
     {
@@ -1452,12 +1134,6 @@
       "page_id": "333557099851661",
       "page_name": "晴花嶼｜中二中學區宅",
       "project_name": "晴花嶼",
-      "count": 1
-    },
-    {
-      "page_id": "334685496544473",
-      "page_name": "HESON 赫頌家事管理",
-      "project_name": "",
       "count": 1
     },
     {
@@ -1587,18 +1263,6 @@
       "count": 1
     },
     {
-      "page_id": "718209948227072",
-      "page_name": "振昌汽車",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "728409973849020",
-      "page_name": "森手木工 MORiii",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "729462240252350",
       "page_name": "和宜真美",
       "project_name": "和宜真美",
@@ -1608,12 +1272,6 @@
       "page_id": "731903096665100",
       "page_name": "興富安建設",
       "project_name": "興富安嘉",
-      "count": 1
-    },
-    {
-      "page_id": "734500423392396",
-      "page_name": "瑞億汽車音響隔熱紙車用多媒體設備",
-      "project_name": "",
       "count": 1
     },
     {
@@ -1641,12 +1299,6 @@
       "count": 1
     },
     {
-      "page_id": "822681624254282",
-      "page_name": "亞鈺汽車-振漢出擊隊",
-      "project_name": "",
-      "count": 1
-    },
-    {
       "page_id": "826901357178870",
       "page_name": "澄石謙墨",
       "project_name": "澄石謙墨",
@@ -1655,12 +1307,6 @@
     {
       "page_id": "839994085862375",
       "page_name": "台中好棒棒不動產買賣",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "845296392000374",
-      "page_name": "沐夏會館",
       "project_name": "",
       "count": 1
     },
@@ -1722,7 +1368,7 @@
     }
   },
   "audit_summary": {
-    "audited_at": "2026-12-14T01:03:53+08:00",
+    "audited_at": "2026-12-14T01:32:15+08:00",
     "moi_bound": 36,
     "moi_total": 74,
     "moi_coverage_pct": 49,

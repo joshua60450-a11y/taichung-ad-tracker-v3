@@ -45,20 +45,27 @@ npm run add-page -- "https://www.facebook.com/profile.php?id=61551234567890" \
 # 建議使用備用 FB 帳號，預設 FB_AUTH_MODE=gated_only 僅對受限粉專啟用登入（其餘粉專維持未登入降低風控）
 npm run fb-login
 
-# 僅針對指定粉專立即抓取＋優先 Gemini 審核（例如測試華固建設）
-npm run crawl -- --page 1243655765747690
+# 僅針對指定粉專立即抓取＋優先 Gemini 審核（例如測試華固建設或寶唐植未來）
+npm run crawl -- --page 595175873683310
 
-# 執行完整三層爬蟲 + 四軌 Discovery + Gemini 多模態審核（待審佇列採粉專輪流審核）
-npm run crawl
+# 執行完整三層爬蟲 + 四軌 Discovery + Gemini 多模態審核（加 --drain-all 可持續循環清空 pending.json）
+npm run crawl -- --drain-all
 
-# 全台中深度掃描（一次掃完全部 129 家建商/代銷 + 全 29 區 + 04-2/04-3 市話，或加 -- --sweep-track c）
-npm run discover:sweep
+# 同步內政部臺中市預售屋備查清冊（自動擴充種子與建商名單，支援 --csv <path>）
+npm run sync-moi -- --optional
 
-# 僅消化 data/pending.json（例如 429 額度恢復後或庫存較多時補跑）
+# 全台中深度掃描（一次掃完全部 302 家建商/代銷 + 全 29 區與透天/別墅組合 + MOI，建議加 --drain-all）
+npm run discover:sweep -- --drain-all
+
+# 僅消化 data/pending.json（單批；改用 audit-ai:all 可自動循環清空至 0 筆）
 npm run audit-ai
+npm run audit-ai:all
 
-# 覆蓋率與資料完整性稽核（同時更新儀表板監控狀態）
-npm run audit
+# 一鍵完整補抓＋排空 pending.json 至 0＋升級雙 launchd 排程＋推送 GitHub Pages
+npm run catchup
+
+# 覆蓋率與資料完整性稽核（同時更新儀表板監控狀態；加 -- --fix 自動清理雜訊與表單殘留）
+npm run audit -- --fix
 
 # 日後一鍵無痛搬遷 web/media/ 至 Cloudflare R2（詳見 docs/R2_SETUP.md）
 npm run migrate-r2
@@ -70,13 +77,13 @@ npm run migrate-appeals
 npm run preview
 ```
 
-### 3. 一鍵設定自動推送＋安裝 macOS `launchd` 定時排程（每日台灣時間 11:00 與 17:30）
+### 3. 一鍵設定自動推送＋安裝 macOS `launchd` 雙定時排程（爬蟲 11:00/17:30 ＋ 審核清倉 08:00/14:00/20:00/23:30）
 
 ```bash
-# 一鍵開啟 AUTO_GIT_PUSH=true、檢測背景 Git/Playwright 憑證權限、安裝排程並立即背景啟動一次
+# 一鍵開啟 AUTO_GIT_PUSH=true、檢測背景 Git/Playwright 憑證權限、安裝雙排程並立即背景啟動一次
 npm run setup-schedule
 
-# 隨時檢查排程狀態、是否正在背景執行、最新更新時間與日誌
+# 隨時檢查雙排程狀態、是否正在背景執行、最新更新時間與日誌
 npm run schedule:status
 
 # 即時觀看背景爬蟲進度（按 Ctrl+C 僅離開觀看，不會中斷背景爬蟲）
@@ -84,11 +91,11 @@ npm run schedule:logs
 ```
 
 排程腳本 `scripts/run-scheduled.sh` 內建：
+- **雙排程互斥鎖**：`com.taichung.adtracker`（`.cache/crawler.pid`，每日 11:00 / 17:30 全抓＋自動清倉）與 `com.taichung.adtracker.auditor`（`.cache/auditor.pid`，每日 08:00 / 14:00 / 20:00 / 23:30 專責清空待審佇列），彼此安全互斥、絕不重複撞檔
 - **安全 `.env` 讀取與完整背景環境變數**（自動補齊 `HOME`、`PATH`、`SSH Keychain`、`gh` Git 憑證與 `GIT_TERMINAL_PROMPT=0`）
-- **PID Lockfile**（`.cache/crawler.pid`）防止重複重疊執行
 - **Log 自動輪替**（超過 5 MB 自動切檔，保留最近 14 份）
 - **強制台灣時間 `Asia/Taipei`**
-- **自動 `git pull --rebase` + `git push`**：每次抓完自動同步並推送更新 GitHub Pages
+- **自動 `git pull --rebase` + `git push`**：每次抓完或清倉完成自動同步並推送更新 GitHub Pages
 
 如需解除排程：
 ```bash

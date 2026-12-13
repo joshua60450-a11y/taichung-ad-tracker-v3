@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-14T01:03:52+08:00",
+  "updated_at": "2026-12-14T01:32:15+08:00",
   "rejected": {
     "2678894099238746": {
       "ad_archive_id": "2678894099238746",
@@ -76150,6 +76150,843 @@
       "details": "Matched outer-county location \"嘉義市\" with no Taichung site evidence",
       "source": "prefilter_recheck",
       "rejected_at": "2026-12-14T01:03:52+08:00"
+    },
+    "2289884408222953": {
+      "ad_archive_id": "2289884408222953",
+      "page_id": "106913377706473",
+      "page_name": "京睿建設有限公司",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (九如鄉)",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:08+08:00"
+    },
+    "1903684514333606": {
+      "ad_archive_id": "1903684514333606",
+      "page_id": "150918125062389",
+      "page_name": "易構設計 EGO Design",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Design\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:08+08:00"
+    },
+    "1753277138881581": {
+      "ad_archive_id": "1753277138881581",
+      "page_id": "728409973849020",
+      "page_name": "森手木工 MORiii",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"木工\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:08+08:00"
+    },
+    "1470804001584404": {
+      "ad_archive_id": "1470804001584404",
+      "page_id": "108618297718974",
+      "page_name": "日造國際設計",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"國際設計\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:08+08:00"
+    },
+    "1291634596466220": {
+      "ad_archive_id": "1291634596466220",
+      "page_id": "150918125062389",
+      "page_name": "易構設計 EGO Design",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Design\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:08+08:00"
+    },
+    "1541046957696696": {
+      "ad_archive_id": "1541046957696696",
+      "page_id": "150918125062389",
+      "page_name": "易構設計 EGO Design",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Design\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:08+08:00"
+    },
+    "2301520990675300": {
+      "ad_archive_id": "2301520990675300",
+      "page_id": "150918125062389",
+      "page_name": "易構設計 EGO Design",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Design\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:08+08:00"
+    },
+    "1479871227450394": {
+      "ad_archive_id": "1479871227450394",
+      "page_id": "143039229176602",
+      "page_name": "EVA Airways Corp. 長榮航空",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"長榮航空\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:08+08:00"
+    },
+    "4252410008226055": {
+      "ad_archive_id": "4252410008226055",
+      "page_id": "163595676826626",
+      "page_name": "Hyundai現代汽車 花壇店",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Hyundai\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:08+08:00"
+    },
+    "1538345478144545": {
+      "ad_archive_id": "1538345478144545",
+      "page_id": "1097596360106757",
+      "page_name": "森邸 宴會廳",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"宴會廳\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:08+08:00"
+    },
+    "1085515051172614": {
+      "ad_archive_id": "1085515051172614",
+      "page_id": "307016175995598",
+      "page_name": "Queena Wedding",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Wedding\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:08+08:00"
+    },
+    "4560730760806469": {
+      "ad_archive_id": "4560730760806469",
+      "page_id": "107162861090654",
+      "page_name": "法律協會-前置協商 更生 清算 免費諮詢",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"法律協會\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:09+08:00"
+    },
+    "1519232883307860": {
+      "ad_archive_id": "1519232883307860",
+      "page_id": "274182766269480",
+      "page_name": "台南-韓辰汽車音響｜專業改裝・高評價",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"汽車\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:09+08:00"
+    },
+    "1173403251893772": {
+      "ad_archive_id": "1173403251893772",
+      "page_id": "101403282630603",
+      "page_name": "Nagaileben 日商永井",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Nagaileben\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:09+08:00"
+    },
+    "2134227680793451": {
+      "ad_archive_id": "2134227680793451",
+      "page_id": "106367481075480",
+      "page_name": "B2C 巨峰汽車音響-專營安卓系統車機",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"汽車\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:09+08:00"
+    },
+    "1090225403478770": {
+      "ad_archive_id": "1090225403478770",
+      "page_id": "278640482175749",
+      "page_name": "直得設計裝修有限公司",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"設計裝修\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:09+08:00"
+    },
+    "1302423958714029": {
+      "ad_archive_id": "1302423958714029",
+      "page_id": "101403282630603",
+      "page_name": "Nagaileben 日商永井",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Nagaileben\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:09+08:00"
+    },
+    "1425355493091288": {
+      "ad_archive_id": "1425355493091288",
+      "page_id": "167981079722494",
+      "page_name": "九號氣球-No.9 Balloon",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"氣球\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:09+08:00"
+    },
+    "1191288106561218": {
+      "ad_archive_id": "1191288106561218",
+      "page_id": "122022241215041",
+      "page_name": "望高莊園",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"望高莊園\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:09+08:00"
+    },
+    "1756484722758897": {
+      "ad_archive_id": "1756484722758897",
+      "page_id": "122022241215041",
+      "page_name": "望高莊園",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"望高莊園\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:09+08:00"
+    },
+    "2221234958770401": {
+      "ad_archive_id": "2221234958770401",
+      "page_id": "822681624254282",
+      "page_name": "亞鈺汽車-振漢出擊隊",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"汽車\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:09+08:00"
+    },
+    "1043632335428973": {
+      "ad_archive_id": "1043632335428973",
+      "page_id": "104583629658309",
+      "page_name": "宥盈-汽車建築專業隔熱紙",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"汽車\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:09+08:00"
+    },
+    "1896548754701671": {
+      "ad_archive_id": "1896548754701671",
+      "page_id": "101403282630603",
+      "page_name": "Nagaileben 日商永井",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Nagaileben\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:09+08:00"
+    },
+    "1169206672323577": {
+      "ad_archive_id": "1169206672323577",
+      "page_id": "122022241215041",
+      "page_name": "望高莊園",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"望高莊園\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:10+08:00"
+    },
+    "1987312579347680": {
+      "ad_archive_id": "1987312579347680",
+      "page_id": "774847369048587",
+      "page_name": "BeamLink Club 房產俱樂部",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"房產俱樂部\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:10+08:00"
+    },
+    "1119351017603729": {
+      "ad_archive_id": "1119351017603729",
+      "page_id": "774847369048587",
+      "page_name": "BeamLink Club 房產俱樂部",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"房產俱樂部\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:10+08:00"
+    },
+    "2405483700263204": {
+      "ad_archive_id": "2405483700263204",
+      "page_id": "278755578824516",
+      "page_name": "梨寶Leeboa",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"梨寶Leeboa\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:10+08:00"
+    },
+    "1693994152322702": {
+      "ad_archive_id": "1693994152322702",
+      "page_id": "116111564848739",
+      "page_name": "源蓉製麵工坊 - 天然蔬果手工麵",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"製麵\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:10+08:00"
+    },
+    "1507514820800059": {
+      "ad_archive_id": "1507514820800059",
+      "page_id": "278755578824516",
+      "page_name": "梨寶Leeboa",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"梨寶Leeboa\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:10+08:00"
+    },
+    "1765746847863902": {
+      "ad_archive_id": "1765746847863902",
+      "page_id": "774847369048587",
+      "page_name": "BeamLink Club 房產俱樂部",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"房產俱樂部\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:10+08:00"
+    },
+    "1198955855925980": {
+      "ad_archive_id": "1198955855925980",
+      "page_id": "774847369048587",
+      "page_name": "BeamLink Club 房產俱樂部",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"房產俱樂部\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:10+08:00"
+    },
+    "29404977015826555": {
+      "ad_archive_id": "29404977015826555",
+      "page_id": "2412680975633713",
+      "page_name": "森日快樂露營區",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"露營\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:10+08:00"
+    },
+    "1176938881965239": {
+      "ad_archive_id": "1176938881965239",
+      "page_id": "278755578824516",
+      "page_name": "梨寶Leeboa",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"梨寶Leeboa\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:10+08:00"
+    },
+    "2307245347340199": {
+      "ad_archive_id": "2307245347340199",
+      "page_id": "104138074955484",
+      "page_name": "IImpa培訓機構/中華運動培訓教育學會caete",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"培訓機構\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:10+08:00"
+    },
+    "4483815645224668": {
+      "ad_archive_id": "4483815645224668",
+      "page_id": "176301819486394",
+      "page_name": "系排培力 - 穩穩，接噴少年",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"系排培力\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:10+08:00"
+    },
+    "1650905936595731": {
+      "ad_archive_id": "1650905936595731",
+      "page_id": "176301819486394",
+      "page_name": "系排培力 - 穩穩，接噴少年",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"系排培力\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:10+08:00"
+    },
+    "1081674344446034": {
+      "ad_archive_id": "1081674344446034",
+      "page_id": "176301819486394",
+      "page_name": "系排培力 - 穩穩，接噴少年",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"系排培力\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:10+08:00"
+    },
+    "1161006852963517": {
+      "ad_archive_id": "1161006852963517",
+      "page_id": "122022241215041",
+      "page_name": "望高莊園",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"望高莊園\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:11+08:00"
+    },
+    "1917360695949944": {
+      "ad_archive_id": "1917360695949944",
+      "page_id": "100209958188128",
+      "page_name": "美兆健康管理機構",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"健康管理機構\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:11+08:00"
+    },
+    "29721311987481759": {
+      "ad_archive_id": "29721311987481759",
+      "page_id": "718209948227072",
+      "page_name": "振昌汽車",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"汽車\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:11+08:00"
+    },
+    "1477483241257134": {
+      "ad_archive_id": "1477483241257134",
+      "page_id": "261719244224766",
+      "page_name": "震廣車體護理 CK CarCare",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"車體護理\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:11+08:00"
+    },
+    "1481590156633327": {
+      "ad_archive_id": "1481590156633327",
+      "page_id": "261719244224766",
+      "page_name": "震廣車體護理 CK CarCare",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"車體護理\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:11+08:00"
+    },
+    "1463678762554493": {
+      "ad_archive_id": "1463678762554493",
+      "page_id": "112774885050491",
+      "page_name": "謙謙開發建築",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"虎尾\" with no Taichung site evidence",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:11+08:00"
+    },
+    "986544554104052": {
+      "ad_archive_id": "986544554104052",
+      "page_id": "201790826557368",
+      "page_name": "Sinyi Global 信義全球資產",
+      "reason": "resale_broker_chain",
+      "details": "page_name matched individual broker/resale portal: \"信義全球資產\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:11+08:00"
+    },
+    "1178870784654408": {
+      "ad_archive_id": "1178870784654408",
+      "page_id": "201790826557368",
+      "page_name": "Sinyi Global 信義全球資產",
+      "reason": "resale_broker_chain",
+      "details": "page_name matched individual broker/resale portal: \"信義全球資產\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:11+08:00"
+    },
+    "1301698675336284": {
+      "ad_archive_id": "1301698675336284",
+      "page_id": "292139610877002",
+      "page_name": "艾肯數位多媒體",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"數位多媒體\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:11+08:00"
+    },
+    "888482580330475": {
+      "ad_archive_id": "888482580330475",
+      "page_id": "108710914161314",
+      "page_name": "彩胤傢飾 Charming Living",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"傢飾\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:11+08:00"
+    },
+    "28666604996358806": {
+      "ad_archive_id": "28666604996358806",
+      "page_id": "1472003722867901",
+      "page_name": "柚山洋服 Yousan Suit Bespoke Tailor",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"洋服\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:11+08:00"
+    },
+    "1660135615471801": {
+      "ad_archive_id": "1660135615471801",
+      "page_id": "396235663562003",
+      "page_name": "iPretty專業美學中心/綜合美體時尚-廣三店",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"美學中心\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:11+08:00"
+    },
+    "1626456268427137": {
+      "ad_archive_id": "1626456268427137",
+      "page_id": "188601804510803",
+      "page_name": "呂岡山羊肉爐",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"羊肉爐\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:11+08:00"
+    },
+    "27184587664571661": {
+      "ad_archive_id": "27184587664571661",
+      "page_id": "102418241580310",
+      "page_name": "咕蔬搖-新概念舒肥鹹水雞",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"鹹水雞\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:12+08:00"
+    },
+    "1696795608648387": {
+      "ad_archive_id": "1696795608648387",
+      "page_id": "1914295885532504",
+      "page_name": "台灣婚紗 女神殿 Goddess Wedding",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"婚紗\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:12+08:00"
+    },
+    "2967874316927362": {
+      "ad_archive_id": "2967874316927362",
+      "page_id": "602138936473378",
+      "page_name": "太古福斯大台中粉絲團",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"太古福斯\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:12+08:00"
+    },
+    "3472138959638010": {
+      "ad_archive_id": "3472138959638010",
+      "page_id": "602138936473378",
+      "page_name": "太古福斯大台中粉絲團",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"太古福斯\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:12+08:00"
+    },
+    "1465374342443464": {
+      "ad_archive_id": "1465374342443464",
+      "page_id": "120905100910187",
+      "page_name": "日出喜餅",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"喜餅\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:12+08:00"
+    },
+    "2033825217234933": {
+      "ad_archive_id": "2033825217234933",
+      "page_id": "285468058232141",
+      "page_name": "元亨利鐘錶",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"鐘錶\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:12+08:00"
+    },
+    "1465375835223142": {
+      "ad_archive_id": "1465375835223142",
+      "page_id": "1737867066447225",
+      "page_name": "天文鐘錶 Tien-Wen Watch",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"鐘錶\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:12+08:00"
+    },
+    "1157563930000667": {
+      "ad_archive_id": "1157563930000667",
+      "page_id": "1028719380601750",
+      "page_name": "Subaru台中丞慶",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Subaru\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:12+08:00"
+    },
+    "1023040974141838": {
+      "ad_archive_id": "1023040974141838",
+      "page_id": "396235663562003",
+      "page_name": "iPretty專業美學中心/綜合美體時尚-廣三店",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"美學中心\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:12+08:00"
+    },
+    "1159490566729884": {
+      "ad_archive_id": "1159490566729884",
+      "page_id": "120905100910187",
+      "page_name": "日出喜餅",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"喜餅\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:12+08:00"
+    },
+    "1826415072000139": {
+      "ad_archive_id": "1826415072000139",
+      "page_id": "595693420290807",
+      "page_name": "卓越專業機場接送",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"機場接送\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:12+08:00"
+    },
+    "1732281268538769": {
+      "ad_archive_id": "1732281268538769",
+      "page_id": "595693420290807",
+      "page_name": "卓越專業機場接送",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"機場接送\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:12+08:00"
+    },
+    "1479689223949805": {
+      "ad_archive_id": "1479689223949805",
+      "page_id": "2211012629180607",
+      "page_name": "本設計Ben design",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"design\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:12+08:00"
+    },
+    "1876792633030217": {
+      "ad_archive_id": "1876792633030217",
+      "page_id": "2211012629180607",
+      "page_name": "本設計Ben design",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"design\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:13+08:00"
+    },
+    "1450822326205713": {
+      "ad_archive_id": "1450822326205713",
+      "page_id": "2211012629180607",
+      "page_name": "本設計Ben design",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"design\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:13+08:00"
+    },
+    "1612889197108538": {
+      "ad_archive_id": "1612889197108538",
+      "page_id": "165711422779",
+      "page_name": "薇薇weiisly",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"薇薇weiisly\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:13+08:00"
+    },
+    "1142265191976696": {
+      "ad_archive_id": "1142265191976696",
+      "page_id": "234967423189472",
+      "page_name": "High Line惠霖精品 車身動態平衡制震桿",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"制震桿\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:13+08:00"
+    },
+    "1920393132664883": {
+      "ad_archive_id": "1920393132664883",
+      "page_id": "845296392000374",
+      "page_name": "沐夏會館",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"沐夏會館\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:13+08:00"
+    },
+    "1742271447230038": {
+      "ad_archive_id": "1742271447230038",
+      "page_id": "102039682063681",
+      "page_name": "高雄找好房-住得適",
+      "reason": "resale_broker_chain",
+      "details": "page_name matched individual broker/resale portal: \"找好房\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:13+08:00"
+    },
+    "2476376819525382": {
+      "ad_archive_id": "2476376819525382",
+      "page_id": "2211012629180607",
+      "page_name": "本設計Ben design",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"design\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:13+08:00"
+    },
+    "1417318537173618": {
+      "ad_archive_id": "1417318537173618",
+      "page_id": "120049121025319",
+      "page_name": "忘憂草原 Tatami 聖愛營地丨台中露營丨懶人露營丨glamping",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"露營\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:13+08:00"
+    },
+    "961082646767144": {
+      "ad_archive_id": "961082646767144",
+      "page_id": "2211012629180607",
+      "page_name": "本設計Ben design",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"design\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:13+08:00"
+    },
+    "1148693484989798": {
+      "ad_archive_id": "1148693484989798",
+      "page_id": "2211012629180607",
+      "page_name": "本設計Ben design",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"design\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:13+08:00"
+    },
+    "1380864220646614": {
+      "ad_archive_id": "1380864220646614",
+      "page_id": "360086220519793",
+      "page_name": "永義房屋-穩勝加盟店",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"永義房屋\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:13+08:00"
+    },
+    "4046105785685461": {
+      "ad_archive_id": "4046105785685461",
+      "page_id": "360086220519793",
+      "page_name": "永義房屋-穩勝加盟店",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"永義房屋\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:13+08:00"
+    },
+    "2031366230917922": {
+      "ad_archive_id": "2031366230917922",
+      "page_id": "245280458674882",
+      "page_name": "欣想事成",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"永義房屋\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:13+08:00"
+    },
+    "2175440106688227": {
+      "ad_archive_id": "2175440106688227",
+      "page_id": "165711422779",
+      "page_name": "薇薇weiisly",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"薇薇weiisly\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:14+08:00"
+    },
+    "973263388432099": {
+      "ad_archive_id": "973263388432099",
+      "page_id": "2211012629180607",
+      "page_name": "本設計Ben design",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"design\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:14+08:00"
+    },
+    "823276970856958": {
+      "ad_archive_id": "823276970856958",
+      "page_id": "2211012629180607",
+      "page_name": "本設計Ben design",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"design\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:14+08:00"
+    },
+    "1151419080444500": {
+      "ad_archive_id": "1151419080444500",
+      "page_id": "2211012629180607",
+      "page_name": "本設計Ben design",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"design\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:14+08:00"
+    },
+    "3609648042528294": {
+      "ad_archive_id": "3609648042528294",
+      "page_id": "334685496544473",
+      "page_name": "HESON 赫頌家事管理",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"家事管理\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:14+08:00"
+    },
+    "2981227135579473": {
+      "ad_archive_id": "2981227135579473",
+      "page_id": "1264750616732138",
+      "page_name": "上道滑雪",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"滑雪\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:14+08:00"
+    },
+    "1204712785421350": {
+      "ad_archive_id": "1204712785421350",
+      "page_id": "516403291566782",
+      "page_name": "FunNow",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"FunNow\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:14+08:00"
+    },
+    "1851085199473549": {
+      "ad_archive_id": "1851085199473549",
+      "page_id": "516403291566782",
+      "page_name": "FunNow",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"FunNow\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:14+08:00"
+    },
+    "1900635507785110": {
+      "ad_archive_id": "1900635507785110",
+      "page_id": "111697361852756",
+      "page_name": "Kia 創睿汽車",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"汽車\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:14+08:00"
+    },
+    "28009862092026737": {
+      "ad_archive_id": "28009862092026737",
+      "page_id": "165711422779",
+      "page_name": "薇薇weiisly",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"薇薇weiisly\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:14+08:00"
+    },
+    "669886369533357": {
+      "ad_archive_id": "669886369533357",
+      "page_id": "2010107495956021",
+      "page_name": "立飛多功能創意組合屋 / 台灣製造組合屋 / 新型組合屋專利 / 全台服務",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"組合屋\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:14+08:00"
+    },
+    "950632661096574": {
+      "ad_archive_id": "950632661096574",
+      "page_id": "734500423392396",
+      "page_name": "瑞億汽車音響隔熱紙車用多媒體設備",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"汽車\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:14+08:00"
+    },
+    "1215434943794362": {
+      "ad_archive_id": "1215434943794362",
+      "page_id": "186809575615",
+      "page_name": "樂活游泳快樂雄",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"游泳\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:14+08:00"
+    },
+    "1518337040164142": {
+      "ad_archive_id": "1518337040164142",
+      "page_id": "1463736650606150",
+      "page_name": "大台中地產網",
+      "reason": "resale_broker_chain",
+      "details": "page_name matched individual broker/resale portal: \"大台中地產網\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:15+08:00"
+    },
+    "1284669806658426": {
+      "ad_archive_id": "1284669806658426",
+      "page_id": "321081391093269",
+      "page_name": "拳拳格鬥運動館",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"格鬥\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:15+08:00"
+    },
+    "1885462979295986": {
+      "ad_archive_id": "1885462979295986",
+      "page_id": "109721172131611",
+      "page_name": "大和製鋁",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"製鋁\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:15+08:00"
+    },
+    "1915538049450493": {
+      "ad_archive_id": "1915538049450493",
+      "page_id": "109721172131611",
+      "page_name": "大和製鋁",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"製鋁\"",
+      "source": "prefilter_recheck",
+      "rejected_at": "2026-12-14T01:32:15+08:00"
     }
   }
 }
