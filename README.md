@@ -41,6 +41,13 @@ npm test
 npm run add-page -- "https://www.facebook.com/profile.php?id=61551234567890" \
   --category taichung_project --project "惠宇MY PARK" --district "南屯區"
 
+# （選用）受限粉專安全登入：針對未登入會隱藏廣告之粉專（如華固建設）在本機留存登入憑證
+# 建議使用備用 FB 帳號，預設 FB_AUTH_MODE=gated_only 僅對受限粉專啟用登入（其餘粉專維持未登入降低風控）
+npm run fb-login
+
+# 僅針對指定粉專立即抓取＋優先 Gemini 審核（例如測試華固建設）
+npm run crawl -- --page 1243655765747690
+
 # 執行完整三層爬蟲 + 四軌 Discovery + Gemini 多模態審核（待審佇列採粉專輪流審核）
 npm run crawl
 

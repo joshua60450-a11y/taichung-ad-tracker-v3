@@ -22,10 +22,13 @@ Track D 手動新增／更新追蹤粉專工具 (npm run add-page)
   --district <區>       台中 29 行政區之一（例：西屯區）
   --zone <重劃區>       重劃區／生活圈（例：十四期重劃區）
   --notes <文字>        備註
+  --requires-auth       標記為受限粉專（需透過本機 Facebook 登入憑證抓取，例如華固建設）
+  --no-requires-auth    取消受限粉專標記
 
 範例：
   npm run add-page -- "https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=TW&view_all_page_id=108372615294012" --category taichung_project --project "精銳WORLD" --district "西屯區"
   npm run add-page -- "https://www.facebook.com/profile.php?id=61551234567890" --category taichung_project --project "惠宇MY PARK" --district "南屯區"
+  npm run add-page -- 1243655765747690 --category multi_city_developer --name "華固建設" --developer "華固建設" --requires-auth
   npm run add-page -- 112233445566 --category rejected --notes "彰化員林建案"
 `);
 }
@@ -40,6 +43,7 @@ function parseArgs(argv) {
     district: '',
     zone: '',
     notes: '',
+    requires_auth: undefined,
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -61,6 +65,10 @@ function parseArgs(argv) {
       opts.zone = argv[++i];
     } else if (arg === '--notes' && argv[i + 1]) {
       opts.notes = argv[++i];
+    } else if (arg === '--requires-auth') {
+      opts.requires_auth = true;
+    } else if (arg === '--no-requires-auth') {
+      opts.requires_auth = false;
     } else if (!arg.startsWith('-') && !opts.input) {
       opts.input = arg;
     }
@@ -91,7 +99,7 @@ const stateStore = new StateStore(config.paths);
 console.log(`正在解析並反查真實 view_all_page_id：${opts.input}`);
 try {
   const resolved = await resolveCanonicalPageId(opts.input, { playwrightFallback: true });
-  const record = stateStore.upsertPage({
+  const pagePayload = {
     page_id: resolved.pageId,
     page_name: opts.page_name || resolved.pageName || '',
     category: opts.category,
@@ -103,7 +111,11 @@ try {
     converted_from_profile_id: resolved.convertedFromProfileId,
     resolved_source: resolved.source,
     discovered_via: 'track_d_manual',
-  });
+  };
+  if (opts.requires_auth !== undefined) {
+    pagePayload.requires_auth = opts.requires_auth;
+  }
+  const record = stateStore.upsertPage(pagePayload);
 
   const meta = buildSystemMeta({ stateStore, config });
   stateStore.saveMeta(meta);

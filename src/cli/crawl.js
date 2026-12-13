@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { getConfig, loadDotEnv } from '../config/env.js';
+import { inspectStorageStateFile } from '../crawler/fb-auth.js';
 import { runPipeline } from '../pipeline/run-pipeline.js';
 
 loadDotEnv();
@@ -13,7 +14,18 @@ function parseCliArgs(argv) {
     sweepTrack: 'all',
     maxQueries: null,
     moiCsvPath: null,
+    onlyPageIds: null,
   };
+  const pageIds = [];
+  const pushPageIds = (raw) => {
+    for (const part of String(raw || '').split(',')) {
+      const trimmed = part.trim();
+      if (trimmed && !pageIds.includes(trimmed)) {
+        pageIds.push(trimmed);
+      }
+    }
+  };
+
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (token === '--skip-discovery') args.skipDiscovery = true;
@@ -28,6 +40,10 @@ function parseCliArgs(argv) {
       args.maxQueries = Number.parseInt(argv[++i], 10) || null;
     } else if (token.startsWith('--max-queries=')) {
       args.maxQueries = Number.parseInt(token.split('=')[1], 10) || null;
+    } else if (token === '--page' && argv[i + 1]) {
+      pushPageIds(argv[++i]);
+    } else if (token.startsWith('--page=')) {
+      pushPageIds(token.slice('--page='.length));
     } else if (token === '--moi-csv' && argv[i + 1]) {
       args.moiCsvPath = argv[++i];
     } else if (token === '--help' || token === '-h') {
@@ -36,6 +52,7 @@ function parseCliArgs(argv) {
 
 用法：
   npm run crawl                                完整執行（優先輪流審核 pending → Layer 1 已知粉專 → Layer 2 四軌發現 → Layer 3 Gemini 審核）
+  npm run crawl -- --page <page_id>            僅抓取並優先 Gemini 審核指定粉專（支援逗號或重複指定多個 ID，自動帶入 FB 登入測試）
   npm run discover:sweep                       全台中深度掃描（一次掃完全部 Track A/B/C 關鍵字＋輪流審核新粉專，自動定期重啟 Chromium）
   npm run discover:sweep -- --sweep-track c    僅全掃 Track C（全台中 29 區 × 重劃區 × 04-2/04-3 市話）
   npm run discover:sweep -- --max-queries 60   限制本次深度掃描最多跑 60 組關鍵字
@@ -47,16 +64,28 @@ function parseCliArgs(argv) {
       process.exit(0);
     }
   }
+  if (pageIds.length > 0) {
+    args.onlyPageIds = pageIds;
+  }
   return args;
 }
 
 const cliArgs = parseCliArgs(process.argv.slice(2));
 const config = getConfig();
+const fbAuthStatus = inspectStorageStateFile(config.crawler.fbAuth.storageStatePath);
+const fbAuthLabel = fbAuthStatus.valid
+  ? '本機憑證已就緒'
+  : fbAuthStatus.expired
+    ? '本機憑證已過期（請執行 npm run fb-login）'
+    : '尚未登入（公開未登入模式）';
 
 console.log('=== 台中新建案 Meta 付費廣告追蹤系統 v3 ===');
 console.log(`儲存模式：${config.r2.enabled ? 'Cloudflare R2 (AWS SigV4)' : '本機 web/media/ 模式'}`);
 console.log(`Gemini 模型：${config.gemini.primaryModel} (備援：${config.gemini.fallbackModel})`);
-if (cliArgs.fullSweep) {
+console.log(`FB 登入模式：${config.crawler.fbAuth.mode} (${fbAuthLabel})`);
+if (cliArgs.onlyPageIds) {
+  console.log(`模式：指定粉專精準更新 (--page=${cliArgs.onlyPageIds.join(',')})`);
+} else if (cliArgs.fullSweep) {
   console.log(`模式：全台中深度掃描 (--full-sweep, track=${cliArgs.sweepTrack})`);
 }
 

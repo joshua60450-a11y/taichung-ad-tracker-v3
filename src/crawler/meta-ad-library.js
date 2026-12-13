@@ -1,5 +1,10 @@
 import { chromium } from 'playwright';
 import {
+  detectAuthExpiredOnPage,
+  inspectStorageStateFile,
+  isContextAuthenticated,
+} from './fb-auth.js';
+import {
   detectGraphQLRateLimitOrError,
   extractSearchPaginationHasNextPage,
   mergeNormalizedAd,
@@ -76,11 +81,13 @@ export function buildAdLibraryUrl({
 /**
  * Creates a reusable Playwright Chromium browser + context configured for Taiwan locale,
  * matching Chrome User-Agent version dynamically and blocking heavy media/font/telemetry assets.
+ * Optionally attaches a local authenticated Facebook storageState when valid.
  */
 export async function launchCrawlerBrowser({
   headless = true,
   blockHeavyAssets = true,
   executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined,
+  storageStatePath = null,
 } = {}) {
   const launchOpts = {
     headless,
@@ -101,12 +108,20 @@ export async function launchCrawlerBrowser({
   const platformToken =
     process.platform === 'darwin' ? 'Macintosh; Intel Mac OS X 10_15_7' : 'X11; Linux x86_64';
 
-  const context = await browser.newContext({
+  const contextOpts = {
     locale: 'zh-TW',
     timezoneId: 'Asia/Taipei',
     viewport: { width: 1440, height: 960 },
     userAgent: `Mozilla/5.0 (${platformToken}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeVersion} Safari/537.36`,
-  });
+  };
+
+  let loadedAuth = false;
+  if (storageStatePath && inspectStorageStateFile(storageStatePath).valid) {
+    contextOpts.storageState = storageStatePath;
+    loadedAuth = true;
+  }
+
+  const context = await browser.newContext(contextOpts);
 
   await context.addInitScript(() => {
     Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
@@ -129,7 +144,7 @@ export async function launchCrawlerBrowser({
     });
   }
 
-  return { browser, context };
+  return { browser, context, authenticated: loadedAuth };
 }
 
 /**
@@ -139,6 +154,7 @@ export async function launchCrawlerBrowser({
  *   ads: Array<object>,
  *   reachedEnd: boolean,
  *   endReason: string,
+ *   authExpired: boolean,
  *   scrollCount: number,
  *   graphqlResponses: number,
  *   expectedTotalCount: number | null,
@@ -157,6 +173,7 @@ export async function crawlAdLibraryTarget(
     scrollWaitMs = 1800,
     initialWaitMs = 2500,
     stagnantLimit = 4,
+    expectAuth = false,
   },
 ) {
   const url = buildAdLibraryUrl({ pageId, query, activeStatus });
@@ -168,6 +185,7 @@ export async function crawlAdLibraryTarget(
       ads: [],
       reachedEnd: false,
       endReason: 'browser_closed',
+      authExpired: false,
       scrollCount: 0,
       graphqlResponses: 0,
       expectedTotalCount: null,
@@ -329,8 +347,33 @@ export async function crawlAdLibraryTarget(
 
     await flushPendingResponses();
 
-    // Check if blocked or rate-limited right away
+    // Check if authenticated session expired before trusting 0-ad / SSR fast-paths
     const initialText = await page.evaluate(() => document.body?.innerText || '');
+    if (expectAuth) {
+      const hasAuthCookies = await isContextAuthenticated(context);
+      const currentUrl = typeof page.url === 'function' ? page.url() : url;
+      if (
+        detectAuthExpiredOnPage({
+          url: currentUrl,
+          bodyText: initialText,
+          hasAuthCookies,
+        })
+      ) {
+        return {
+          ads: [],
+          reachedEnd: false,
+          endReason: 'auth_expired',
+          authExpired: true,
+          scrollCount: 0,
+          graphqlResponses,
+          expectedTotalCount: null,
+          rateLimitCode: null,
+          error: 'Facebook authenticated session expired or requires checkpoint',
+          url,
+        };
+      }
+    }
+
     const initialHardBlock = HARD_BLOCK_SIGNALS.some((s) => initialText.includes(s));
     const initialSoftBlock =
       !sawValidSearchConnection && RATE_LIMIT_OR_BLOCK_SIGNALS.some((s) => initialText.includes(s));
@@ -341,6 +384,7 @@ export async function crawlAdLibraryTarget(
         ads: Array.from(capturedById.values()),
         reachedEnd: false,
         endReason: 'rate_limited',
+        authExpired: false,
         scrollCount: 0,
         graphqlResponses,
         expectedTotalCount,
@@ -356,6 +400,7 @@ export async function crawlAdLibraryTarget(
         ads: Array.from(capturedById.values()),
         reachedEnd: true,
         endReason: 'ssr_has_next_page_false',
+        authExpired: false,
         scrollCount: 0,
         graphqlResponses,
         expectedTotalCount,
@@ -525,6 +570,7 @@ export async function crawlAdLibraryTarget(
     ads: Array.from(capturedById.values()),
     reachedEnd,
     endReason,
+    authExpired: false,
     scrollCount,
     graphqlResponses,
     expectedTotalCount,

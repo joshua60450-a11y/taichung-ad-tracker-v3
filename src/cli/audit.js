@@ -8,6 +8,7 @@ import {
   stripLeadFormBoilerplateFromBody,
 } from '../crawler/graphql-parser.js';
 import { findUnboundMoiProjects, loadMoiTaichungProjects } from '../discovery/track-a-moi.js';
+import { inspectStorageStateFile } from '../crawler/fb-auth.js';
 import {
   buildSystemMeta,
   purgeIrrelevantPendingItems,
@@ -138,9 +139,26 @@ export function runCoverageAudit(config, { fix = false } = {}) {
       Boolean(p.cached_media?.videoPoster),
   ).length;
 
+  const fbAuthCfg = config.crawler?.fbAuth || {};
+  const fbSessionStatus = inspectStorageStateFile(fbAuthCfg.storageStatePath);
+  const requiresAuthPages = pages
+    .filter((p) => p.category !== 'rejected' && p.requires_auth === true)
+    .map((p) => ({
+      page_id: p.page_id,
+      page_name: p.page_name || p.project_name || p.page_id,
+    }));
+
   const report = {
     audited_at: formatTaipeiISO(),
     storage_mode: config.r2.enabled ? 'r2' : 'local',
+    fb_auth: {
+      mode: fbAuthCfg.mode || 'gated_only',
+      session_exists: fbSessionStatus.exists,
+      session_valid: fbSessionStatus.valid,
+      session_expired: fbSessionStatus.expired,
+      requires_auth_count: requiresAuthPages.length,
+      requires_auth_pages: requiresAuthPages,
+    },
     pages: {
       total: pages.length,
       taichung_project: pages.filter((p) => p.category === 'taichung_project').length,
@@ -212,6 +230,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(
     `  taichung_project: ${report.pages.taichung_project} | multi_city_developer: ${report.pages.multi_city_developer} | manual_watchlist: ${report.pages.manual_watchlist} | rejected: ${report.pages.rejected}`,
   );
+  console.log('\n[Facebook 受限粉專與登入狀態]');
+  const authLabel = report.fb_auth.session_valid
+    ? '✓ 已就緒'
+    : report.fb_auth.session_expired
+      ? '⚠ 已過期（請重新執行 npm run fb-login）'
+      : '尚未設定（需執行 npm run fb-login 才會抓受限粉專）';
+  console.log(
+    `  模式：${report.fb_auth.mode} | 本機憑證：${authLabel} | 受限粉專：${report.fb_auth.requires_auth_count} 個`,
+  );
+  if (report.fb_auth.requires_auth_pages.length > 0) {
+    console.log(
+      `  受限粉專清單：${report.fb_auth.requires_auth_pages.map((p) => `${p.page_name} (${p.page_id})`).join('、')}`,
+    );
+  }
   console.log('\n[Layer 3 審核與發布狀態]');
   console.log(
     `  已發布廣告：${report.ads.total} 組（投放中 ${report.ads.active} 組 / 含多版本 ${report.ads.active_variants} 筆 / 已下架 ${report.ads.ended} 組）`,

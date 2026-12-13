@@ -76,11 +76,14 @@ echo ""
 echo "[5] 全台中四軌廣告搜尋進度 (data/discovery-state.json)："
 node -e "
   import fs from 'node:fs';
+  import { getConfig, loadDotEnv } from './src/config/env.js';
+  import { inspectStorageStateFile } from './src/crawler/fb-auth.js';
   import { TAICHUNG_DISTRICTS } from './src/config/constants.js';
   import { buildFullTrackCPool } from './src/discovery/track-c-geo.js';
   import { findUnboundMoiProjects, loadMoiTaichungProjects } from './src/discovery/track-a-moi.js';
   import { loadDeveloperRoster } from './src/discovery/track-b-developers.js';
 
+  loadDotEnv();
   const read = (p, fb) => (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : fb);
   const disc = read('data/discovery-state.json', {});
   const pages = read('data/pages.json', { pages: {} });
@@ -112,12 +115,18 @@ node -e "
   );
   const missingDistricts = TAICHUNG_DISTRICTS.filter((d) => !coveredSet.has(d));
 
+  const fbCfg = getConfig().crawler.fbAuth;
+  const fbStat = inspectStorageStateFile(fbCfg.storageStatePath);
+  const reqAuthCount = Object.values(pages.pages || {}).filter((p) => p.category !== 'rejected' && p.requires_auth === true).length;
+  const fbLabel = fbStat.valid ? '✓ 已就緒' : (fbStat.expired ? '⚠ 已過期' : '尚未設定');
+
   console.log('  上次搜尋時間（台灣）：', disc.last_discovery_at || '尚未執行');
   console.log('  Track A（內政部新案對帳）：已綁定 ' + bound.length + '/' + moi.length + ' 案 | 未綁定游標 ' + curA + '/' + unbound.length);
   console.log('  Track B（台中建商／代銷）：游標 ' + curB + '/' + roster.length + ' 家 (' + pct(curB, roster.length) + '%) | 下批將搜：' + nextDevs.join('、'));
   console.log('  Track C（重劃區×市話×29區）：游標 ' + curC + '/' + trackCPool.length + ' 組 (' + pct(curC, trackCPool.length) + '%)');
   console.log('  待審佇列：' + pendingItems.length + ' 筆（涵蓋 ' + pendingPageIds.size + ' 個粉專，其中 ' + brandNewPages + ' 個為全新待收編粉專）');
   console.log('  台中 29 區投放中覆蓋：' + coveredSet.size + '/29 區' + (missingDistricts.length ? ' | 尚無廣告：' + missingDistricts.join('、') : '（全覆蓋！）'));
+  console.log('  FB 受限粉專登入 (' + fbCfg.mode + ')：憑證 ' + fbLabel + ' | 受限粉專 ' + reqAuthCount + ' 個');
 "
 
 echo ""

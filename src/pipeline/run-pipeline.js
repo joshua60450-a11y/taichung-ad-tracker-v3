@@ -11,6 +11,7 @@ import {
   buildRadarQueries,
   buildTrackCQueries,
 } from '../discovery/track-c-geo.js';
+import { inspectStorageStateFile, shouldProbeWithAuth } from '../crawler/fb-auth.js';
 import {
   ALLOWED_SALES_AGENCIES_RE,
   PAGE_NAME_BROKER_RE,
@@ -23,6 +24,8 @@ import { formatTaipeiISO } from '../utils/time.js';
 import { processPendingQueue } from './audit-queue.js';
 import { reconcilePageAdLifecycle } from './lifecycle.js';
 import { StateStore } from './state-store.js';
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Automatically upgrades known nationwide corporate developer/agency/portal pages (e.g. "遠雄房地產",
@@ -256,6 +259,7 @@ export function buildSystemMeta({ stateStore, config, lastRunSummary = null }) {
     multi_city_developer: pages.filter((p) => p.category === 'multi_city_developer').length,
     manual_watchlist: pages.filter((p) => p.category === 'manual_watchlist').length,
     rejected: pages.filter((p) => p.category === 'rejected').length,
+    requires_auth: pages.filter((p) => p.category !== 'rejected' && p.requires_auth === true).length,
     total_tracked: pages.filter((p) => p.category !== 'rejected').length,
   };
 
@@ -273,6 +277,7 @@ export function buildSystemMeta({ stateStore, config, lastRunSummary = null }) {
     timezone: 'Asia/Taipei',
     last_updated: formatTaipeiISO(),
     media_storage_mode: config.r2?.enabled ? 'r2' : 'local',
+    fb_auth_mode: config.crawler?.fbAuth?.mode || 'gated_only',
     gemini_models: {
       primary: config.gemini.primaryModel,
       fallback: config.gemini.fallbackModel,
@@ -300,8 +305,15 @@ export async function runPipeline(config, options = {}) {
     sweepTrack = 'all',
     maxQueries = null,
     moiCsvPath = null,
+    onlyPageIds = null,
     logger = console,
   } = options;
+
+  const normalizedOnlyPageIds = Array.isArray(onlyPageIds)
+    ? onlyPageIds.map((id) => String(id).trim()).filter(Boolean)
+    : null;
+  const targetPageIds =
+    normalizedOnlyPageIds && normalizedOnlyPageIds.length > 0 ? normalizedOnlyPageIds : null;
 
   const stateStore = new StateStore(config.paths);
   const mediaStore = new MediaStore(config);
@@ -314,6 +326,18 @@ export async function runPipeline(config, options = {}) {
   // Auto-purge non-real-estate & legacy Track B fuzzy-split noise from data/pending.json (0 Gemini calls)
   purgeIrrelevantPendingItems(stateStore, logger);
 
+  const fbAuthCfg = config.crawler?.fbAuth || {
+    mode: 'gated_only',
+    storageStatePath: null,
+    authDelayMs: 3000,
+    probeZeroAdPages: true,
+  };
+  const authStateInfo =
+    fbAuthCfg.mode === 'off'
+      ? { exists: false, valid: false, expired: false, reason: 'disabled' }
+      : inspectStorageStateFile(fbAuthCfg.storageStatePath);
+  const authAvailable = fbAuthCfg.mode !== 'off' && authStateInfo.valid;
+
   const summary = {
     started_at: startedAt,
     finished_at: null,
@@ -324,6 +348,13 @@ export async function runPipeline(config, options = {}) {
     prefilter_rejected: 0,
     queued_for_gemini: 0,
     ads_marked_ended: 0,
+    fb_auth: {
+      mode: fbAuthCfg.mode,
+      session_valid: authStateInfo.valid,
+      auth_pages_crawled: 0,
+      auto_detected_gated_pages: 0,
+      auth_expired: false,
+    },
     gemini_audit: {
       attempted: 0,
       approved: 0,
@@ -401,8 +432,9 @@ export async function runPipeline(config, options = {}) {
   };
 
   // Phase 0: Priority drain existing pending.json backlog first (reserve 35% budget for same-run new ads)
+  // Skipped when --page=<id> is specified so Gemini quota goes straight to the requested page(s).
   const initialPendingCount = Object.keys(stateStore.loadPending().items || {}).length;
-  if (initialPendingCount > 0 && auditor && !discoverOnly) {
+  if (initialPendingCount > 0 && auditor && !discoverOnly && !targetPageIds) {
     const phase0Max = auditOnly
       ? config.gemini.maxPerRun
       : Math.max(1, Math.floor(config.gemini.maxPerRun * 0.65));
@@ -420,64 +452,211 @@ export async function runPipeline(config, options = {}) {
     Object.assign(summary.gemini_audit, drainStats);
   }
 
+  const effectiveSkipDiscovery = skipDiscovery || Boolean(targetPageIds);
+
   // Phase 1 & 2: Playwright Crawling (Layer 1 known pages + Layer 2 Discovery Tracks A/B/C)
   if (!auditOnly) {
     const RECYCLE_BROWSER_EVERY = 15;
-    let session = await launchCrawlerBrowser({
-      headless: config.crawler.headless,
-      blockHeavyAssets: config.crawler.blockHeavyAssets,
-    });
-    let targetsSinceRecycle = 0;
-    let consecutiveRateLimits = 0;
+    let anonSession = null;
+    let anonTargetsSinceRecycle = 0;
+    let anonConsecutiveRateLimits = 0;
+    let authSession = null;
+    let authTargetsSinceRecycle = 0;
+    let authConsecutiveRateLimits = 0;
+    let authTargetsRun = 0;
+    let authSessionExpired = false;
 
-    const restartBrowser = async (reason) => {
-      logger.log(`  [Browser] Recycling Chromium (${reason})...`);
-      await session.browser.close().catch(() => {});
-      session = await launchCrawlerBrowser({
+    const restartAnonBrowser = async (reason = null) => {
+      if (anonSession?.browser) {
+        if (reason) logger.log(`  [Browser] Recycling Chromium (${reason})...`);
+        await anonSession.browser.close().catch(() => {});
+      }
+      anonSession = await launchCrawlerBrowser({
         headless: config.crawler.headless,
         blockHeavyAssets: config.crawler.blockHeavyAssets,
       });
-      targetsSinceRecycle = 0;
+      anonTargetsSinceRecycle = 0;
     };
 
-    const crawlWithRecovery = async (targetOpts) => {
-      if (targetsSinceRecycle >= RECYCLE_BROWSER_EVERY || !session.browser.isConnected()) {
-        await restartBrowser(
-          !session.browser.isConnected() ? 'disconnected' : `every ${RECYCLE_BROWSER_EVERY} targets`,
+    const restartAuthBrowser = async (reason = null) => {
+      if (authSession?.browser) {
+        if (reason) logger.log(`  [Browser] Recycling authenticated Chromium (${reason})...`);
+        await authSession.browser.close().catch(() => {});
+      }
+      authSession = await launchCrawlerBrowser({
+        headless: config.crawler.headless,
+        blockHeavyAssets: config.crawler.blockHeavyAssets,
+        storageStatePath: fbAuthCfg.storageStatePath,
+      });
+      authTargetsSinceRecycle = 0;
+    };
+
+    const crawlAnon = async (targetOpts) => {
+      if (
+        !anonSession ||
+        anonTargetsSinceRecycle >= RECYCLE_BROWSER_EVERY ||
+        !anonSession.browser.isConnected()
+      ) {
+        await restartAnonBrowser(
+          !anonSession
+            ? null
+            : !anonSession.browser.isConnected()
+              ? 'disconnected'
+              : `every ${RECYCLE_BROWSER_EVERY} targets`,
         );
       }
-      targetsSinceRecycle += 1;
+      anonTargetsSinceRecycle += 1;
 
-      let res = await crawlAdLibraryTarget(session.context, targetOpts);
+      let res = await crawlAdLibraryTarget(anonSession.context, {
+        ...targetOpts,
+        expectAuth: false,
+      });
       const browserDied =
         res.endReason === 'browser_closed' ||
-        !session.browser.isConnected() ||
+        !anonSession.browser.isConnected() ||
         /Target page, context or browser has been closed/i.test(res.error || '');
 
       if (browserDied) {
-        await restartBrowser('recovered after unexpected close');
-        targetsSinceRecycle += 1;
-        res = await crawlAdLibraryTarget(session.context, targetOpts);
+        await restartAnonBrowser('recovered after unexpected close');
+        anonTargetsSinceRecycle += 1;
+        res = await crawlAdLibraryTarget(anonSession.context, {
+          ...targetOpts,
+          expectAuth: false,
+        });
       }
 
       if (res.endReason === 'rate_limited') {
-        consecutiveRateLimits += 1;
+        anonConsecutiveRateLimits += 1;
         const baseCooldownMs = Number(config.crawler.rateLimitCooldownMs ?? 15_000);
-        const backoffMs = Math.min(60_000, Math.max(0, baseCooldownMs) * consecutiveRateLimits);
+        const backoffMs = Math.min(60_000, Math.max(0, baseCooldownMs) * anonConsecutiveRateLimits);
         logger.log(
           `  [RateLimit] Hit Meta rate limit (code=${res.rateLimitCode || 'unknown'}); cooling down ${backoffMs}ms and recycling Chromium...`,
         );
         if (backoffMs > 0) {
-          await new Promise((resolve) => setTimeout(resolve, backoffMs));
+          await sleep(backoffMs);
         }
-        await restartBrowser('rate limit cooldown & cookie reset');
-        targetsSinceRecycle += 1;
-        res = await crawlAdLibraryTarget(session.context, targetOpts);
+        await restartAnonBrowser('rate limit cooldown & cookie reset');
+        anonTargetsSinceRecycle += 1;
+        res = await crawlAdLibraryTarget(anonSession.context, {
+          ...targetOpts,
+          expectAuth: false,
+        });
         if (res.endReason !== 'rate_limited') {
-          consecutiveRateLimits = 0;
+          anonConsecutiveRateLimits = 0;
         }
       } else {
-        consecutiveRateLimits = 0;
+        anonConsecutiveRateLimits = 0;
+      }
+
+      return res;
+    };
+
+    const crawlAuth = async (targetOpts) => {
+      if (!authAvailable || authSessionExpired) {
+        return {
+          ads: [],
+          reachedEnd: false,
+          endReason: 'auth_expired',
+          authExpired: true,
+          scrollCount: 0,
+          graphqlResponses: 0,
+          expectedTotalCount: null,
+          rateLimitCode: null,
+          error: 'Facebook authenticated session unavailable or expired',
+          url: '',
+        };
+      }
+
+      if (authTargetsRun > 0 && fbAuthCfg.authDelayMs > 0) {
+        await sleep(fbAuthCfg.authDelayMs);
+      }
+
+      if (
+        !authSession ||
+        authTargetsSinceRecycle >= RECYCLE_BROWSER_EVERY ||
+        !authSession.browser.isConnected()
+      ) {
+        await restartAuthBrowser(
+          !authSession
+            ? null
+            : !authSession.browser.isConnected()
+              ? 'disconnected'
+              : `every ${RECYCLE_BROWSER_EVERY} auth targets`,
+        );
+      }
+
+      if (!authSession.authenticated) {
+        authSessionExpired = true;
+        summary.fb_auth.auth_expired = true;
+        logger.warn?.(
+          '  [Auth] 本機 Facebook 登入憑證無效或已過期，已停用登入抓取；請重新執行 npm run fb-login',
+        );
+        return {
+          ads: [],
+          reachedEnd: false,
+          endReason: 'auth_expired',
+          authExpired: true,
+          scrollCount: 0,
+          graphqlResponses: 0,
+          expectedTotalCount: null,
+          rateLimitCode: null,
+          error: 'Facebook authenticated session invalid or expired',
+          url: '',
+        };
+      }
+
+      authTargetsSinceRecycle += 1;
+      authTargetsRun += 1;
+
+      let res = await crawlAdLibraryTarget(authSession.context, {
+        ...targetOpts,
+        expectAuth: true,
+      });
+      const browserDied =
+        res.endReason === 'browser_closed' ||
+        !authSession.browser.isConnected() ||
+        /Target page, context or browser has been closed/i.test(res.error || '');
+
+      if (browserDied) {
+        await restartAuthBrowser('recovered after unexpected close');
+        authTargetsSinceRecycle += 1;
+        res = await crawlAdLibraryTarget(authSession.context, {
+          ...targetOpts,
+          expectAuth: true,
+        });
+      }
+
+      if (!res.authExpired && res.endReason === 'rate_limited') {
+        authConsecutiveRateLimits += 1;
+        const baseCooldownMs = Number(config.crawler.rateLimitCooldownMs ?? 15_000);
+        const backoffMs = Math.min(60_000, Math.max(0, baseCooldownMs) * authConsecutiveRateLimits);
+        logger.log(
+          `  [RateLimit-Auth] Hit Meta rate limit (code=${res.rateLimitCode || 'unknown'}); cooling down ${backoffMs}ms and recycling authenticated Chromium...`,
+        );
+        if (backoffMs > 0) {
+          await sleep(backoffMs);
+        }
+        await restartAuthBrowser('auth rate limit cooldown');
+        if (authSession.authenticated) {
+          authTargetsSinceRecycle += 1;
+          res = await crawlAdLibraryTarget(authSession.context, {
+            ...targetOpts,
+            expectAuth: true,
+          });
+        }
+        if (res.endReason !== 'rate_limited') {
+          authConsecutiveRateLimits = 0;
+        }
+      } else if (!res.authExpired) {
+        authConsecutiveRateLimits = 0;
+      }
+
+      if (res.authExpired) {
+        authSessionExpired = true;
+        summary.fb_auth.auth_expired = true;
+        logger.warn?.(
+          '  [Auth] Facebook 登入憑證已過期或觸發驗證，已暫停使用登入 Session，請重新執行 npm run fb-login',
+        );
       }
 
       return res;
@@ -487,9 +666,30 @@ export async function runPipeline(config, options = {}) {
       // Layer 1: Known pages crawl (skip during discoverOnly or fullSweep focused discovery)
       if (!discoverOnly && !fullSweep) {
         const pagesState = stateStore.loadPages();
-        const activePages = Object.values(pagesState.pages || {}).filter(
+        let activePages = Object.values(pagesState.pages || {}).filter(
           (p) => p.category !== 'rejected',
         );
+
+        if (targetPageIds) {
+          const targetSet = new Set(targetPageIds);
+          const activeSet = new Set(activePages.map((p) => String(p.page_id)));
+          for (const reqId of targetPageIds) {
+            if (!activeSet.has(reqId)) {
+              const rawRec = pagesState.pages?.[reqId];
+              if (rawRec?.category === 'rejected') {
+                logger.warn?.(
+                  `  [Layer 1] 指定粉專 ${reqId} (${rawRec.page_name || ''}) 在 data/pages.json 中標記為 rejected，已略過。`,
+                );
+              } else {
+                logger.warn?.(
+                  `  [Layer 1] 指定粉專 ${reqId} 尚未加入 data/pages.json（請先執行 npm run add-page -- ${reqId} ...）。`,
+                );
+              }
+            }
+          }
+          activePages = activePages.filter((p) => targetSet.has(String(p.page_id)));
+        }
+
         logger.log(`[Layer 1] Crawling ${activePages.length} tracked pages...`);
 
         let publishedAds = stateStore.loadPublishedAds();
@@ -497,12 +697,106 @@ export async function runPipeline(config, options = {}) {
         for (let idx = 0; idx < activePages.length; idx += 1) {
           const pageRec = activePages[idx];
           summary.pages_crawled += 1;
-          const result = await crawlWithRecovery({
-            pageId: pageRec.page_id,
-            activeStatus: 'active',
-            maxScrolls: config.crawler.maxScrolls,
-            scrollWaitMs: config.crawler.scrollWaitMs,
-          });
+
+          const updatedPageRec = { ...pageRec };
+          let result;
+
+          if (fbAuthCfg.mode === 'all' && authAvailable && !authSessionExpired) {
+            result = await crawlAuth({
+              pageId: pageRec.page_id,
+              activeStatus: 'active',
+              maxScrolls: config.crawler.maxScrolls,
+              scrollWaitMs: config.crawler.scrollWaitMs,
+            });
+            summary.fb_auth.auth_pages_crawled += 1;
+            if (result.authExpired) {
+              if (pageRec.requires_auth !== true) {
+                result = await crawlAnon({
+                  pageId: pageRec.page_id,
+                  activeStatus: 'active',
+                  maxScrolls: config.crawler.maxScrolls,
+                  scrollWaitMs: config.crawler.scrollWaitMs,
+                });
+              }
+            } else if (!result.error && pageRec.requires_auth === true) {
+              updatedPageRec.last_auth_crawled_at = formatTaipeiISO();
+            }
+          } else if (pageRec.requires_auth === true) {
+            if (fbAuthCfg.mode !== 'off' && authAvailable && !authSessionExpired) {
+              result = await crawlAuth({
+                pageId: pageRec.page_id,
+                activeStatus: 'active',
+                maxScrolls: config.crawler.maxScrolls,
+                scrollWaitMs: config.crawler.scrollWaitMs,
+              });
+              summary.fb_auth.auth_pages_crawled += 1;
+              if (!result.authExpired && !result.error) {
+                updatedPageRec.last_auth_crawled_at = formatTaipeiISO();
+              }
+            } else {
+              const reasonCode = authSessionExpired ? 'auth_expired' : 'auth_required';
+              result = {
+                ads: [],
+                reachedEnd: false,
+                endReason: reasonCode,
+                authExpired: authSessionExpired,
+                scrollCount: 0,
+                graphqlResponses: 0,
+                error: 'requires_auth_no_session',
+                url: '',
+              };
+              logger.warn?.(
+                `  [Auth-Skip] ${pageRec.page_id} (${pageRec.page_name || 'unnamed'}) 為受限粉專但目前無有效登入憑證，已安全跳過並保留既有廣告。請先執行 npm run fb-login`,
+              );
+            }
+          } else {
+            result = await crawlAnon({
+              pageId: pageRec.page_id,
+              activeStatus: 'active',
+              maxScrolls: config.crawler.maxScrolls,
+              scrollWaitMs: config.crawler.scrollWaitMs,
+            });
+
+            if (
+              fbAuthCfg.mode === 'gated_only' &&
+              fbAuthCfg.probeZeroAdPages &&
+              authAvailable &&
+              !authSessionExpired &&
+              result.ads.length === 0 &&
+              !result.error &&
+              shouldProbeWithAuth(pageRec)
+            ) {
+              logger.log(
+                `  [Auth-Probe] ${pageRec.page_id} (${pageRec.page_name || 'unnamed'}) 未登入抓到 0 筆，以登入狀態試探是否為受限粉專...`,
+              );
+              const probeRes = await crawlAuth({
+                pageId: pageRec.page_id,
+                activeStatus: 'active',
+                maxScrolls: config.crawler.maxScrolls,
+                scrollWaitMs: config.crawler.scrollWaitMs,
+              });
+              summary.fb_auth.auth_pages_crawled += 1;
+
+              if (probeRes.authExpired) {
+                if ((Number(pageRec.last_active_ad_count) || 0) > 0) {
+                  result.reachedEnd = false;
+                  result.endReason = 'auth_expired';
+                  result.error = 'auth_expired';
+                }
+              } else if (probeRes.ads.length > 0) {
+                updatedPageRec.requires_auth = true;
+                updatedPageRec.last_auth_crawled_at = formatTaipeiISO();
+                summary.fb_auth.auto_detected_gated_pages += 1;
+                logger.log(
+                  `  [Auth-AutoDetect] 已自動偵測受限粉專 ${pageRec.page_id} (${pageRec.page_name || 'unnamed'}) 並標記 requires_auth=true（抓回 ${probeRes.ads.length} 筆）`,
+                );
+                result = probeRes;
+              } else if (!probeRes.error) {
+                updatedPageRec.last_auth_probe_at = formatTaipeiISO();
+                result = probeRes;
+              }
+            }
+          }
 
           if (result.reachedEnd) {
             summary.pages_reached_end += 1;
@@ -531,13 +825,19 @@ export async function runPipeline(config, options = {}) {
             error: result.error,
           });
 
-          // Update page crawl telemetry
+          // Update page crawl telemetry (preserve prior ad count when auth session is missing/expired)
+          const authSkippedOrExpired =
+            result.error === 'requires_auth_no_session' || result.authExpired === true;
           pagesState.pages[pageRec.page_id] = {
-            ...pageRec,
-            page_name: pageRec.page_name || result.ads[0]?.page_name || '',
-            last_crawled_at: formatTaipeiISO(),
+            ...updatedPageRec,
+            page_name: updatedPageRec.page_name || result.ads[0]?.page_name || '',
+            last_crawled_at: authSkippedOrExpired
+              ? updatedPageRec.last_crawled_at || null
+              : formatTaipeiISO(),
             last_reached_end: result.reachedEnd,
-            last_active_ad_count: result.ads.length,
+            last_active_ad_count: authSkippedOrExpired
+              ? updatedPageRec.last_active_ad_count ?? null
+              : result.ads.length,
           };
 
           // Queue unseen ads from this page for mandatory Gemini audit
@@ -562,7 +862,7 @@ export async function runPipeline(config, options = {}) {
       }
 
       // Layer 2: Systematic Discovery Tracks A + B + C
-      if (!skipDiscovery) {
+      if (!effectiveSkipDiscovery) {
         const discoveryState = stateStore.loadDiscoveryState();
         const pagesState = stateStore.loadPages();
 
@@ -636,12 +936,32 @@ export async function runPipeline(config, options = {}) {
                   ? 30
                   : 15
                 : Math.min(25, config.crawler.maxScrolls);
-          const res = await crawlWithRecovery({
-            query: qItem.query,
-            activeStatus: 'active',
-            maxScrolls: queryMaxScrolls,
-            scrollWaitMs: config.crawler.scrollWaitMs,
-          });
+
+          let res;
+          if (fbAuthCfg.mode === 'all' && authAvailable && !authSessionExpired) {
+            res = await crawlAuth({
+              query: qItem.query,
+              activeStatus: 'active',
+              maxScrolls: queryMaxScrolls,
+              scrollWaitMs: config.crawler.scrollWaitMs,
+            });
+            if (res.authExpired) {
+              res = await crawlAnon({
+                query: qItem.query,
+                activeStatus: 'active',
+                maxScrolls: queryMaxScrolls,
+                scrollWaitMs: config.crawler.scrollWaitMs,
+              });
+            }
+          } else {
+            res = await crawlAnon({
+              query: qItem.query,
+              activeStatus: 'active',
+              maxScrolls: queryMaxScrolls,
+              scrollWaitMs: config.crawler.scrollWaitMs,
+            });
+          }
+
           logger.log(
             `  [${qIdx + 1}/${allQueries.length} ${qItem.track}] "${qItem.query}" -> ${res.ads.length} raw ads`,
           );
@@ -675,7 +995,12 @@ export async function runPipeline(config, options = {}) {
         });
       }
     } finally {
-      await session.browser.close().catch(() => {});
+      if (anonSession?.browser) {
+        await anonSession.browser.close().catch(() => {});
+      }
+      if (authSession?.browser) {
+        await authSession.browser.close().catch(() => {});
+      }
     }
   }
 
@@ -687,7 +1012,10 @@ export async function runPipeline(config, options = {}) {
         '[Layer 3] GEMINI_API_KEY not set — candidates safely preserved in data/pending.json and NOT written to web/data/ads.json.',
       );
     } else {
-      const pendingNow = Object.keys(stateStore.loadPending().items || {}).length;
+      const pendingEntries = Object.values(stateStore.loadPending().items || {});
+      const pendingNow = targetPageIds
+        ? pendingEntries.filter((it) => targetPageIds.includes(String(it?.page_id || '').trim())).length
+        : pendingEntries.length;
       if (pendingNow > 0) {
         logger.log(`[Layer 3] Auditing up to ${Math.min(remainingBudget, pendingNow)} pending ads with Gemini...`);
         const stats = await processPendingQueue({
@@ -696,6 +1024,7 @@ export async function runPipeline(config, options = {}) {
           auditor,
           maxPerRun: remainingBudget,
           delayMs: config.gemini.delayMs,
+          onlyPageIds: targetPageIds,
           logger,
         });
         summary.gemini_audit.attempted += stats.attempted;

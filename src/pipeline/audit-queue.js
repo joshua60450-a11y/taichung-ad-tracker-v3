@@ -213,6 +213,7 @@ export async function processPendingQueue({
   maxPerRun = 200,
   delayMs = 1200,
   now = new Date(),
+  onlyPageIds = null,
   logger = console,
 }) {
   const pendingState = stateStore.loadPending();
@@ -222,11 +223,19 @@ export async function processPendingQueue({
 
   const publishedById = new Map(publishedAds.map((a) => [String(a.ad_archive_id), a]));
 
+  const onlyPageSet =
+    Array.isArray(onlyPageIds) && onlyPageIds.length > 0
+      ? new Set(onlyPageIds.map((id) => String(id).trim()).filter(Boolean))
+      : null;
+
+  const candidateItems = onlyPageSet
+    ? Object.values(pendingState.items || {}).filter((item) =>
+        onlyPageSet.has(String(item?.page_id || '').trim()),
+      )
+    : Object.values(pendingState.items || {});
+
   // Fair page-level round-robin order so new Taichung project pages surface immediately
-  const queueEntries = buildRoundRobinQueue(
-    Object.values(pendingState.items || {}),
-    pagesState.pages || {},
-  );
+  const queueEntries = buildRoundRobinQueue(candidateItems, pagesState.pages || {});
 
   const stats = {
     attempted: 0,

@@ -5,6 +5,7 @@ import {
   DEFAULT_GEMINI_PRIMARY_MODEL,
   DEFAULT_GEMINI_FALLBACK_MODEL,
 } from './constants.js';
+import { VALID_FB_AUTH_MODES } from '../crawler/fb-auth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -53,6 +54,16 @@ export function getConfig(env = process.env) {
     r2AccountId && r2AccessKeyId && r2SecretAccessKey && r2Bucket && r2PublicUrl,
   );
 
+  const rawFbStoragePath = (env.FB_STORAGE_STATE_PATH || '').trim();
+  const fbStorageStatePath = rawFbStoragePath
+    ? path.isAbsolute(rawFbStoragePath)
+      ? rawFbStoragePath
+      : path.resolve(ROOT_DIR, rawFbStoragePath)
+    : path.join(ROOT_DIR, '.cache', 'fb-storage-state.json');
+
+  const fbAuthModeRaw = (env.FB_AUTH_MODE || 'gated_only').trim().toLowerCase();
+  const fbAuthMode = VALID_FB_AUTH_MODES.includes(fbAuthModeRaw) ? fbAuthModeRaw : 'gated_only';
+
   return {
     rootDir: ROOT_DIR,
     paths: {
@@ -63,6 +74,7 @@ export function getConfig(env = process.env) {
       rejectedAdsFile: path.join(ROOT_DIR, 'data', 'rejected-ads.json'),
       discoveryStateFile: path.join(ROOT_DIR, 'data', 'discovery-state.json'),
       cacheMediaDir: path.join(ROOT_DIR, '.cache', 'media'),
+      fbStorageStateFile: fbStorageStatePath,
       webDir: path.join(ROOT_DIR, 'web'),
       webDataDir: path.join(ROOT_DIR, 'web', 'data'),
       webAdsFile: path.join(ROOT_DIR, 'web', 'data', 'ads.json'),
@@ -92,6 +104,12 @@ export function getConfig(env = process.env) {
       blockHeavyAssets: (env.CRAWLER_BLOCK_HEAVY_ASSETS || 'true').toLowerCase() !== 'false',
       rateLimitCooldownMs:
         Number.parseInt(env.CRAWLER_RATE_LIMIT_COOLDOWN_MS || '15000', 10) || 15000,
+      fbAuth: {
+        mode: fbAuthMode,
+        storageStatePath: fbStorageStatePath,
+        authDelayMs: Number.parseInt(env.FB_AUTH_DELAY_MS || '3000', 10) || 3000,
+        probeZeroAdPages: (env.FB_AUTH_PROBE_ZERO_AD_PAGES || 'true').toLowerCase() !== 'false',
+      },
     },
     discovery: {
       trackABatch: Number.parseInt(env.DISCOVERY_TRACK_A_BATCH || '15', 10) || 15,
