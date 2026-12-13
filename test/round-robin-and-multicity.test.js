@@ -8,6 +8,7 @@ import { buildRoundRobinQueue, processPendingQueue } from '../src/pipeline/audit
 import {
   purgeIrrelevantPendingItems,
   reclassifyKnownMultiCityPages,
+  reconcilePagePendingStatus,
   unblockFalseTollFreeRejections,
 } from '../src/pipeline/run-pipeline.js';
 import { StateStore } from '../src/pipeline/state-store.js';
@@ -15,24 +16,25 @@ import { MediaStore } from '../src/storage/media-store.js';
 import { buildAdLibraryUrl } from '../src/crawler/meta-ad-library.js';
 
 describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Early Noise Filter', () => {
-  it('buildRoundRobinQueue prioritizes known taichung_project (Tier 0) > strong-housing new pages (Tier 1) > other unknown pages (Tier 2) > multi-city pages (Tier 3)', () => {
+  it('buildRoundRobinQueue drains Tier 0 Round 0 -> Tier 1 (top 30) Round 0 -> remaining Tier 0 -> Tier 1 -> Tier 2 -> Tier 3 -> Tier 4 (ended)', () => {
     const pagesMap = {
       '137384896417744': { page_id: '137384896417744', page_name: '遠雄房地產', category: 'multi_city_developer' },
       '145376481997044': { page_id: '145376481997044', page_name: '精銳 WORLD', category: 'taichung_project' },
+      '145376481997055': { page_id: '145376481997055', page_name: '已下架建案粉專', category: 'taichung_project' },
     };
 
     const items = [
-      // 遠雄房地產 queued earliest with 4 ads
+      // Tier 3 multi_city_developer
       { ad_archive_id: 'fg_1', page_id: '137384896417744', page_name: '遠雄房地產', queued_at: '2026-12-10T09:00:01+08:00' },
       { ad_archive_id: 'fg_2', page_id: '137384896417744', page_name: '遠雄房地產', queued_at: '2026-12-10T09:00:02+08:00' },
-      { ad_archive_id: 'fg_3', page_id: '137384896417744', page_name: '遠雄房地產', queued_at: '2026-12-10T09:00:03+08:00' },
-      { ad_archive_id: 'fg_4', page_id: '137384896417744', page_name: '遠雄房地產', queued_at: '2026-12-10T09:00:04+08:00' },
-      // Known Taichung project with 2 ads (Tier 0)
+      // Tier 0 known Taichung project with 2 active ads
       { ad_archive_id: 'jr_1', page_id: '145376481997044', page_name: '精銳 WORLD', queued_at: '2026-12-10T09:05:01+08:00' },
       { ad_archive_id: 'jr_2', page_id: '145376481997044', page_name: '精銳 WORLD', queued_at: '2026-12-10T09:05:02+08:00' },
-      // Ambiguous unknown page (Tier 2 — must NOT jump ahead of known or strong-housing pages!)
+      // Tier 4 all-ended page (must go dead last!)
+      { ad_archive_id: 'ended_1', page_id: '145376481997055', page_name: '已下架建案粉專', status: 'ended', queued_at: '2026-12-10T08:00:00+08:00' },
+      // Tier 2 ambiguous unknown page
       { ad_archive_id: 'ambig_1', page_id: '999099', page_name: '某生活雜貨粉絲團', body: '日常好物分享', queued_at: '2026-12-10T09:10:00+08:00' },
-      // Two brand-new strong-housing Taichung projects (Tier 1)
+      // Tier 1 brand-new strong-housing Taichung projects
       { ad_archive_id: 'newA_1', page_id: '999001', page_name: '坤悅涵仰 - 太平區新建案', queued_at: '2026-12-10T10:00:01+08:00' },
       { ad_archive_id: 'newA_2', page_id: '999001', page_name: '坤悅涵仰 - 太平區新建案', queued_at: '2026-12-10T10:00:02+08:00' },
       { ad_archive_id: 'newB_1', page_id: '999002', page_name: '櫻花建設台中高鐵新案', queued_at: '2026-12-10T10:01:01+08:00' },
@@ -40,12 +42,17 @@ describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Ea
 
     const ordered = buildRoundRobinQueue(items, pagesMap).map((x) => x.ad_archive_id);
 
-    // Round 1: jr_1 (Tier 0 known), newA_1 & newB_1 (Tier 1 strong housing), ambig_1 (Tier 2), fg_1 (Tier 3)
-    assert.deepEqual(ordered.slice(0, 5), ['jr_1', 'newA_1', 'newB_1', 'ambig_1', 'fg_1']);
-    // Round 2: jr_2, newA_2, fg_2
-    assert.deepEqual(ordered.slice(5, 8), ['jr_2', 'newA_2', 'fg_2']);
-    // Remaining fg_3, fg_4
-    assert.deepEqual(ordered.slice(8), ['fg_3', 'fg_4']);
+    assert.deepEqual(ordered, [
+      'jr_1',     // Tier 0 Round 0
+      'newA_1',   // Tier 1 Top-30 Round 0
+      'newB_1',   // Tier 1 Top-30 Round 0
+      'jr_2',     // Tier 0 remaining rounds drained completely before Tier 1 round 1+
+      'newA_2',   // Tier 1 remaining rounds
+      'ambig_1',  // Tier 2
+      'fg_1',     // Tier 3
+      'fg_2',     // Tier 3
+      'ended_1',  // Tier 4 ended dead last
+    ]);
   });
 
   it('isMultiCityDeveloperPage distinguishes nationwide corporate pages from single Taichung project pages', () => {
@@ -54,6 +61,7 @@ describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Ea
     assert.equal(isMultiCityDeveloperPage('國泰建設'), true);
     assert.equal(isMultiCityDeveloperPage('信義代銷'), true);
     assert.equal(isMultiCityDeveloperPage('海悅國際'), true);
+    assert.equal(isMultiCityDeveloperPage('樂居Daniel'), true);
 
     // Single Taichung project pages MUST stay taichung_project
     assert.equal(isMultiCityDeveloperPage('遠雄洄山行'), false);
@@ -63,7 +71,7 @@ describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Ea
     assert.equal(isMultiCityDeveloperPage('信義代銷－台中十四期新案'), false);
   });
 
-  it('reclassifyKnownMultiCityPages upgrades 遠雄房地產 without touching rejected or manual_watchlist', () => {
+  it('reclassifyKnownMultiCityPages upgrades portals and downgrades broker pages without touching manual_watchlist', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-reclass-'));
     const store = new StateStore({
       pagesFile: path.join(tmpDir, 'pages.json'),
@@ -77,15 +85,19 @@ describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Ea
     store.savePages({
       pages: {
         '137384896417744': { page_id: '137384896417744', page_name: '遠雄房地產', category: 'taichung_project' },
+        '100605338848141': { page_id: '100605338848141', page_name: '樂居Daniel', category: 'taichung_project' },
+        '665190940006550': { page_id: '665190940006550', page_name: '仲介帶你看', category: 'taichung_project' },
         '343407312198429': { page_id: '343407312198429', page_name: '遠雄洄山行', category: 'taichung_project' },
         '555': { page_id: '555', page_name: '國泰建設', category: 'manual_watchlist' },
       },
     });
 
     const changed = reclassifyKnownMultiCityPages(store, { log: () => {} });
-    assert.equal(changed, 1);
+    assert.equal(changed, 3);
     const updated = store.loadPages();
     assert.equal(updated.pages['137384896417744'].category, 'multi_city_developer');
+    assert.equal(updated.pages['100605338848141'].category, 'multi_city_developer');
+    assert.equal(updated.pages['665190940006550'].category, 'rejected');
     assert.equal(updated.pages['343407312198429'].category, 'taichung_project');
     assert.equal(updated.pages['555'].category, 'manual_watchlist');
 
@@ -173,7 +185,7 @@ describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Ea
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it('classifies nationwide portals (樂居 / 房地王) as multi_city_developer and auto-unblocks 0800 false phone rejects', () => {
+  it('classifies nationwide portals (樂居 / 房地王) as multi_city_developer and auto-unblocks 0800 & taichung_project multi_city false rejects', () => {
     assert.equal(isMultiCityDeveloperPage('樂居'), true);
     assert.equal(isMultiCityDeveloperPage('房地王 housetube.tw'), true);
 
@@ -187,6 +199,13 @@ describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Ea
       webMetaFile: path.join(tmpDir, 'meta.json'),
     });
 
+    store.savePages({
+      pages: {
+        '101682932396853': { page_id: '101682932396853', page_name: '浩瀚創立方4x4', category: 'taichung_project' },
+        '137384896417744': { page_id: '137384896417744', page_name: '遠雄房地產', category: 'multi_city_developer' },
+      },
+    });
+
     store.saveRejectedAds({
       rejected: {
         false_0800: {
@@ -194,6 +213,20 @@ describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Ea
           source: 'prefilter',
           reason: 'outside_taichung_phone',
           details: 'Non-Taichung landline detected (0800623888) without Taichung 04-2/04-3 phone',
+        },
+        false_101: {
+          ad_archive_id: 'false_101',
+          page_id: '101682932396853',
+          source: 'prefilter',
+          reason: 'outside_taichung_multi_city',
+          details: 'Matched non-Taichung landmark/transit "台北101" with no Taichung site evidence',
+        },
+        true_multi_city: {
+          ad_archive_id: 'true_multi_city',
+          page_id: '137384896417744',
+          source: 'prefilter',
+          reason: 'outside_taichung_multi_city',
+          details: 'Matched non-Taichung landmark/transit "捷運板南線" with no Taichung site evidence',
         },
         true_taipei: {
           ad_archive_id: 'true_taipei',
@@ -211,9 +244,9 @@ describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Ea
     });
 
     const unblocked = unblockFalseTollFreeRejections(store, { log: () => {} });
-    assert.equal(unblocked, 1);
+    assert.equal(unblocked, 2);
     const remaining = Object.keys(store.loadRejectedAds().rejected);
-    assert.deepEqual(remaining.sort(), ['true_changhua', 'true_taipei']);
+    assert.deepEqual(remaining.sort(), ['true_changhua', 'true_multi_city', 'true_taipei']);
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
@@ -280,6 +313,51 @@ describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Ea
       'known_zero_text',
       'real_new_project',
     ]);
+
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('reconcilePagePendingStatus marks unseen pending ads ended ONLY when reachedEnd === true && !error', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-pend-rec-'));
+    const store = new StateStore({
+      pagesFile: path.join(tmpDir, 'pages.json'),
+      pendingFile: path.join(tmpDir, 'pending.json'),
+      rejectedAdsFile: path.join(tmpDir, 'rejected.json'),
+      discoveryStateFile: path.join(tmpDir, 'disc.json'),
+      webAdsFile: path.join(tmpDir, 'ads.json'),
+      webMetaFile: path.join(tmpDir, 'meta.json'),
+    });
+
+    store.savePending({
+      items: {
+        ad_active: { ad_archive_id: 'ad_active', page_id: '100', status: 'active' },
+        ad_gone: { ad_archive_id: 'ad_gone', page_id: '100', status: 'active' },
+        other_page: { ad_archive_id: 'other_page', page_id: '200', status: 'active' },
+      },
+    });
+
+    // Incomplete scroll must NOT mark ad_gone as ended
+    const skipped = reconcilePagePendingStatus(store, {
+      pageId: '100',
+      activeAds: [{ ad_archive_id: 'ad_active' }],
+      reachedEnd: false,
+      error: null,
+    });
+    assert.equal(skipped, 0);
+    assert.equal(store.loadPending().items.ad_gone.status, 'active');
+
+    // Verified reachedEnd === true marks ad_gone as ended, leaves ad_active & other_page active
+    const marked = reconcilePagePendingStatus(store, {
+      pageId: '100',
+      activeAds: [{ ad_archive_id: 'ad_active' }],
+      reachedEnd: true,
+      error: null,
+    });
+    assert.equal(marked, 1);
+    const after = store.loadPending().items;
+    assert.equal(after.ad_active.status, 'active');
+    assert.equal(after.ad_gone.status, 'ended');
+    assert.equal(after.other_page.status, 'active');
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });

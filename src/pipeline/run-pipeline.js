@@ -12,6 +12,8 @@ import {
   buildTrackCQueries,
 } from '../discovery/track-c-geo.js';
 import {
+  ALLOWED_SALES_AGENCIES_RE,
+  PAGE_NAME_BROKER_RE,
   STRONG_HOUSING_SIGNAL_RE,
   isMultiCityDeveloperPage,
   prefilterAd,
@@ -23,9 +25,10 @@ import { reconcilePageAdLifecycle } from './lifecycle.js';
 import { StateStore } from './state-store.js';
 
 /**
- * Automatically upgrades known nationwide corporate developer/agency pages (e.g. "遠雄房地產")
- * from `taichung_project` to `multi_city_developer` so their cross-county ads get early-filtered
- * and never starve Taichung project pages. Never overrides `rejected` or `manual_watchlist`.
+ * Automatically upgrades known nationwide corporate developer/agency/portal pages (e.g. "遠雄房地產",
+ * "樂居Daniel") from `taichung_project` to `multi_city_developer`, and downgrades individual
+ * resale broker pages (`PAGE_NAME_BROKER_RE` without allowed agency exemption) to `rejected`.
+ * Never overrides `rejected` or `manual_watchlist`.
  */
 export function reclassifyKnownMultiCityPages(stateStore, logger = console) {
   const pagesState = stateStore.loadPages();
@@ -39,6 +42,16 @@ export function reclassifyKnownMultiCityPages(stateStore, logger = console) {
       logger.log?.(
         `  [Auto-Classify] Reclassified "${pageRec.page_name}" (${pageRec.page_id}) -> multi_city_developer`,
       );
+    } else if (
+      PAGE_NAME_BROKER_RE.test(pageRec.page_name || '') &&
+      !ALLOWED_SALES_AGENCIES_RE.test(pageRec.page_name || '')
+    ) {
+      pageRec.category = 'rejected';
+      pageRec.updated_at = formatTaipeiISO();
+      changed += 1;
+      logger.log?.(
+        `  [Auto-Classify] Downgraded resale/broker page "${pageRec.page_name}" (${pageRec.page_id}) -> rejected`,
+      );
     }
   }
   if (changed > 0) {
@@ -48,19 +61,31 @@ export function reclassifyKnownMultiCityPages(stateStore, logger = console) {
 }
 
 /**
- * Auto-heals `data/rejected-ads.json` entries that were falsely rejected as `outside_taichung_phone`
- * due to legacy parsing of Taiwan non-geographic numbers (0800/0809 toll-free, 09xx mobile, 070/050/020).
+ * Auto-heals `data/rejected-ads.json` entries that were falsely rejected as:
+ * 1. `outside_taichung_phone` due to legacy parsing of non-geographic numbers (0800/0809, 09xx, 070/050/020)
+ * 2. `outside_taichung_multi_city` on verified `taichung_project` pages (e.g. "台北101" comparison copy)
  */
 export function unblockFalseTollFreeRejections(stateStore, logger = console) {
   const rejectedState = stateStore.loadRejectedAds();
+  const pagesMap = stateStore.loadPages().pages || {};
   const map = rejectedState.rejected || {};
   const unblockedIds = [];
 
   for (const [id, rec] of Object.entries(map)) {
-    if (rec?.source !== 'prefilter' || rec?.reason !== 'outside_taichung_phone') continue;
-    const match = String(rec.details || '').match(/\(([^)]+)\)/);
-    const digits = (match ? match[1] : '').replace(/\D/g, '');
-    if (/^(?:080[09]|09\d|070|050|020|00\d)/.test(digits)) {
+    if (rec?.source !== 'prefilter') continue;
+
+    if (rec.reason === 'outside_taichung_phone') {
+      const match = String(rec.details || '').match(/\(([^)]+)\)/);
+      const digits = (match ? match[1] : '').replace(/\D/g, '');
+      if (/^(?:080[09]|09\d|070|050|020|00\d)/.test(digits)) {
+        delete map[id];
+        unblockedIds.push(id);
+      }
+    } else if (
+      rec.reason === 'outside_taichung_multi_city' &&
+      rec.page_id &&
+      pagesMap[String(rec.page_id)]?.category === 'taichung_project'
+    ) {
       delete map[id];
       unblockedIds.push(id);
     }
@@ -69,10 +94,47 @@ export function unblockFalseTollFreeRejections(stateStore, logger = console) {
   if (unblockedIds.length > 0) {
     stateStore.saveRejectedAds(rejectedState);
     logger.log?.(
-      `  [Auto-Heal] Unblocked ${unblockedIds.length} falsely rejected 0800/non-geographic phone ad(s) in data/rejected-ads.json`,
+      `  [Auto-Heal] Unblocked ${unblockedIds.length} falsely rejected ad(s) in data/rejected-ads.json`,
     );
   }
   return unblockedIds.length;
+}
+
+/**
+ * Reconciles `status` of queued `data/pending.json` items for a single crawled page.
+ * Strictly marks unseen pending items for this page as `ended` ONLY when `reachedEnd === true && !error`.
+ */
+export function reconcilePagePendingStatus(
+  stateStore,
+  { pageId, activeAds = [], reachedEnd = false, error = null } = {},
+) {
+  if (!reachedEnd || error || !pageId) return 0;
+  const targetPageId = String(pageId);
+  const pendingState = stateStore.loadPending();
+  const activeIds = new Set((activeAds || []).map((a) => String(a.ad_archive_id)));
+
+  let markedEnded = 0;
+  let changed = false;
+
+  for (const item of Object.values(pendingState.items || {})) {
+    if (!item || String(item.page_id || '') !== targetPageId) continue;
+    const isStillActive = activeIds.has(String(item.ad_archive_id));
+    if (isStillActive) {
+      if (item.status !== 'active') {
+        item.status = 'active';
+        changed = true;
+      }
+    } else if (item.status !== 'ended') {
+      item.status = 'ended';
+      markedEnded += 1;
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    stateStore.savePending(pendingState);
+  }
+  return markedEnded;
 }
 
 /**
@@ -338,15 +400,20 @@ export async function runPipeline(config, options = {}) {
     stateStore.savePending(pendingState);
   };
 
-  // Phase 0: Priority drain existing pending.json backlog first
+  // Phase 0: Priority drain existing pending.json backlog first (reserve 35% budget for same-run new ads)
   const initialPendingCount = Object.keys(stateStore.loadPending().items || {}).length;
   if (initialPendingCount > 0 && auditor && !discoverOnly) {
-    logger.log(`[Phase 0] Draining ${initialPendingCount} pending items from data/pending.json first...`);
+    const phase0Max = auditOnly
+      ? config.gemini.maxPerRun
+      : Math.max(1, Math.floor(config.gemini.maxPerRun * 0.65));
+    logger.log(
+      `[Phase 0] Draining up to ${Math.min(phase0Max, initialPendingCount)}/${initialPendingCount} pending items from data/pending.json first...`,
+    );
     const drainStats = await processPendingQueue({
       stateStore,
       mediaStore,
       auditor,
-      maxPerRun: config.gemini.maxPerRun,
+      maxPerRun: phase0Max,
       delayMs: config.gemini.delayMs,
       logger,
     });
@@ -427,6 +494,14 @@ export async function runPipeline(config, options = {}) {
           });
           publishedAds = reconciled.updatedAds;
           summary.ads_marked_ended += reconciled.markedEndedIds.length;
+
+          // Keep data/pending.json item statuses synchronized when reachedEnd === true
+          reconcilePagePendingStatus(stateStore, {
+            pageId: pageRec.page_id,
+            activeAds: result.ads,
+            reachedEnd: result.reachedEnd,
+            error: result.error,
+          });
 
           // Update page crawl telemetry
           pagesState.pages[pageRec.page_id] = {
@@ -598,6 +673,7 @@ export async function runPipeline(config, options = {}) {
         summary.gemini_audit.attempted += stats.attempted;
         summary.gemini_audit.approved += stats.approved;
         summary.gemini_audit.rejected += stats.rejected;
+        summary.gemini_audit.prefilterCleaned += stats.prefilterCleaned || 0;
         summary.gemini_audit.deferredQuota += stats.deferredQuota;
         summary.gemini_audit.errors += stats.errors;
         summary.gemini_audit.quotaHit = summary.gemini_audit.quotaHit || stats.quotaHit;

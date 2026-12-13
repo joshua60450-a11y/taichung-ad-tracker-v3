@@ -1,5 +1,5 @@
 import { PLATFORM_LABELS } from '../config/constants.js';
-import { mergeUniqueTexts, stripMetaPlaceholders } from '../utils/text.js';
+import { mergeUniqueTexts, normalizeForMatch, stripMetaPlaceholders } from '../utils/text.js';
 import { normalizeMetaDate } from '../utils/time.js';
 
 /**
@@ -10,9 +10,124 @@ import { normalizeMetaDate } from '../utils/time.js';
  * - Recursively locates ad nodes inside SSR HTML `<script type="application/json">` blocks
  *   and `/api/graphql` JSON responses (including newline-delimited multi-JSON responses).
  * - Properly expands `collated_results` / `collatedResults` and preserves `collation_count`.
- * - Merges carousel `cards` and `extra_texts` / `extra_images` / `extra_videos`.
+ * - Merges carousel `cards` and `extra_texts` / `extra_images` / `extra_videos` while filtering Lead Form boilerplate.
+ * - Extracts search pagination `has_next_page` strictly from ad-search containers.
  * - Strips Meta dynamic template placeholders `{{...}}`.
  */
+
+const LEAD_FORM_LABEL_RE =
+  /^(?:Full name|Phone number|Email|City|Phone|Name|姓名|名字|電話|手機|聯絡電話|居住地|居住區域|所在城市|電子郵件|方便聯繫時間|聯繫時間|聯絡時間)$/i;
+
+const LEAD_FORM_BOILERPLATE_RE =
+  /請留下您的聯絡資訊|請留下您的基本資料|預約資訊填妥送出後[，,]?\s*請靜候專人回電|的條款與條件[。.]?$|隱私權?政策|Visit\s+.+?'s\s+Privacy|個人資料蒐集聲明|表單已成功提交|您的預約資料已送出|感謝您的預約[，,]?\s*請靜待專人|我們將盡快與[你您]聯繫/i;
+
+/**
+ * Returns true if `text` is a Meta Instant/Lead Form UI boilerplate line rather than real ad copy.
+ */
+export function isMetaLeadFormBoilerplate(text) {
+  const norm = normalizeForMatch(text || '');
+  if (!norm) return false;
+  return LEAD_FORM_LABEL_RE.test(norm) || LEAD_FORM_BOILERPLATE_RE.test(norm);
+}
+
+const AD_SEARCH_CONTAINER_KEYS = new Set([
+  'search_results_connection',
+  'searchResultsConnection',
+  'ad_library_search_results',
+  'adLibrarySearchResults',
+]);
+
+function nodeContainsAdRecordHint(node, depth = 0) {
+  if (!node || typeof node !== 'object' || depth > 3) return false;
+  if (Array.isArray(node)) {
+    return node.some((item) => nodeContainsAdRecordHint(item, depth + 1));
+  }
+  if (
+    pick(node, 'ad_archive_id', 'adArchiveID', 'adArchiveId', 'collated_results', 'collatedResults') !==
+    undefined
+  ) {
+    return true;
+  }
+  if (node.node && typeof node.node === 'object') {
+    return nodeContainsAdRecordHint(node.node, depth + 1);
+  }
+  return false;
+}
+
+/**
+ * Strictly extracts pagination `has_next_page` ONLY from Meta Ad Library ad-search result
+ * connection containers (never from unrelated sub-connections in the GraphQL payload).
+ *
+ * Returns `true` if any ad-search container reports has_next_page=true,
+ * `false` if ad-search containers exist and report false, or `null` if none are present.
+ */
+export function extractSearchPaginationHasNextPage(responseText) {
+  if (typeof responseText !== 'string' || !responseText.trim()) return null;
+  const cleaned = responseText.replace(/^\s*for\s*\(\s*;\s*;\s*\)\s*;\s*/, '').trim();
+  const parsedObjects = [];
+
+  try {
+    parsedObjects.push(JSON.parse(cleaned));
+  } catch {
+    for (const line of cleaned.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) continue;
+      try {
+        parsedObjects.push(JSON.parse(trimmed));
+      } catch {
+        // Ignore non-JSON line
+      }
+    }
+  }
+
+  let foundTrue = false;
+  let foundFalse = false;
+  const visited = new WeakSet();
+
+  function walk(node, parentKey = '') {
+    if (!node || typeof node !== 'object') return;
+    if (visited.has(node)) return;
+    visited.add(node);
+
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item, parentKey);
+      return;
+    }
+
+    const pageInfo = pick(node, 'page_info', 'pageInfo');
+    if (pageInfo && typeof pageInfo === 'object') {
+      const isNamedAdContainer = AD_SEARCH_CONTAINER_KEYS.has(parentKey);
+      const edges = pick(node, 'edges');
+      const collated = pick(node, 'collated_results', 'collatedResults');
+      const hasAdEdges =
+        (Array.isArray(edges) && edges.some((e) => nodeContainsAdRecordHint(e))) ||
+        (Array.isArray(collated) && collated.some((c) => nodeContainsAdRecordHint(c)));
+
+      if (isNamedAdContainer || hasAdEdges) {
+        const hasNext = pick(pageInfo, 'has_next_page', 'hasNextPage');
+        if (hasNext === true) {
+          foundTrue = true;
+        } else if (hasNext === false) {
+          foundFalse = true;
+        }
+      }
+    }
+
+    for (const [k, v] of Object.entries(node)) {
+      if (v && typeof v === 'object') {
+        walk(v, k);
+      }
+    }
+  }
+
+  for (const obj of parsedObjects) {
+    walk(obj, '');
+  }
+
+  if (foundTrue) return true;
+  if (foundFalse) return false;
+  return null;
+}
 
 /** Picks the first defined non-null property from an object among candidate keys. */
 function pick(obj, ...keys) {
@@ -301,10 +416,11 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
     );
   }
 
-  // Merge body text from top-level snapshot, extra_texts, and carousel cards cleanly
+  // Merge body text from top-level snapshot, non-boilerplate extra_texts, and carousel cards cleanly
+  const cleanExtraTexts = extraTexts.filter((t) => !isMetaLeadFormBoilerplate(t));
   const mergedBody = mergeUniqueTexts([
     snapshotBody,
-    ...extraTexts,
+    ...cleanExtraTexts,
     ...cards.map((c) => c.body),
   ]);
 

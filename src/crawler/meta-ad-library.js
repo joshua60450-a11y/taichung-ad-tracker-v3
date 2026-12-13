@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import {
   deduplicateNormalizedAds,
+  extractSearchPaginationHasNextPage,
   parseGraphQLResponseText,
   parseSsrHtml,
 } from './graphql-parser.js';
@@ -161,11 +162,10 @@ export async function crawlAdLibraryTarget(
       graphqlResponses += 1;
       lastGraphqlAt = Date.now();
 
-      // Detect GraphQL page_info.has_next_page === false if present
-      if (/"has_next_page"\s*:\s*false/i.test(text) || /"hasNextPage"\s*:\s*false/i.test(text)) {
-        hasNextPageSignal = false;
-      } else if (/"has_next_page"\s*:\s*true/i.test(text) || /"hasNextPage"\s*:\s*true/i.test(text)) {
-        hasNextPageSignal = true;
+      // Strictly detect ad-search container page_info.has_next_page
+      const pageHasNext = extractSearchPaginationHasNextPage(text);
+      if (pageHasNext !== null) {
+        hasNextPageSignal = pageHasNext;
       }
 
       const ads = parseGraphQLResponseText(text);
@@ -234,7 +234,7 @@ export async function crawlAdLibraryTarget(
         break;
       }
 
-      if (hasNextPageSignal === false && !pageState.hasSpinner && i >= 1) {
+      if (hasNextPageSignal === false && !pageState.hasSpinner && i >= 1 && stagnantRounds >= 1) {
         reachedEnd = true;
         endReason = 'graphql_has_next_page_false';
         break;

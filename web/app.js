@@ -228,9 +228,22 @@ function matchesProjectScope(ad, project, pageId) {
   return ad.project_name === project || ad.page_name === project;
 }
 
+function normalizeSearchText(str) {
+  return String(str || '')
+    .normalize('NFKC')
+    .replace(/臺/g, '台')
+    .toLowerCase()
+    .trim();
+}
+
 function getFilteredAds({ ignoreStatus = false } = {}) {
   const f = state.filters;
-  const searchLower = f.search.trim().toLowerCase();
+  const searchNorm = normalizeSearchText(f.search);
+  const urlPageMatch = f.search.match(/[?&]view_all_page_id=(\d+)/i);
+  const urlAdMatch = f.search.match(/[?&]id=(\d+)/i);
+  const extractedUrlPageId = urlPageMatch ? urlPageMatch[1] : null;
+  const extractedUrlAdId = urlAdMatch ? urlAdMatch[1] : null;
+  const searchTokens = searchNorm ? searchNorm.split(/\s+/).filter(Boolean) : [];
 
   const list = getAllAds().filter((ad) => {
     if (!ignoreStatus) {
@@ -248,27 +261,36 @@ function getFilteredAds({ ignoreStatus = false } = {}) {
     }
     if (f.favoritesOnly && !state.userState.favorites[ad.ad_archive_id]) return false;
 
-    if (searchLower) {
-      const haystack = [
-        ad.project_name,
-        ad.developer,
-        ad.page_name,
-        ad.district,
-        ad.zone,
-        ad.primary_appeal,
-        ...(ad.secondary_appeals || []),
-        ad.price_highlight,
-        ad.body,
-        ad.link_title,
-        ad.ai_summary,
-        ad.ad_archive_id,
-        ad.page_id,
-        state.userState.notes[ad.ad_archive_id] || '',
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-      if (!haystack.includes(searchLower)) return false;
+    if (searchNorm) {
+      if (extractedUrlPageId || extractedUrlAdId) {
+        const matchesPage = extractedUrlPageId && String(ad.page_id) === extractedUrlPageId;
+        const matchesAd = extractedUrlAdId && String(ad.ad_archive_id) === extractedUrlAdId;
+        if (!matchesPage && !matchesAd) return false;
+      } else {
+        const haystack = [
+          ad.project_name,
+          ad.developer,
+          ad.page_name,
+          ad.district,
+          ad.zone,
+          ad.primary_appeal,
+          ...(ad.secondary_appeals || []),
+          ad.price_highlight,
+          ad.body,
+          ad.link_title,
+          ad.ai_summary,
+          ad.ad_archive_id,
+          ad.page_id,
+          state.userState.notes[ad.ad_archive_id] || '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        const normHaystack = normalizeSearchText(haystack);
+        const compactHaystack = normHaystack.replace(/\s+/g, '');
+        if (!searchTokens.every((t) => normHaystack.includes(t) || compactHaystack.includes(t))) {
+          return false;
+        }
+      }
     }
     return true;
   });

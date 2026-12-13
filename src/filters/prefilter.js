@@ -94,10 +94,12 @@ const MULTI_CITY_CORPORATE_PATTERNS = [
   /^鄉林(?:建設|集團)$/i,
   /^大華建設$/i,
   /^甲桂林(?:廣告|機構)?$/i,
-  /^樂居(?:科技|房產)?$/i,
+  /^樂居/i,
   /^房地王(?:\s*housetube(?:\.tw)?)?$/i,
   /^591(?:新建案|房屋交易網)?$/i,
   /^住展(?:房屋網|雜誌)?$/i,
+  /^1510\s*房產/i,
+  /^土地婆/i,
 ];
 
 /**
@@ -248,7 +250,7 @@ export const TAICHUNG_SITE_EVIDENCE_RE = new RegExp(
 /**
  * Individual broker / portal page_name markers (evaluated ONLY on `page_name`, never `body`).
  */
-export const PAGE_NAME_BROKER_RE = /房仲|591房屋交易網|賣房|永慶|住商|中信房屋|台灣房屋/i;
+export const PAGE_NAME_BROKER_RE = /房仲|仲介|店長|591房屋交易網|賣房|那一間房|擇居誌|永慶|住商|中信房屋|台灣房屋/i;
 
 /**
  * Broad zero-false-positive real-estate / housing relevance pattern (verified 0/677 false kills
@@ -479,19 +481,22 @@ export function prefilterAd(ad, options = {}) {
   }
 
   // 5d. Unambiguous non-Taichung transit/hub markers (e.g. 高鐵左營 / 機捷A7 / 捷運板南線) without Taichung site evidence
-  const nonTcMarker = fullText.match(NON_TAICHUNG_TRANSIT_MARKERS_RE);
-  if (nonTcMarker) {
-    const hasPositiveTaichungSite =
-      hasTaichungPhone ||
-      TAICHUNG_SITE_EVIDENCE_RE.test(pageName) ||
-      TAICHUNG_SITE_EVIDENCE_RE.test(allCopyText);
-    if (!hasPositiveTaichungSite) {
-      return {
-        pass: false,
-        reason: 'outside_taichung_multi_city',
-        details: `Matched non-Taichung landmark/transit "${nonTcMarker[0]}" with no Taichung site evidence`,
-        signals,
-      };
+  //     Skipped for confirmed `taichung_project` pages so analogies like 「超越台北101」 are never falsely killed.
+  if (pageCategory !== 'taichung_project') {
+    const nonTcMarker = fullText.match(NON_TAICHUNG_TRANSIT_MARKERS_RE);
+    if (nonTcMarker) {
+      const hasPositiveTaichungSite =
+        hasTaichungPhone ||
+        TAICHUNG_SITE_EVIDENCE_RE.test(pageName) ||
+        TAICHUNG_SITE_EVIDENCE_RE.test(allCopyText);
+      if (!hasPositiveTaichungSite) {
+        return {
+          pass: false,
+          reason: 'outside_taichung_multi_city',
+          details: `Matched non-Taichung landmark/transit "${nonTcMarker[0]}" with no Taichung site evidence`,
+          signals,
+        };
+      }
     }
   }
 

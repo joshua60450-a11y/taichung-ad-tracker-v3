@@ -232,5 +232,31 @@ describe('Zero False-Positive Prefilter', () => {
       });
       assert.equal(wanmei.pass, true, `豐邑翫美 falsely rejected: ${wanmei.reason} (${wanmei.details})`);
     });
+
+    it('DOES NOT falsely reject confirmed taichung_project ads referencing 台北101, and filters KOL/broker page names', async () => {
+      const { isMultiCityDeveloperPage } = await import('../src/filters/prefilter.js');
+
+      const taichung101 = prefilterAd(
+        {
+          page_id: '101682932396853',
+          page_name: '浩瀚創立方4x4',
+          body: '商辦地標設計靈感比肩台北101，打造旗艦企業總部',
+        },
+        { pageCategory: 'taichung_project' },
+      );
+      assert.equal(taichung101.pass, true, `Should allow confirmed taichung_project with 台北101 metaphor: ${taichung101.details}`);
+
+      assert.equal(isMultiCityDeveloperPage('樂居Daniel'), true);
+      assert.equal(isMultiCityDeveloperPage('1510 房產一五一十説'), true);
+
+      for (const brokerPage of ['仲介帶你看', '藝臻店長', '安妮姐的那一間房', '一隅好宅『台中房產擇居誌』']) {
+        const res = prefilterAd({
+          page_name: brokerPage,
+          body: '北屯區精選三房熱銷中 04-2255-1234',
+        });
+        assert.equal(res.pass, false, `Expected ${brokerPage} to be rejected`);
+        assert.equal(res.reason, 'resale_broker_chain');
+      }
+    });
   });
 });

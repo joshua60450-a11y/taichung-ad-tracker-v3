@@ -60,15 +60,38 @@ function hasStrongHousingSignal(item) {
 }
 
 /**
+ * Drains a list of sorted page groups in round-robin order starting from `startRound`.
+ */
+function drainGroupsRoundRobin(groupList, startRound = 0) {
+  const out = [];
+  let round = startRound;
+  let added = true;
+  while (added) {
+    added = false;
+    for (const g of groupList) {
+      if (round < g.items.length) {
+        out.push(g.items[round]);
+        added = true;
+      }
+    }
+    round += 1;
+  }
+  return out;
+}
+
+/**
  * Builds a fair page-level round-robin audit order:
  * - Groups items by `page_id` (or `page_name` fallback).
- * - Within each page: cached-media (429 retry) items first, then oldest `queued_at`.
+ * - Within each page: active before ended, then cached-media (429 retry), then oldest `queued_at`.
  * - Page group priority:
  *   0 = known `taichung_project` / `manual_watchlist` page
  *   1 = brand-new undiscovered non-multi-city page with strong housing signals
  *   2 = other brand-new undiscovered pages
  *   3 = `multi_city_developer` corporate/portal page (known or detected by name)
- * - Interleaves 1 item per page per round so confirmed and real new Taichung projects surface immediately.
+ *   4 = groups where ALL items are already `ended` (always processed last)
+ * - Drainage order prevents Tier 1/2/3 discovery volume from starving confirmed Tier 0 pages:
+ *   Tier 0 Round 0 -> Tier 1 (top 30) Round 0 -> Tier 0 remaining rounds ->
+ *   Tier 1 remaining (overflow Round 0 + all Tier 1 rounds 1+) -> Tier 2 -> Tier 3 -> Tier 4.
  */
 export function buildRoundRobinQueue(items, pagesMap = {}) {
   const groupsMap = new Map();
@@ -85,6 +108,10 @@ export function buildRoundRobinQueue(items, pagesMap = {}) {
   const groups = [];
   for (const [key, list] of groupsMap.entries()) {
     list.sort((a, b) => {
+      const aEnded = a.status === 'ended' ? 1 : 0;
+      const bEnded = b.status === 'ended' ? 1 : 0;
+      if (aEnded !== bEnded) return aEnded - bEnded;
+
       const aCached = hasCachedMedia(a) ? 0 : 1;
       const bCached = hasCachedMedia(b) ? 0 : 1;
       if (aCached !== bCached) return aCached - bCached;
@@ -98,10 +125,14 @@ export function buildRoundRobinQueue(items, pagesMap = {}) {
       sample.discovery_hint?.suggestedCategory === 'multi_city_developer' ||
       isMultiCityDeveloperPage(sample.page_name);
 
+    const allEnded = list.every((it) => it.status === 'ended');
+
     let priorityTier = 2;
-    if (isMultiCity) {
+    if (allEnded) {
+      priorityTier = 4;
+    } else if (isMultiCity) {
       priorityTier = 3;
-    } else if (knownPage) {
+    } else if (knownPage && knownPage.category !== 'rejected') {
       priorityTier = 0;
     } else if (list.some((it) => hasStrongHousingSignal(it))) {
       priorityTier = 1;
@@ -119,22 +150,43 @@ export function buildRoundRobinQueue(items, pagesMap = {}) {
   groups.sort((a, b) => {
     if (a.hasCached !== b.hasCached) return a.hasCached - b.hasCached;
     if (a.priorityTier !== b.priorityTier) return a.priorityTier - b.priorityTier;
+    // Within Tier 0, clear small backlogs (e.g. 1-5 ads) ahead of 150-ad mega-pages
+    if (a.priorityTier === 0 && a.items.length !== b.items.length) {
+      return a.items.length - b.items.length;
+    }
     return a.earliestQueuedAt.localeCompare(b.earliestQueuedAt);
   });
 
+  const tier0 = groups.filter((g) => g.priorityTier === 0);
+  const tier1 = groups.filter((g) => g.priorityTier === 1);
+  const tier2 = groups.filter((g) => g.priorityTier === 2);
+  const tier3 = groups.filter((g) => g.priorityTier === 3);
+  const tier4 = groups.filter((g) => g.priorityTier === 4);
+
+  const tier1Top30 = tier1.slice(0, 30);
+  const tier1Overflow = tier1.slice(30);
+
   const interleaved = [];
-  let round = 0;
-  let added = true;
-  while (added) {
-    added = false;
-    for (const g of groups) {
-      if (round < g.items.length) {
-        interleaved.push(g.items[round]);
-        added = true;
-      }
-    }
-    round += 1;
+
+  // 1. Tier 0 Round 0 (1st ad per confirmed Taichung project)
+  for (const g of tier0) {
+    if (g.items.length > 0) interleaved.push(g.items[0]);
   }
+  // 2. Tier 1 Top-30 Round 0 (surface newly discovered housing pages promptly)
+  for (const g of tier1Top30) {
+    if (g.items.length > 0) interleaved.push(g.items[0]);
+  }
+  // 3. Drain all remaining rounds of Tier 0 confirmed Taichung projects
+  interleaved.push(...drainGroupsRoundRobin(tier0, 1));
+  // 4. Tier 1 overflow Round 0, then remaining rounds of all Tier 1 groups
+  for (const g of tier1Overflow) {
+    if (g.items.length > 0) interleaved.push(g.items[0]);
+  }
+  interleaved.push(...drainGroupsRoundRobin(tier1, 1));
+  // 5-7. Drain Tier 2, Tier 3, and Tier 4 (ended) in round-robin order
+  interleaved.push(...drainGroupsRoundRobin(tier2, 0));
+  interleaved.push(...drainGroupsRoundRobin(tier3, 0));
+  interleaved.push(...drainGroupsRoundRobin(tier4, 0));
 
   return interleaved;
 }
