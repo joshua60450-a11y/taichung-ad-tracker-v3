@@ -150,6 +150,44 @@ export function buildFullTrackCPool() {
     });
   }
 
+  // Group 5: District × product/villa/reception combos (outer-ring, coastal, mountain & independent builders)
+  const districtProductCombos = [
+    { query: '沙鹿 透天', hint: { district: '沙鹿區' } },
+    { query: '清水 預售', hint: { district: '清水區' } },
+    { query: '梧棲 新案', hint: { district: '梧棲區' } },
+    { query: '大甲 透天', hint: { district: '大甲區' } },
+    { query: '后里 透天', hint: { district: '后里區' } },
+    { query: '神岡 透天', hint: { district: '神岡區' } },
+    { query: '大肚 透天', hint: { district: '大肚區' } },
+    { query: '龍井 透天', hint: { district: '龍井區' } },
+    { query: '霧峰 透天', hint: { district: '霧峰區' } },
+    { query: '東勢 透天', hint: { district: '東勢區' } },
+    { query: '新社 別墅', hint: { district: '新社區' } },
+    { query: '外埔 透天', hint: { district: '外埔區' } },
+    { query: '大安 台中 透天', hint: { district: '大安區' } },
+    { query: '和平 台中 別墅', hint: { district: '和平區' } },
+    { query: '石岡 透天', hint: { district: '石岡區' } },
+    { query: '烏日 預售', hint: { district: '烏日區' } },
+    { query: '太平 2-3房', hint: { district: '太平區' } },
+    { query: '大里 2-3房', hint: { district: '大里區' } },
+    { query: '豐原 2-3房', hint: { district: '豐原區' } },
+    { query: '潭子 2-3房', hint: { district: '潭子區' } },
+    { query: '大雅 2-3房', hint: { district: '大雅區' } },
+    { query: '台中 建設 預約鑑賞', hint: {} },
+    { query: '台中 建案 接待會館', hint: {} },
+    { query: '台中 透天 電梯別墅', hint: {} },
+    { query: '台中 預售屋 2-3房', hint: {} },
+    { query: '台中 全新落成 賞屋', hint: {} },
+  ];
+  for (const item of districtProductCombos) {
+    pool.push({
+      track: 'track_c_geo',
+      subtype: 'district_product',
+      query: item.query,
+      hint: item.hint,
+    });
+  }
+
   return pool;
 }
 

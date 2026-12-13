@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-13T13:19:35+08:00",
+  "updated_at": "2026-12-14T01:02:31+08:00",
   "pages": {
     "145376481997044": {
       "page_id": "145376481997044",
@@ -1250,14 +1250,14 @@
     "321247791062911": {
       "page_id": "321247791062911",
       "page_name": "藝臻店長",
-      "category": "taichung_project",
+      "category": "rejected",
       "project_name": "富宇北屯新案",
       "developer": "富宇建設",
       "district": "北屯區",
       "zone": "機捷特區",
       "discovered_via": "track_b_developers",
       "added_at": "2026-12-11T13:17:55+08:00",
-      "updated_at": "2026-12-11T13:17:55+08:00",
+      "updated_at": "2026-12-14T01:02:31+08:00",
       "last_crawled_at": "2026-12-13T12:14:36+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 4
@@ -1595,14 +1595,14 @@
     "665190940006550": {
       "page_id": "665190940006550",
       "page_name": "仲介帶你看",
-      "category": "taichung_project",
+      "category": "rejected",
       "project_name": "南屯市心新建案",
       "developer": "",
       "district": "南屯區",
       "zone": "南屯商圈",
       "discovered_via": "track_c_geo",
       "added_at": "2026-12-11T14:14:37+08:00",
-      "updated_at": "2026-12-11T14:14:37+08:00",
+      "updated_at": "2026-12-14T01:02:31+08:00",
       "last_crawled_at": "2026-12-13T12:19:56+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 5
@@ -2585,14 +2585,14 @@
     "1824407684500731": {
       "page_id": "1824407684500731",
       "page_name": "土地婆麗娜Lena",
-      "category": "taichung_project",
+      "category": "multi_city_developer",
       "project_name": "泓瑞拉拉漾",
       "developer": "泓瑞建設",
       "district": "東區",
       "zone": "樂業生活圈",
       "discovered_via": "track_c_geo",
       "added_at": "2026-12-11T14:14:37+08:00",
-      "updated_at": "2026-12-11T14:14:37+08:00",
+      "updated_at": "2026-12-14T01:02:31+08:00",
       "last_crawled_at": "2026-12-13T12:35:08+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 4
@@ -2690,14 +2690,14 @@
     "105311851663690": {
       "page_id": "105311851663690",
       "page_name": "一隅好宅『台中房產擇居誌』",
-      "category": "taichung_project",
+      "category": "rejected",
       "project_name": "未命名電梯透天案",
       "developer": "",
       "district": "北屯區",
       "zone": "洲際特區",
       "discovered_via": "track_c_geo",
       "added_at": "2026-12-11T14:14:37+08:00",
-      "updated_at": "2026-12-11T14:14:37+08:00",
+      "updated_at": "2026-12-14T01:02:31+08:00",
       "last_crawled_at": "2026-12-13T12:36:50+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 3
@@ -4211,14 +4211,14 @@
     "100605338848141": {
       "page_id": "100605338848141",
       "page_name": "樂居Daniel",
-      "category": "taichung_project",
+      "category": "multi_city_developer",
       "project_name": "亞昕康橋大道",
       "developer": "亞昕集團",
       "district": "大里區",
       "zone": "康橋計畫區",
       "discovered_via": "track_c_geo",
       "added_at": "2026-12-12T14:47:40+08:00",
-      "updated_at": "2026-12-12T14:47:40+08:00",
+      "updated_at": "2026-12-14T01:02:31+08:00",
       "last_crawled_at": "2026-12-13T12:59:16+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 51
@@ -4991,14 +4991,14 @@
     "1112401578626622": {
       "page_id": "1112401578626622",
       "page_name": "安妮姐的那一間房",
-      "category": "taichung_project",
+      "category": "rejected",
       "project_name": "米蘭公寓",
       "developer": "遠見房屋",
       "district": "北屯區",
       "zone": "十四期重劃區",
       "discovered_via": "track_c_geo",
       "added_at": "2026-12-12T14:47:40+08:00",
-      "updated_at": "2026-12-12T14:47:40+08:00",
+      "updated_at": "2026-12-14T01:02:31+08:00",
       "last_crawled_at": "2026-12-13T13:11:01+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 4
@@ -5246,14 +5246,14 @@
     "107805318518951": {
       "page_id": "107805318518951",
       "page_name": "1510 房產一五一十説",
-      "category": "taichung_project",
+      "category": "multi_city_developer",
       "project_name": "豐原精選新案",
       "developer": "1510房產",
       "district": "豐原區",
       "zone": "田心路商圈",
       "discovered_via": "track_c_geo",
       "added_at": "2026-12-12T14:47:40+08:00",
-      "updated_at": "2026-12-12T14:47:40+08:00",
+      "updated_at": "2026-12-14T01:02:31+08:00",
       "last_crawled_at": "2026-12-13T13:14:48+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 17
@@ -5572,6 +5572,42 @@
       "last_crawled_at": "2026-12-13T13:19:35+08:00",
       "last_reached_end": true,
       "last_active_ad_count": 2
+    },
+    "595175873683310": {
+      "page_id": "595175873683310",
+      "page_name": "寶唐植未來",
+      "category": "taichung_project",
+      "project_name": "寶唐植未來",
+      "developer": "寶唐建設",
+      "district": "",
+      "zone": "",
+      "discovered_via": "manual_add",
+      "added_at": "2026-12-14T00:55:39+08:00",
+      "updated_at": "2026-12-14T00:55:39+08:00"
+    },
+    "992622910610072": {
+      "page_id": "992622910610072",
+      "page_name": "亞昕一緻",
+      "category": "taichung_project",
+      "project_name": "亞昕一緻",
+      "developer": "亞昕建設",
+      "district": "北屯區",
+      "zone": "崇德商圈",
+      "discovered_via": "manual_add",
+      "added_at": "2026-12-14T00:55:39+08:00",
+      "updated_at": "2026-12-14T00:55:39+08:00"
+    },
+    "375790539845148": {
+      "page_id": "375790539845148",
+      "page_name": "長虹天韻 全新落成",
+      "category": "taichung_project",
+      "project_name": "長虹天韻",
+      "developer": "長虹建設",
+      "district": "梧棲區",
+      "zone": "台中港市鎮中心",
+      "discovered_via": "manual_add",
+      "added_at": "2026-12-14T00:55:39+08:00",
+      "updated_at": "2026-12-14T00:55:39+08:00"
     }
   }
 }

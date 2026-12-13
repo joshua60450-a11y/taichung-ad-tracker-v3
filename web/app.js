@@ -236,40 +236,98 @@ function normalizeSearchText(str) {
     .trim();
 }
 
-function getFilteredAds({ ignoreStatus = false } = {}) {
-  const f = state.filters;
-  const searchNorm = normalizeSearchText(f.search);
-  const urlPageMatch = f.search.match(/[?&]view_all_page_id=(\d+)/i);
-  const urlAdMatch = f.search.match(/[?&]id=(\d+)/i);
+function stripSearchPunctuation(str) {
+  return normalizeSearchText(str).replace(
+    /[\s.‧．·・\-—_/\\、，,。：:｜|（）()「」【】'"`~～]+/g,
+    '',
+  );
+}
+
+function deriveDeveloperStem(developer) {
+  return String(developer || '')
+    .trim()
+    .replace(
+      /(?:股份有限公司|有限公司|營建機構|建築團隊|建築行銷|建設|開發|營建|機構|地產|建築|集團|國際)+$/u,
+      '',
+    )
+    .trim();
+}
+
+function parseDirectSearchIdentifiers(rawSearch) {
+  const trimmed = String(rawSearch || '').trim();
+  const urlPageMatch = trimmed.match(/[?&]view_all_page_id=(\d+)/i);
+  const urlAdMatch = trimmed.match(/[?&]id=(\d+)/i);
+  const pureIdMatch = trimmed.match(/^(\d{8,})$/);
   const extractedUrlPageId = urlPageMatch ? urlPageMatch[1] : null;
   const extractedUrlAdId = urlAdMatch ? urlAdMatch[1] : null;
+  const extractedPureId = pureIdMatch ? pureIdMatch[1] : null;
+  return {
+    extractedUrlPageId,
+    extractedUrlAdId,
+    extractedPureId,
+    isDirectIdOrUrlLookup: Boolean(extractedUrlPageId || extractedUrlAdId || extractedPureId),
+  };
+}
+
+function filterAdsList(
+  ads,
+  filters,
+  { notes = {}, favorites = {}, ignoreStatus = false, ignoreNonSearchFilters = false } = {},
+) {
+  const f = filters || {};
+  const searchRaw = String(f.search || '').trim();
+  const searchNorm = normalizeSearchText(searchRaw);
+  const { extractedUrlPageId, extractedUrlAdId, extractedPureId, isDirectIdOrUrlLookup } =
+    parseDirectSearchIdentifiers(searchRaw);
   const searchTokens = searchNorm ? searchNorm.split(/\s+/).filter(Boolean) : [];
 
-  const list = getAllAds().filter((ad) => {
-    if (!ignoreStatus) {
+  const list = (Array.isArray(ads) ? ads : []).filter((ad) => {
+    if (!ignoreStatus && !isDirectIdOrUrlLookup) {
       if (f.status === 'active' && ad.status !== 'active') return false;
       if (f.status === 'ended' && ad.status !== 'ended') return false;
     }
-    if ((f.project || f.pageId) && !matchesProjectScope(ad, f.project, f.pageId)) {
-      return false;
+    if (!ignoreNonSearchFilters && !isDirectIdOrUrlLookup) {
+      if ((f.project || f.pageId) && !matchesProjectScope(ad, f.project, f.pageId)) {
+        return false;
+      }
+      if (f.district && ad.district !== f.district) return false;
+      if (f.platform && !(ad.platforms || []).includes(f.platform)) return false;
+      if (f.appeal) {
+        const appeals = [ad.primary_appeal, ...(ad.secondary_appeals || [])];
+        if (!appeals.includes(f.appeal)) return false;
+      }
+      if (f.favoritesOnly && !favorites[ad.ad_archive_id]) return false;
     }
-    if (f.district && ad.district !== f.district) return false;
-    if (f.platform && !(ad.platforms || []).includes(f.platform)) return false;
-    if (f.appeal) {
-      const appeals = [ad.primary_appeal, ...(ad.secondary_appeals || [])];
-      if (!appeals.includes(f.appeal)) return false;
-    }
-    if (f.favoritesOnly && !state.userState.favorites[ad.ad_archive_id]) return false;
 
     if (searchNorm) {
-      if (extractedUrlPageId || extractedUrlAdId) {
-        const matchesPage = extractedUrlPageId && String(ad.page_id) === extractedUrlPageId;
-        const matchesAd = extractedUrlAdId && String(ad.ad_archive_id) === extractedUrlAdId;
+      if (isDirectIdOrUrlLookup) {
+        const matchesPage =
+          (extractedUrlPageId && String(ad.page_id) === extractedUrlPageId) ||
+          (extractedPureId && String(ad.page_id) === extractedPureId);
+        const matchesAd =
+          (extractedUrlAdId && String(ad.ad_archive_id) === extractedUrlAdId) ||
+          (extractedPureId && String(ad.ad_archive_id) === extractedPureId);
         if (!matchesPage && !matchesAd) return false;
       } else {
+        const devStem = deriveDeveloperStem(ad.developer);
+        const compositeAliases = [];
+        if (devStem) {
+          if (ad.project_name) {
+            compositeAliases.push(`${devStem}${ad.project_name}`, `${devStem} ${ad.project_name}`);
+            const projCjkTail = String(ad.project_name).replace(/^[A-Za-z0-9.\s‧．·・\-]+/, '').trim();
+            if (projCjkTail && projCjkTail !== ad.project_name) {
+              compositeAliases.push(`${devStem}${projCjkTail}`, `${devStem} ${projCjkTail}`);
+            }
+          }
+          if (ad.page_name) {
+            compositeAliases.push(`${devStem}${ad.page_name}`, `${devStem} ${ad.page_name}`);
+          }
+        }
         const haystack = [
           ad.project_name,
           ad.developer,
+          devStem,
+          ...compositeAliases,
           ad.page_name,
           ad.district,
           ad.zone,
@@ -281,13 +339,23 @@ function getFilteredAds({ ignoreStatus = false } = {}) {
           ad.ai_summary,
           ad.ad_archive_id,
           ad.page_id,
-          state.userState.notes[ad.ad_archive_id] || '',
+          notes[ad.ad_archive_id] || '',
         ]
           .filter(Boolean)
           .join(' ');
         const normHaystack = normalizeSearchText(haystack);
         const compactHaystack = normHaystack.replace(/\s+/g, '');
-        if (!searchTokens.every((t) => normHaystack.includes(t) || compactHaystack.includes(t))) {
+        const strippedHaystack = stripSearchPunctuation(normHaystack);
+        if (
+          !searchTokens.every((t) => {
+            const strippedTok = stripSearchPunctuation(t);
+            return (
+              normHaystack.includes(t) ||
+              compactHaystack.includes(t) ||
+              (strippedTok.length > 0 && strippedHaystack.includes(strippedTok))
+            );
+          })
+        ) {
           return false;
         }
       }
@@ -311,6 +379,46 @@ function getFilteredAds({ ignoreStatus = false } = {}) {
   });
 
   return list;
+}
+
+function getFilteredAds({ ignoreStatus = false, ignoreNonSearchFilters = false } = {}) {
+  return filterAdsList(getAllAds(), state.filters, {
+    notes: state.userState.notes,
+    favorites: state.userState.favorites,
+    ignoreStatus,
+    ignoreNonSearchFilters,
+  });
+}
+
+function findMatchingPendingPages(rawQuery, pendingPagesList = state.meta?.pending_pages || []) {
+  const pendingPages = Array.isArray(pendingPagesList) ? pendingPagesList : [];
+  const q = String(rawQuery || '').trim();
+  if (!q || pendingPages.length === 0) return [];
+
+  const { extractedUrlPageId, extractedPureId } = parseDirectSearchIdentifiers(q);
+  const targetPageId = extractedUrlPageId || extractedPureId;
+  if (targetPageId) {
+    return pendingPages.filter((p) => String(p.page_id) === targetPageId);
+  }
+
+  const normQ = normalizeSearchText(q);
+  const strippedQ = stripSearchPunctuation(normQ);
+  const tokens = normQ.split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return [];
+
+  return pendingPages.filter((p) => {
+    const nameNorm = normalizeSearchText(
+      `${p.page_name || ''} ${p.project_name || ''} ${p.page_id || ''}`,
+    );
+    const nameStripped = stripSearchPunctuation(nameNorm);
+    return (
+      tokens.every((t) => {
+        const st = stripSearchPunctuation(t);
+        return nameNorm.includes(t) || (st.length > 0 && nameStripped.includes(st));
+      }) ||
+      (strippedQ.length >= 2 && nameStripped.includes(strippedQ))
+    );
+  });
 }
 
 /* --- Render System Status Bar & Audit Modal --- */
@@ -623,18 +731,107 @@ function renderFilterChips(filteredCount) {
     .join('');
 }
 
+function renderProjectSuggestions() {
+  const datalist = document.getElementById('project-search-suggestions');
+  if (!datalist) return;
+  const suggestions = new Set();
+  for (const ad of getAllAds()) {
+    const proj = String(ad.project_name || '').trim();
+    const dev = String(ad.developer || '').trim();
+    const stem = deriveDeveloperStem(dev);
+    const page = String(ad.page_name || '').trim();
+    if (proj) {
+      suggestions.add(proj);
+      if (stem && !proj.includes(stem)) {
+        suggestions.add(`${stem} ${proj}`);
+      }
+    }
+    if (page && page !== proj) suggestions.add(page);
+    if (dev) suggestions.add(dev);
+    if (suggestions.size >= 600) break;
+  }
+  datalist.innerHTML = Array.from(suggestions)
+    .slice(0, 600)
+    .map((val) => `<option value="${escapeHtml(val)}"></option>`)
+    .join('');
+}
+
+function renderSearchProjectHits(filtered) {
+  const box = document.getElementById('search-project-hits');
+  if (!box) return;
+  const rawSearch = state.filters.search.trim();
+  if (!rawSearch || !Array.isArray(filtered) || filtered.length === 0) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+
+  const byProj = new Map();
+  for (const ad of filtered) {
+    const projectName = ad.project_name || ad.page_name || '未命名建案';
+    const pageId = String(ad.page_id || '');
+    const key = `${pageId}::${projectName}`;
+    const existing = byProj.get(key);
+    if (existing) {
+      existing.count += 1;
+      if (!existing.district && ad.district) existing.district = ad.district;
+    } else {
+      byProj.set(key, {
+        projectName,
+        pageId,
+        district: ad.district || '',
+        count: 1,
+      });
+    }
+  }
+
+  const topHits = Array.from(byProj.values())
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 12);
+
+  if (topHits.length === 0) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+
+  box.innerHTML =
+    '<span class="search-project-hits__label">符合建案快速切換：</span>' +
+    topHits
+      .map(
+        (h) =>
+          `<button type="button" class="project-hit-pill js-project-link" data-project="${escapeHtml(h.projectName)}" data-page-id="${escapeHtml(h.pageId)}">` +
+          `<span>${escapeHtml(h.projectName)}</span>` +
+          `<span class="project-hit-pill__meta">${h.district ? `${escapeHtml(h.district)} · ` : ''}${h.count} 組</span>` +
+          '</button>',
+      )
+      .join('');
+  box.classList.remove('hidden');
+}
+
 /* --- Render Creative Cards Grid --- */
 function renderCards() {
   const filtered = getFilteredAds();
   renderFilterChips(filtered.length);
+  renderSearchProjectHits(filtered);
 
   const grid = document.getElementById('cards-grid');
   const emptyEl = document.getElementById('empty-state');
   const emptyTitle = document.getElementById('empty-state-title');
   const emptyDesc = document.getElementById('empty-state-desc');
   const emptyCmds = document.getElementById('empty-state-commands');
+  const pendingNoticeEl = document.getElementById('empty-state-pending-notice');
+  const btnRelaxFilters = document.getElementById('btn-relax-filters');
   const btnLoadPreview = document.getElementById('btn-load-preview');
   const btnEmptyReset = document.getElementById('btn-empty-reset');
+
+  if (pendingNoticeEl) {
+    pendingNoticeEl.classList.add('hidden');
+    pendingNoticeEl.innerHTML = '';
+  }
+  if (btnRelaxFilters) {
+    btnRelaxFilters.classList.add('hidden');
+  }
 
   if (filtered.length === 0) {
     grid.innerHTML = '';
@@ -649,8 +846,47 @@ function renderCards() {
       btnLoadPreview.classList.remove('hidden');
       btnEmptyReset.classList.add('hidden');
     } else {
+      const rawSearch = state.filters.search.trim();
+      const relaxedMatches = rawSearch
+        ? getFilteredAds({ ignoreStatus: true, ignoreNonSearchFilters: true })
+        : [];
+      const pendingHits = rawSearch ? findMatchingPendingPages(rawSearch) : [];
+
       emptyTitle.textContent = '找不到符合目前篩選條件的廣告素材';
       emptyDesc.textContent = '請嘗試調整搜尋關鍵字、行政區、訴求或切換投放狀態。';
+
+      if (relaxedMatches.length > 0 && btnRelaxFilters) {
+        btnRelaxFilters.textContent = `放寬其他篩選，查看找到的 ${relaxedMatches.length} 組素材`;
+        btnRelaxFilters.classList.remove('hidden');
+        emptyDesc.textContent =
+          '目前其他篩選條件（投放狀態／行政區／訴求／平台）隱藏了符合此搜尋的素材，點擊下方即可查看全部結果。';
+      }
+
+      if (pendingHits.length > 0 && pendingNoticeEl) {
+        const listHtml = pendingHits
+          .slice(0, 5)
+          .map((p) => {
+            const label =
+              p.project_name && p.page_name && p.project_name !== p.page_name
+                ? `${p.project_name}（${p.page_name}）`
+                : p.project_name || p.page_name || p.page_id;
+            return `<li><strong>${escapeHtml(label)}</strong> · Page ID <code>${escapeHtml(p.page_id)}</code> · 待審 <strong>${Number(p.count) || 0}</strong> 筆</li>`;
+          })
+          .join('');
+        pendingNoticeEl.innerHTML = `
+          <p class="empty-state__pending-title">此建案／粉專已由爬蟲抓回，目前正排隊於 <code>data/pending.json</code> 等待 Gemini 多模態審核：</p>
+          <ul class="empty-state__pending-list">${listHtml}</ul>
+          <p class="empty-state__pending-cmd">請於本機執行 <code>GEMINI_MAX_PER_RUN=600 npm run audit-ai</code> 即可審核並發布至儀表板。</p>
+        `;
+        pendingNoticeEl.classList.remove('hidden');
+        if (relaxedMatches.length === 0) {
+          emptyTitle.textContent = '此建案目前正在待審佇列中（尚未正式發布）';
+        }
+      } else if (rawSearch && relaxedMatches.length === 0) {
+        emptyDesc.innerHTML =
+          '請嘗試調整關鍵字或貼上 Meta 廣告檔案庫網址；若為尚未追蹤之台中建案粉專，可於本機執行 <code>npm run add-page -- "&lt;Meta網址&gt;" --category taichung_project</code> 加入追蹤。';
+      }
+
       emptyCmds.classList.add('hidden');
       btnLoadPreview.classList.add('hidden');
       btnEmptyReset.classList.remove('hidden');
@@ -1145,6 +1381,7 @@ function renderAll() {
   renderKpis();
   renderCharts();
   renderPillFilters();
+  renderProjectSuggestions();
   renderCards();
 }
 
@@ -1205,6 +1442,17 @@ function bindEvents() {
   };
   document.getElementById('btn-reset-filters').addEventListener('click', resetAllFilters);
   document.getElementById('btn-empty-reset').addEventListener('click', resetAllFilters);
+  document.getElementById('btn-relax-filters')?.addEventListener('click', () => {
+    state.filters.status = 'all';
+    state.filters.district = '';
+    state.filters.platform = '';
+    state.filters.appeal = '';
+    state.filters.favoritesOnly = false;
+    state.filters.project = '';
+    state.filters.pageId = '';
+    pushProjectUrl('', '');
+    renderAll();
+  });
 
   // Favorites filter toggle & CSV export
   document.getElementById('btn-toggle-favorites').addEventListener('click', () => {
@@ -1314,6 +1562,13 @@ function bindEvents() {
     const projLink = e.target.closest('.js-project-link');
     if (projLink && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
       e.preventDefault();
+      if (projLink.classList.contains('project-hit-pill')) {
+        state.filters.search = '';
+        state.filters.district = '';
+        state.filters.platform = '';
+        state.filters.appeal = '';
+        state.filters.favoritesOnly = false;
+      }
       state.filters.project = projLink.dataset.project || '';
       state.filters.pageId = projLink.dataset.pageId || '';
       state.filters.status = 'all';
@@ -1527,4 +1782,15 @@ async function init() {
   renderAll();
 }
 
-init();
+export {
+  normalizeSearchText,
+  stripSearchPunctuation,
+  deriveDeveloperStem,
+  parseDirectSearchIdentifiers,
+  filterAdsList,
+  findMatchingPendingPages,
+};
+
+if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+  init();
+}

@@ -59,12 +59,17 @@ export function runCoverageAudit(config, { fix = false } = {}) {
   let ads = stateStore.loadPublishedAds();
 
   let fixedPlaceholders = 0;
+  let fixedLeadForm = 0;
   if (fix && ads.length > 0) {
     ads = ads.map((ad) => {
-      const nextBody = stripMetaPlaceholders(ad.body || '');
+      const strippedBody = stripLeadFormBoilerplateFromBody(ad.body || '');
+      const nextBody = stripMetaPlaceholders(strippedBody);
       const nextTitle = stripMetaPlaceholders(ad.link_title || '');
       const nextCaption = stripMetaPlaceholders(ad.link_caption || '');
       const nextDesc = stripMetaPlaceholders(ad.link_description || '');
+      if (strippedBody !== (ad.body || '')) {
+        fixedLeadForm += 1;
+      }
       if (
         nextBody !== (ad.body || '') ||
         nextTitle !== (ad.link_title || '') ||
@@ -84,6 +89,11 @@ export function runCoverageAudit(config, { fix = false } = {}) {
     });
     if (fixedPlaceholders > 0) {
       stateStore.savePublishedAds(ads);
+      if (fixedLeadForm > 0) {
+        console.log(
+          `  [Auto-Clean] Stripped Lead Form boilerplate from ${fixedLeadForm} published ad(s) in web/data/ads.json`,
+        );
+      }
     }
   }
 

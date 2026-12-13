@@ -564,4 +564,24 @@ describe('Meta Ad Library SSR JSON & /api/graphql Parser', () => {
     ]);
     assert.equal(cleaned, '七期罕見千坪大基地，精準25~38坪');
   });
+
+  it('strips newly observed Meta Lead Form prompts while preserving genuine Taichung housing copy', () => {
+    const rawBody = [
+      '【豐禾大哲】大雅正核心 精裝交付 1-2房',
+      '接待會館：中清路三段1208號 預約鑑賞：(04)2238-6060',
+      '請輸入您的基本資料',
+      '資料將做為預約賞屋使用，請填寫正確資訊',
+      '如何稱呼您？',
+      '您的手機號碼？',
+      '查看豐禾建設粉絲專頁',
+      '我們將派專員與您聯繫，再請留意陌生來電',
+      '也歡迎您點擊下方按鈕前往官方網站了解更多',
+    ].join('\n');
+
+    const cleaned = stripLeadFormBoilerplateFromBody(rawBody);
+    assert.equal(
+      cleaned,
+      '【豐禾大哲】大雅正核心 精裝交付 1-2房\n接待會館：中清路三段1208號 預約鑑賞：(04)2238-6060',
+    );
+  });
 });

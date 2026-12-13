@@ -954,6 +954,52 @@ textarea {
   cursor: pointer;
 }
 
+/* --- Matched Projects Quick Switch Bar --- */
+.search-project-hits {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.search-project-hits__label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.project-hit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(28, 124, 125, 0.32);
+  background: rgba(28, 124, 125, 0.08);
+  color: var(--accent-teal);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+}
+
+.project-hit-pill:hover {
+  background: rgba(28, 124, 125, 0.16);
+  border-color: var(--accent-teal);
+  transform: translateY(-1px);
+}
+
+.project-hit-pill__meta {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-secondary);
+}
+
 /* --- Empty State --- */
 .empty-state {
   background: var(--bg-surface);
@@ -977,6 +1023,36 @@ textarea {
   max-width: 66ch;
   color: var(--ink-secondary);
   font-size: 0.92rem;
+}
+
+.empty-state__pending-notice {
+  width: min(680px, 100%);
+  text-align: left;
+  background: #fff9f0;
+  border: 1px solid rgba(184, 93, 59, 0.32);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  font-size: 0.86rem;
+  color: var(--ink-primary);
+}
+
+.empty-state__pending-title {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.empty-state__pending-list {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.empty-state__pending-cmd {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
 }
 
 .empty-state__commands {

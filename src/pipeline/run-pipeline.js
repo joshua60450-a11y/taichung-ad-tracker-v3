@@ -247,9 +247,38 @@ export function purgeIrrelevantPendingItems(stateStore, logger = console) {
 
 export function buildSystemMeta({ stateStore, config, lastRunSummary = null }) {
   const ads = stateStore.loadPublishedAds();
-  const pages = Object.values(stateStore.loadPages().pages || {});
-  const pendingCount = Object.keys(stateStore.loadPending().items || {}).length;
+  const pagesMap = stateStore.loadPages().pages || {};
+  const pages = Object.values(pagesMap);
+  const pendingItems = Object.values(stateStore.loadPending().items || {});
+  const pendingCount = pendingItems.length;
   const rejectedAdsCount = Object.keys(stateStore.loadRejectedAds().rejected || {}).length;
+
+  const pendingByPage = new Map();
+  for (const item of pendingItems) {
+    if (!item || typeof item !== 'object') continue;
+    const pageId = String(item.page_id || '').trim();
+    if (!pageId) continue;
+    const knownPage = pagesMap[pageId];
+    if (knownPage?.category === 'rejected') continue;
+    const existing = pendingByPage.get(pageId);
+    const pageName = String(knownPage?.page_name || item.page_name || pageId).trim();
+    const projectName = String(knownPage?.project_name || '').trim();
+    if (existing) {
+      existing.count += 1;
+      if (!existing.page_name && pageName) existing.page_name = pageName;
+      if (!existing.project_name && projectName) existing.project_name = projectName;
+    } else {
+      pendingByPage.set(pageId, {
+        page_id: pageId,
+        page_name: pageName,
+        project_name: projectName,
+        count: 1,
+      });
+    }
+  }
+  const pendingPages = Array.from(pendingByPage.values()).sort(
+    (a, b) => b.count - a.count || a.page_id.localeCompare(b.page_id),
+  );
 
   const activeAds = ads.filter((a) => a.status === 'active');
   const endedAds = ads.filter((a) => a.status === 'ended');
@@ -292,6 +321,7 @@ export function buildSystemMeta({ stateStore, config, lastRunSummary = null }) {
       rejected_ads_forever: rejectedAdsCount,
       pages: pageCounts,
     },
+    pending_pages: pendingPages,
     last_run: lastRunSummary || stateStore.loadMeta().last_run || null,
   };
 }
@@ -699,12 +729,15 @@ export async function runPipeline(config, options = {}) {
           summary.pages_crawled += 1;
 
           const updatedPageRec = { ...pageRec };
+          const pageCountry =
+            pageRec.category === 'taichung_project' ? config.crawler.pageCountry || 'ALL' : 'TW';
           let result;
 
           if (fbAuthCfg.mode === 'all' && authAvailable && !authSessionExpired) {
             result = await crawlAuth({
               pageId: pageRec.page_id,
               activeStatus: 'active',
+              country: pageCountry,
               maxScrolls: config.crawler.maxScrolls,
               scrollWaitMs: config.crawler.scrollWaitMs,
             });
@@ -714,6 +747,7 @@ export async function runPipeline(config, options = {}) {
                 result = await crawlAnon({
                   pageId: pageRec.page_id,
                   activeStatus: 'active',
+                  country: pageCountry,
                   maxScrolls: config.crawler.maxScrolls,
                   scrollWaitMs: config.crawler.scrollWaitMs,
                 });
@@ -726,6 +760,7 @@ export async function runPipeline(config, options = {}) {
               result = await crawlAuth({
                 pageId: pageRec.page_id,
                 activeStatus: 'active',
+                country: pageCountry,
                 maxScrolls: config.crawler.maxScrolls,
                 scrollWaitMs: config.crawler.scrollWaitMs,
               });
@@ -753,6 +788,7 @@ export async function runPipeline(config, options = {}) {
             result = await crawlAnon({
               pageId: pageRec.page_id,
               activeStatus: 'active',
+              country: pageCountry,
               maxScrolls: config.crawler.maxScrolls,
               scrollWaitMs: config.crawler.scrollWaitMs,
             });
@@ -772,6 +808,7 @@ export async function runPipeline(config, options = {}) {
               const probeRes = await crawlAuth({
                 pageId: pageRec.page_id,
                 activeStatus: 'active',
+                country: pageCountry,
                 maxScrolls: config.crawler.maxScrolls,
                 scrollWaitMs: config.crawler.scrollWaitMs,
               });

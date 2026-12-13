@@ -99,6 +99,7 @@ export function getConfig(env = process.env) {
     },
     crawler: {
       headless: (env.PLAYWRIGHT_HEADLESS || 'true').toLowerCase() !== 'false',
+      pageCountry: (env.CRAWLER_PAGE_COUNTRY || 'ALL').trim().toUpperCase() || 'ALL',
       maxScrolls: Number.parseInt(env.CRAWLER_MAX_SCROLLS || '80', 10) || 80,
       scrollWaitMs: Number.parseInt(env.CRAWLER_SCROLL_WAIT_MS || '1800', 10) || 1800,
       blockHeavyAssets: (env.CRAWLER_BLOCK_HEAVY_ASSETS || 'true').toLowerCase() !== 'false',

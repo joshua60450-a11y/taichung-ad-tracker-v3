@@ -219,8 +219,10 @@
               type="search"
               id="filter-search"
               class="input-control"
+              list="project-search-suggestions"
               placeholder="搜尋建案名、建商／代銷、重劃區、文案關鍵字、粉專 ID 或貼上 Meta 網址…"
             />
+            <datalist id="project-search-suggestions"></datalist>
           </div>
 
           <div class="toolbar__controls">
@@ -266,12 +268,16 @@
         </div>
       </div>
 
+      <!-- Matched Projects Quick Switch Bar (shown while searching) -->
+      <div class="search-project-hits hidden" id="search-project-hits" aria-label="符合建案快速切換"></div>
+
       <!-- Empty / Onboarding State -->
       <div class="empty-state hidden" id="empty-state">
         <h3 class="empty-state__title" id="empty-state-title">尚無符合條件的已審核台中新建案廣告</h3>
         <p class="empty-state__desc" id="empty-state-desc">
           本儀表板嚴格遵守「未經 Gemini 多模態審核絕不寫入 <code>web/data/ads.json</code>」原則。請於本機完成第一次爬蟲與審核，或先啟用離線範例資料體驗完整互動介面。
         </p>
+        <div class="empty-state__pending-notice hidden" id="empty-state-pending-notice"></div>
         <div class="empty-state__commands" id="empty-state-commands">
           <pre><code>cp .env.example .env      # 填入 GEMINI_API_KEY
 npx playwright install chromium
@@ -279,6 +285,9 @@ npm run crawl             # 執行三層爬蟲 + Gemini 強制多模態把關
 npm run audit             # 檢視覆蓋率與資料完整性報告</code></pre>
         </div>
         <div class="empty-state__actions">
+          <button type="button" class="btn btn--primary hidden" id="btn-relax-filters">
+            放寬其他篩選查看結果
+          </button>
           <button type="button" class="btn btn--primary" id="btn-load-preview">
             啟用介面展示預覽（範例資料）
           </button>

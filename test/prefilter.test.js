@@ -258,5 +258,38 @@ describe('Zero False-Positive Prefilter', () => {
         assert.equal(res.reason, 'resale_broker_chain');
       }
     });
+
+    it('rejects non-real-estate junk (even when containing developer brand substrings) and 新莊 ads while allowing genuine Taichung pages', async () => {
+      const { isMultiCityDeveloperPage } = await import('../src/filters/prefilter.js');
+
+      const junkPages = [
+        { page_name: '台中太平寶佳牙醫診所', body: '植牙矯正預約專線 04-2270-1234', expected: 'non_real_estate_industry' },
+        { page_name: 'iFG遠雄廣場台中店', body: '週年慶品牌聯合特賣 04-2255-0000', expected: 'non_real_estate_industry' },
+        { page_name: '研光堂眼鏡', body: '配鏡買一送一 台中旗艦店', expected: 'non_real_estate_industry' },
+        { page_name: '冭夯鍋物', body: '台中和牛火鍋吃到飽 04-2320-0000', expected: 'non_real_estate_industry' },
+        { page_name: '明水然・樂-無菜單鐵板燒', body: '台中頂級鐵板燒饗宴', expected: 'non_real_estate_industry' },
+        { page_name: '鄉林新莊浮世繪', body: '沿著臺北西區門戶軸線，新莊已站上大台北的中心！', expected: 'outside_taichung' },
+      ];
+      for (const item of junkPages) {
+        const res = prefilterAd({ page_name: item.page_name, body: item.body });
+        assert.equal(res.pass, false, `Expected ${item.page_name} to be rejected`);
+        assert.equal(res.reason, item.expected, `Unexpected reason for ${item.page_name}`);
+      }
+
+      assert.equal(isMultiCityDeveloperPage('興富發 品味生活誌'), true);
+
+      const allowedPages = [
+        { page_name: '寶唐植未來', body: '台中品牌建商新案預約鑑賞 04-2310-7288' },
+        { page_name: '亞昕一緻', body: '崇德商圈 2388萬起正3房' },
+        { page_name: '長虹天韻 全新落成', body: '台中灣區全新成屋 04-2656-1234' },
+        { page_name: '順天建設 MR.L', body: '南屯區13期重劃區 04-2380-1234' },
+        { page_name: '信義代銷', body: '台中北屯區十四期預售新案 04-2241-1234' },
+        { page_name: '遠雄樂元', body: '北屯機捷特區 首付55萬起 0800623888' },
+      ];
+      for (const item of allowedPages) {
+        const res = prefilterAd({ page_name: item.page_name, body: item.body });
+        assert.equal(res.pass, true, `Expected ${item.page_name} to pass, got ${res.reason}: ${res.details}`);
+      }
+    });
   });
 });
