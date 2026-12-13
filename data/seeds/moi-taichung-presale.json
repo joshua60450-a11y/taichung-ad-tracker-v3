@@ -65,6 +65,15 @@
     { "project_name": "大城吾界", "district": "北屯區", "zone": "機捷特區", "developer": "大城營建", "filing_id": "TC-PS-060" },
     { "project_name": "勝華匯", "district": "北屯區", "zone": "機捷特區", "developer": "勝華建設", "filing_id": "TC-PS-061" },
     { "project_name": "恆山千隅", "district": "南屯區", "zone": "十三期重劃區", "developer": "恆山建設", "filing_id": "TC-PS-062" },
-    { "project_name": "豐邑翫美", "district": "南屯區", "zone": "單元四", "developer": "豐邑機構", "filing_id": "TC-PS-063" }
+    { "project_name": "豐邑翫美", "district": "南屯區", "zone": "單元四", "developer": "豐邑機構", "filing_id": "TC-PS-063" },
+    { "project_name": "宏廈珩豐", "district": "西屯區", "zone": "水湳經貿園區", "developer": "宏廈建設", "filing_id": "TC-PS-064" },
+    { "project_name": "奇品臻典", "district": "東勢區", "zone": "", "developer": "奇品建設", "filing_id": "TC-PS-065" },
+    { "project_name": "大隱之上", "district": "北屯區", "zone": "", "developer": "大隱之上", "filing_id": "TC-PS-066" },
+    { "project_name": "佳瓚大讚", "district": "沙鹿區", "zone": "", "developer": "佳瓚建設", "filing_id": "TC-PS-067" },
+    { "project_name": "宜園之青", "district": "大雅區", "zone": "中科特區", "developer": "宜園建設", "filing_id": "TC-PS-068" },
+    { "project_name": "日升樂築", "district": "太平區", "zone": "", "developer": "日升建設", "filing_id": "TC-PS-069" },
+    { "project_name": "富德星耀", "district": "沙鹿區", "zone": "", "developer": "富德建設", "filing_id": "TC-PS-070" },
+    { "project_name": "總太V1", "district": "烏日區", "zone": "烏日高鐵特區", "developer": "總太地產", "filing_id": "TC-PS-071" },
+    { "project_name": "亞昕康橋大道", "district": "大里區", "zone": "", "developer": "亞昕建設", "filing_id": "TC-PS-072" }
   ]
 }

@@ -119,7 +119,7 @@ export function isMultiCityDeveloperPage(pageName) {
  * on nationwide `multi_city_developer` pages (zero false positives on Taichung projects).
  */
 export const NON_TAICHUNG_TRANSIT_MARKERS_RE =
-  /捷運板南線|捷運淡水|捷運信義線|捷運中和新蘆|新北環狀線|機場捷運A\d+|機捷A\d+|高鐵左營|高鐵台南|高鐵臺南|高鐵新竹|高鐵桃園|高雄輕軌|淡海輕軌|安坑輕軌|內湖科學園區|南港軟體園區|台南科學園區|新竹科學園區|林口三井|桃園藝文特區|台北101|高雄亞灣|亞灣特區/i;
+  /捷運板南線|捷運淡水|捷運信義線|捷運中和新蘆|新北環狀線|機場捷運A\d+|機捷A\d+|A7體育大學站|A7\s*中心商業區|A7\s*重劃|A9\s*機捷|華亞科|桃園長庚|林口長庚|萬芳醫院站|高鐵左營|高鐵台南|高鐵臺南|高鐵新竹|高鐵桃園|高雄輕軌|淡海輕軌|安坑輕軌|內湖科學園區|南港軟體園區|台南科學園區|新竹科學園區|林口三井|桃園藝文特區|台北101|高雄亞灣|亞灣特區|北高蛋黃|北高核心|南高雄|北高雄|嘉義大林|大林鎮/i;
 
 /**
  * Resale / secondary-market brokerage chains (EXCLUDED).
@@ -205,7 +205,7 @@ export const OUTER_COUNTY_PATTERNS = [
 
   // Southern / Eastern / Offshore Taiwan
   '雲林縣', '斗六市?', '虎尾鎮?', '斗南鎮?', '麥寮',
-  '嘉義市', '嘉義縣', '太保市?', '朴子市?', '民雄鄉?',
+  '嘉義市', '嘉義縣', '嘉義大林', '大林鎮', '太保市?', '朴子市?', '民雄鄉?',
   '台南市', '臺南市', '安平區?', '善化區?', '南科特區?', '歸仁區?', '仁德區?', '永康區?', '安南區', '東區虎尾寮', '九份子',
   '高雄市', '左營區?', '楠梓區?', '鼓山區?', '橋頭區?', '仁武區?', '鳳山區?', '苓雅區?', '前鎮區?', '三民區?', '小港區?', '岡山區?', '亞灣區?', '美術館特區高雄',
   '屏東縣', '屏東市', '潮州鎮?', '東港鎮?',
@@ -266,6 +266,42 @@ export const HOUSING_RELEVANCE_RE =
  */
 export const STRONG_HOUSING_SIGNAL_RE =
   /建設|建案|新建案|預售|新成屋|接待會館|接待中心|永久會館|賞屋|預約鑑賞|貴賓專線|禮賓專線|賞屋專線|鑑賞專線|代銷|營建|重劃區|[234]\s*[-~～]\s*[34]房|首付|定簽開|工程零付款/i;
+
+const TAICHUNG_EXPLICIT_SIGNAL_RE = new RegExp(
+  `(?:${TAICHUNG_SITE_EVIDENCE_RE.source}|台中|臺中|北台中|北屯|西屯|南屯|大里|太平|豐原|沙鹿|梧棲|清水|大雅|潭子|烏日|東勢|大甲|后里|霧峰|龍井|大肚|神岡|新社|水湳|機捷|七期|八期|十一期|十二期|十三期|十四期|(?<!\\d)(?:7|8|11|12|13|14)期|單元[二三四五八十二]|中科|勤美|草悟道|逢甲|崇德|興大|高鐵特區|市醫特區|漢神洲際|豐樂公園)`,
+  'i',
+);
+
+/**
+ * Returns true when an ad carries explicit Taichung geographic or 04-2/04-3 landline evidence.
+ * Used by `buildRoundRobinQueue` to promote Taichung ads inside `multi_city_developer` pages
+ * (e.g. 樂居Daniel, 1510 房產, 遠雄房地產) to Tier 0 so they are never starved in Tier 3.
+ */
+export function hasExplicitTaichungSignal(ad) {
+  if (!ad || typeof ad !== 'object') return false;
+  const cardsText = Array.isArray(ad.cards)
+    ? ad.cards
+        .map((c) => [c?.title, c?.body, c?.caption, c?.link_description].filter(Boolean).join(' '))
+        .join('\n')
+    : '';
+  const extraTexts = Array.isArray(ad.extra_texts) ? ad.extra_texts.join('\n') : '';
+  const combined = normalizeForMatch(
+    [
+      ad.page_name,
+      ad.body,
+      ad.link_title,
+      ad.link_caption,
+      ad.link_description,
+      cardsText,
+      extraTexts,
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  );
+  if (!combined) return false;
+  if (extractTaiwanLandlines(combined).some((p) => p.isTaichung)) return true;
+  return TAICHUNG_EXPLICIT_SIGNAL_RE.test(combined);
+}
 
 /**
  * Runs the zero-false-positive pre-filter on a normalized ad candidate.

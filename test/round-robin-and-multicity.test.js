@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { isMultiCityDeveloperPage, prefilterAd } from '../src/filters/prefilter.js';
+import { hasExplicitTaichungSignal, isMultiCityDeveloperPage, prefilterAd } from '../src/filters/prefilter.js';
 import { buildRoundRobinQueue, processPendingQueue } from '../src/pipeline/audit-queue.js';
 import {
   purgeIrrelevantPendingItems,
@@ -360,5 +360,70 @@ describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Ea
     assert.equal(after.other_page.status, 'active');
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it('promotes multi_city_developer ads with explicit Taichung signals to Tier 0 while keeping outer/generic ads in Tier 3', () => {
+    const pagesMap = {
+      '100605338848141': { page_id: '100605338848141', page_name: '樂居Daniel', category: 'multi_city_developer' },
+      '107805318518951': { page_id: '107805318518951', page_name: '1510 房產一五一十説', category: 'multi_city_developer' },
+      '137384896417744': { page_id: '137384896417744', page_name: '遠雄房地產', category: 'multi_city_developer' },
+    };
+
+    const items = [
+      // Tier 2 ambiguous unknown page
+      { ad_archive_id: 'ambig_t2', page_id: '888001', page_name: '某生活粉絲團', body: '日常優惠活動', queued_at: '2026-12-12T09:00:00+08:00' },
+      // multi_city_developer without Taichung signals -> must remain Tier 3
+      { ad_archive_id: 'daniel_other', page_id: '100605338848141', page_name: '樂居Daniel', body: '2026買房必看攻略講座', queued_at: '2026-12-12T09:01:00+08:00' },
+      { ad_archive_id: 'fg_other', page_id: '137384896417744', page_name: '遠雄房地產', body: '品牌建築美學週年慶', queued_at: '2026-12-12T09:02:00+08:00' },
+      // multi_city_developer with explicit Taichung signals -> promoted to Tier 0
+      { ad_archive_id: 'daniel_tc1', page_id: '100605338848141', page_name: '樂居Daniel', body: '水湳經貿園區新案 宏廈珩豐', queued_at: '2026-12-12T09:03:00+08:00' },
+      { ad_archive_id: 'daniel_tc2', page_id: '100605338848141', page_name: '樂居Daniel', body: '北屯區十四期重劃區 亞昕康橋大道', queued_at: '2026-12-12T09:04:00+08:00' },
+      { ad_archive_id: 'p1510_tc', page_id: '107805318518951', page_name: '1510 房產一五一十説', body: '豐原區新建案實地開箱', queued_at: '2026-12-12T09:05:00+08:00' },
+      { ad_archive_id: 'fg_tc', page_id: '137384896417744', page_name: '遠雄房地產', body: '台中清水區 04-2656-1234', queued_at: '2026-12-12T09:06:00+08:00' },
+    ];
+
+    assert.equal(hasExplicitTaichungSignal(items[1]), false);
+    assert.equal(hasExplicitTaichungSignal(items[3]), true);
+    assert.equal(hasExplicitTaichungSignal(items[5]), true);
+    assert.equal(hasExplicitTaichungSignal(items[6]), true);
+
+    const ordered = buildRoundRobinQueue(items, pagesMap).map((x) => x.ad_archive_id);
+    const tier0Ids = ordered.slice(0, 4);
+    assert.equal(new Set(tier0Ids).size, 4);
+    assert.ok(tier0Ids.includes('daniel_tc1'));
+    assert.ok(tier0Ids.includes('daniel_tc2'));
+    assert.ok(tier0Ids.includes('p1510_tc'));
+    assert.ok(tier0Ids.includes('fg_tc'));
+
+    const ambigIdx = ordered.indexOf('ambig_t2');
+    const danielOtherIdx = ordered.indexOf('daniel_other');
+    const fgOtherIdx = ordered.indexOf('fg_other');
+    assert.ok(ambigIdx > 3, 'Tier 2 item must follow all Tier 0 promoted Taichung items');
+    assert.ok(danielOtherIdx > ambigIdx && fgOtherIdx > ambigIdx, 'Non-Taichung multi-city ads stay in Tier 3 behind Tier 2');
+  });
+
+  it('rejects A7/Huaya/Wanfang/North-Kaohsiung/Dalin outer-county markers on multi_city_developer pages while passing Taichung ads', () => {
+    const outerCases = [
+      { page_name: '樂居Daniel', body: '緊鄰 A7體育大學站 與樂善國小，三房含車位首選' },
+      { page_name: '樂居Daniel', body: '華亞科旁全新電梯大樓，下樓即公園' },
+      { page_name: '遠雄房地產', body: '入主北高蛋黃核心，精華商圈靜巷兩房' },
+      { page_name: '樂居', body: '萬芳醫院站步行3分鐘，文教生活圈新公開' },
+      { page_name: '房地王 housetube.tw', body: '嘉義大林高投報預售好宅推薦' },
+    ];
+
+    for (const ad of outerCases) {
+      const res = prefilterAd(ad, { pageCategory: 'multi_city_developer' });
+      assert.equal(res.pass, false, `Expected prefilterAd to reject: ${ad.body}`);
+    }
+
+    const taichungCases = [
+      { page_name: '樂居Daniel', body: '水湳中央公園第一排 宏廈珩豐 2-3房全新公開' },
+      { page_name: '1510 房產一五一十説', body: '豐原區新建案 3房雙衛浴採光超棒 04-2520-8888' },
+    ];
+
+    for (const ad of taichungCases) {
+      const res = prefilterAd(ad, { pageCategory: 'multi_city_developer' });
+      assert.equal(res.pass, true, `Expected prefilterAd to pass Taichung ad: ${ad.body}`);
+    }
   });
 });

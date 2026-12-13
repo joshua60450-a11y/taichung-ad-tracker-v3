@@ -2,6 +2,7 @@ import { QuotaExhaustedError } from '../ai/gemini-auditor.js';
 import {
   ALLOWED_SALES_AGENCIES_RE,
   STRONG_HOUSING_SIGNAL_RE,
+  hasExplicitTaichungSignal,
   isMultiCityDeveloperPage,
   prefilterAd,
 } from '../filters/prefilter.js';
@@ -18,10 +19,11 @@ import { computeRunningDays, formatTaipeiDate, formatTaipeiISO } from '../utils/
  *    - Within each page group, items with `.cache/media/` (previously 429-deferred) and oldest
  *      `queued_at` always go first.
  *    - Page group priority:
- *      0 = known `taichung_project` / `manual_watchlist` page (100% verified Taichung projects!)
+ *      0 = known `taichung_project` / `manual_watchlist` page, OR explicit Taichung ads inside `multi_city_developer`
  *      1 = brand-new undiscovered page with strong housing signals (建設/建案/接待中心/接待會館/貴賓專線/預售/2-3房)
  *      2 = other brand-new unknown pages
- *      3 = `multi_city_developer` corporate/portal pages (still receive fair turns every round)
+ *      3 = non-Taichung/unclassified items on `multi_city_developer` corporate/portal pages
+ *      4 = groups where ALL items are already `ended`
  * 2. Re-checks `prefilterAd` before invoking Gemini so updated zero-false-positive filters clean
  *    existing noise in `pending.json` with 0 Gemini quota spent.
  * 3. Downloads & caches media into `.cache/media/<ad_id>/` BEFORE calling Gemini.
@@ -81,13 +83,13 @@ function drainGroupsRoundRobin(groupList, startRound = 0) {
 
 /**
  * Builds a fair page-level round-robin audit order:
- * - Groups items by `page_id` (or `page_name` fallback).
+ * - Groups items by `page_id` (splitting `multi_city_developer` into `::taichung` Tier 0 vs `::other` Tier 3).
  * - Within each page: active before ended, then cached-media (429 retry), then oldest `queued_at`.
  * - Page group priority:
- *   0 = known `taichung_project` / `manual_watchlist` page
+ *   0 = known `taichung_project` / `manual_watchlist` page, OR explicit Taichung ads on `multi_city_developer`
  *   1 = brand-new undiscovered non-multi-city page with strong housing signals
  *   2 = other brand-new undiscovered pages
- *   3 = `multi_city_developer` corporate/portal page (known or detected by name)
+ *   3 = `multi_city_developer` corporate/portal ads without explicit Taichung signal
  *   4 = groups where ALL items are already `ended` (always processed last)
  * - Drainage order prevents Tier 1/2/3 discovery volume from starving confirmed Tier 0 pages:
  *   Tier 0 Round 0 -> Tier 1 (top 30) Round 0 -> Tier 0 remaining rounds ->
@@ -98,15 +100,34 @@ export function buildRoundRobinQueue(items, pagesMap = {}) {
 
   for (const item of items || []) {
     if (!item?.ad_archive_id) continue;
-    const key = String(item.page_id || item.page_name || item.ad_archive_id);
-    if (!groupsMap.has(key)) {
-      groupsMap.set(key, []);
+    const baseKey = String(item.page_id || item.page_name || item.ad_archive_id);
+    const knownPage = item.page_id ? pagesMap[String(item.page_id)] || null : null;
+    const isMultiCity =
+      knownPage?.category === 'multi_city_developer' ||
+      item.discovery_hint?.suggestedCategory === 'multi_city_developer' ||
+      isMultiCityDeveloperPage(item.page_name);
+
+    let key = baseKey;
+    let groupOverrideTier = null;
+    if (isMultiCity) {
+      if (item.status !== 'ended' && hasExplicitTaichungSignal(item)) {
+        key = `${baseKey}::taichung`;
+        groupOverrideTier = 0;
+      } else {
+        key = `${baseKey}::other`;
+        groupOverrideTier = 3;
+      }
     }
-    groupsMap.get(key).push(item);
+
+    if (!groupsMap.has(key)) {
+      groupsMap.set(key, { list: [], knownPage, groupOverrideTier });
+    }
+    groupsMap.get(key).list.push(item);
   }
 
   const groups = [];
-  for (const [key, list] of groupsMap.entries()) {
+  for (const [key, entry] of groupsMap.entries()) {
+    const { list, knownPage, groupOverrideTier } = entry;
     list.sort((a, b) => {
       const aEnded = a.status === 'ended' ? 1 : 0;
       const bEnded = b.status === 'ended' ? 1 : 0;
@@ -119,19 +140,13 @@ export function buildRoundRobinQueue(items, pagesMap = {}) {
     });
 
     const sample = list[0];
-    const knownPage = sample.page_id ? pagesMap[String(sample.page_id)] || null : null;
-    const isMultiCity =
-      knownPage?.category === 'multi_city_developer' ||
-      sample.discovery_hint?.suggestedCategory === 'multi_city_developer' ||
-      isMultiCityDeveloperPage(sample.page_name);
-
     const allEnded = list.every((it) => it.status === 'ended');
 
     let priorityTier = 2;
     if (allEnded) {
       priorityTier = 4;
-    } else if (isMultiCity) {
-      priorityTier = 3;
+    } else if (groupOverrideTier !== null) {
+      priorityTier = groupOverrideTier;
     } else if (knownPage && knownPage.category !== 'rejected') {
       priorityTier = 0;
     } else if (list.some((it) => hasStrongHousingSignal(it))) {
