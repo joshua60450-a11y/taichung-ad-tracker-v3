@@ -24,10 +24,19 @@ if [[ -z "${HOME:-}" ]]; then
 fi
 export PATH="${PATH}:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
+AUDIT_ONLY=false
+for arg in "$@"; do
+  case "${arg}" in
+    --audit-only)
+      AUDIT_ONLY=true
+      ;;
+  esac
+done
+
 LOG_DIR="${PROJECT_DIR}/logs"
 CACHE_DIR="${PROJECT_DIR}/.cache"
-PID_FILE="${CACHE_DIR}/crawler.pid"
-MAIN_LOG="${LOG_DIR}/crawler.log"
+CRAWLER_PID_FILE="${CACHE_DIR}/crawler.pid"
+AUDITOR_PID_FILE="${CACHE_DIR}/auditor.pid"
 MAX_LOG_BYTES=$((5 * 1024 * 1024)) # 5 MB 輪替上限
 MAX_LOG_BACKUPS=14                 # 保留最近 14 份歷史 Log
 
@@ -52,11 +61,21 @@ rotate_log_if_needed() {
   fi
 }
 
-rotate_log_if_needed "${MAIN_LOG}"
-rotate_log_if_needed "${LOG_DIR}/launchd.stdout.log"
-rotate_log_if_needed "${LOG_DIR}/launchd.stderr.log"
-
-touch "${MAIN_LOG}" "${LOG_DIR}/launchd.stdout.log" "${LOG_DIR}/launchd.stderr.log"
+if [[ "${AUDIT_ONLY}" == "true" ]]; then
+  PID_FILE="${AUDITOR_PID_FILE}"
+  MAIN_LOG="${LOG_DIR}/auditor.log"
+  rotate_log_if_needed "${MAIN_LOG}"
+  rotate_log_if_needed "${LOG_DIR}/auditor.stdout.log"
+  rotate_log_if_needed "${LOG_DIR}/auditor.stderr.log"
+  touch "${MAIN_LOG}" "${LOG_DIR}/auditor.stdout.log" "${LOG_DIR}/auditor.stderr.log"
+else
+  PID_FILE="${CRAWLER_PID_FILE}"
+  MAIN_LOG="${LOG_DIR}/crawler.log"
+  rotate_log_if_needed "${MAIN_LOG}"
+  rotate_log_if_needed "${LOG_DIR}/launchd.stdout.log"
+  rotate_log_if_needed "${LOG_DIR}/launchd.stderr.log"
+  touch "${MAIN_LOG}" "${LOG_DIR}/launchd.stdout.log" "${LOG_DIR}/launchd.stderr.log"
+fi
 
 log() {
   echo "[$(date "+%Y-%m-%d %H:%M:%S +08:00")] $*" | tee -a "${MAIN_LOG}"
@@ -87,6 +106,15 @@ read_env_var() {
   fi
 }
 
+# --- --audit-only 避讓檢查：若全量爬蟲正在跑，安全跳過以避免狀態檔碰撞 ---
+if [[ "${AUDIT_ONLY}" == "true" ]] && [[ -f "${CRAWLER_PID_FILE}" ]]; then
+  CRAWLER_EXISTING_PID=$(cat "${CRAWLER_PID_FILE}" 2>/dev/null || true)
+  if [[ -n "${CRAWLER_EXISTING_PID}" ]] && kill -0 "${CRAWLER_EXISTING_PID}" 2>/dev/null; then
+    log "[SKIP] 全量爬蟲仍在執行中 (crawler.pid, PID=${CRAWLER_EXISTING_PID})，本次 --audit-only 安全跳過。"
+    exit 0
+  fi
+fi
+
 # --- PID Lockfile 防重複執行 ---
 if [[ -f "${PID_FILE}" ]]; then
   EXISTING_PID=$(cat "${PID_FILE}" 2>/dev/null || true)
@@ -105,21 +133,41 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-log "=== 排程開始執行 (PID=$$, Node=$(node -v 2>/dev/null || echo 'missing')) ==="
-
-# 1. 執行三層爬蟲 + Gemini 強制多模態審核
-if npm run crawl >> "${MAIN_LOG}" 2>&1; then
-  log "✓ npm run crawl 執行成功"
+# 1. 執行排程爬蟲／佇列排空
+if [[ "${AUDIT_ONLY}" == "true" ]]; then
+  log "=== 排程開始執行 [--audit-only] (PID=$$, Node=$(node -v 2>/dev/null || echo 'missing')) ==="
+  if node src/cli/crawl.js --audit-only --drain-all >> "${MAIN_LOG}" 2>&1; then
+    log "✓ node src/cli/crawl.js --audit-only --drain-all 執行成功"
+  else
+    log "✗ node src/cli/crawl.js --audit-only --drain-all 發生錯誤，請檢查 ${MAIN_LOG}"
+    exit 1
+  fi
 else
-  log "✗ npm run crawl 發生錯誤，請檢查 ${MAIN_LOG}"
-  exit 1
+  DRAIN_ALL_ON_SCHEDULE="$(read_env_var GEMINI_DRAIN_ALL_ON_SCHEDULE true)"
+  DRAIN_ALL_LOWER="$(printf '%s' "${DRAIN_ALL_ON_SCHEDULE}" | tr '[:upper:]' '[:lower:]')"
+  log "=== 排程開始執行 [full, drain_all=${DRAIN_ALL_LOWER}] (PID=$$, Node=$(node -v 2>/dev/null || echo 'missing')) ==="
+  if [[ "${DRAIN_ALL_LOWER}" != "false" ]]; then
+    if node src/cli/crawl.js --drain-all >> "${MAIN_LOG}" 2>&1; then
+      log "✓ node src/cli/crawl.js --drain-all 執行成功"
+    else
+      log "✗ node src/cli/crawl.js --drain-all 發生錯誤，請檢查 ${MAIN_LOG}"
+      exit 1
+    fi
+  else
+    if npm run crawl >> "${MAIN_LOG}" 2>&1; then
+      log "✓ npm run crawl 執行成功"
+    else
+      log "✗ npm run crawl 發生錯誤，請檢查 ${MAIN_LOG}"
+      exit 1
+    fi
+  fi
 fi
 
-# 2. 更新覆蓋率與完整性稽核資訊至 web/data/meta.json
-if npm run audit >> "${MAIN_LOG}" 2>&1; then
-  log "✓ npm run audit 稽核通過"
+# 2. 更新覆蓋率與完整性稽核資訊至 web/data/meta.json（含自動清理）
+if npm run audit -- --fix >> "${MAIN_LOG}" 2>&1; then
+  log "✓ npm run audit -- --fix 稽核通過"
 else
-  log "⚠ npm run audit 發現異常（仍保留資料並於 Log 紀錄）"
+  log "⚠ npm run audit -- --fix 發現異常（仍保留資料並於 Log 紀錄）"
 fi
 
 # 3. 自動 git commit & push 更新 GitHub Pages
@@ -158,13 +206,18 @@ if [[ "${AUTO_PUSH}" == "true" ]]; then
     git config user.email "${LAST_AUTHOR_EMAIL:-bot@users.noreply.github.com}"
   fi
 
-  git add web/data/ web/media/ data/pages.json data/pending.json data/rejected-ads.json data/discovery-state.json 2>/dev/null || true
+  git add web/data/ web/media/ data/pages.json data/pending.json data/rejected-ads.json data/discovery-state.json data/seeds/ 2>/dev/null || true
 
   if git diff --cached --quiet; then
     log "[GIT] 無新資料變更，略過 commit / push。"
   else
     COMMIT_TS=$(date "+%Y-%m-%d %H:%M +08:00")
-    git commit -m "chore(data): scheduled Taichung ad sync (${COMMIT_TS})" >> "${MAIN_LOG}" 2>&1
+    if [[ "${AUDIT_ONLY}" == "true" ]]; then
+      COMMIT_MSG="chore(data): scheduled Taichung pending audit drain (${COMMIT_TS})"
+    else
+      COMMIT_MSG="chore(data): scheduled Taichung ad sync (${COMMIT_TS})"
+    fi
+    git commit -m "${COMMIT_MSG}" >> "${MAIN_LOG}" 2>&1
 
     # 先自動同步遠端最新程式碼，避免 non-fast-forward 推送失敗
     if ! git pull --rebase --autostash -X ours origin "${GIT_BRANCH}" >> "${MAIN_LOG}" 2>&1; then

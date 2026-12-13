@@ -64,6 +64,25 @@ export function getConfig(env = process.env) {
   const fbAuthModeRaw = (env.FB_AUTH_MODE || 'gated_only').trim().toLowerCase();
   const fbAuthMode = VALID_FB_AUTH_MODES.includes(fbAuthModeRaw) ? fbAuthModeRaw : 'gated_only';
 
+  const parsedConcurrency = Number.parseInt(String(env.CRAWLER_CONCURRENCY ?? ''), 10);
+  const crawlerConcurrency = Number.isFinite(parsedConcurrency)
+    ? Math.min(3, Math.max(1, parsedConcurrency))
+    : 2;
+
+  const parsedDormantHours = Number.parseFloat(String(env.CRAWLER_DORMANT_INTERVAL_HOURS ?? ''));
+  const dormantIntervalHours =
+    Number.isFinite(parsedDormantHours) && parsedDormantHours >= 0 ? parsedDormantHours : 36;
+
+  const parsedDrainMaxLoops = Number.parseInt(String(env.GEMINI_DRAIN_MAX_LOOPS ?? ''), 10);
+  const drainMaxLoops =
+    Number.isFinite(parsedDrainMaxLoops) && parsedDrainMaxLoops > 0 ? parsedDrainMaxLoops : 15;
+
+  const parsedQuotaCooldownMs = Number.parseInt(String(env.GEMINI_QUOTA_COOLDOWN_MS ?? ''), 10);
+  const quotaCooldownMs =
+    Number.isFinite(parsedQuotaCooldownMs) && parsedQuotaCooldownMs >= 0
+      ? parsedQuotaCooldownMs
+      : 65000;
+
   return {
     rootDir: ROOT_DIR,
     paths: {
@@ -87,6 +106,10 @@ export function getConfig(env = process.env) {
       fallbackModel: (env.GEMINI_FALLBACK_MODEL || DEFAULT_GEMINI_FALLBACK_MODEL).trim(),
       maxPerRun: Number.parseInt(env.GEMINI_MAX_PER_RUN || '200', 10) || 200,
       delayMs: Number.parseInt(env.GEMINI_DELAY_MS || '1200', 10) || 1200,
+      drainAllOnSchedule:
+        (env.GEMINI_DRAIN_ALL_ON_SCHEDULE || 'true').trim().toLowerCase() !== 'false',
+      drainMaxLoops,
+      quotaCooldownMs,
     },
     r2: {
       enabled: r2Enabled,
@@ -105,6 +128,8 @@ export function getConfig(env = process.env) {
       blockHeavyAssets: (env.CRAWLER_BLOCK_HEAVY_ASSETS || 'true').toLowerCase() !== 'false',
       rateLimitCooldownMs:
         Number.parseInt(env.CRAWLER_RATE_LIMIT_COOLDOWN_MS || '15000', 10) || 15000,
+      concurrency: crawlerConcurrency,
+      dormantIntervalHours,
       fbAuth: {
         mode: fbAuthMode,
         storageStatePath: fbStorageStatePath,
@@ -116,6 +141,7 @@ export function getConfig(env = process.env) {
       trackABatch: Number.parseInt(env.DISCOVERY_TRACK_A_BATCH || '15', 10) || 15,
       trackBBatch: Number.parseInt(env.DISCOVERY_TRACK_B_BATCH || '16', 10) || 16,
       trackCBatch: Number.parseInt(env.DISCOVERY_TRACK_C_BATCH || '16', 10) || 16,
+      authProbeMoi: (env.DISCOVERY_AUTH_PROBE_MOI || 'false').trim().toLowerCase() === 'true',
     },
   };
 }

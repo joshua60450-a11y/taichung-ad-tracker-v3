@@ -1,14 +1,60 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { ROOT_DIR } from '../src/config/env.js';
+import { parseCliArgs } from '../src/cli/crawl.js';
+import { ROOT_DIR, getConfig } from '../src/config/env.js';
+import {
+  isDormantPageEligibleForSkip,
+  runLayer1PagePool,
+  runPipeline,
+  sortLayer1Pages,
+} from '../src/pipeline/run-pipeline.js';
+import { StateStore } from '../src/pipeline/state-store.js';
+
+function assertWellFormedXml(xmlText, label) {
+  assert.match(xmlText, /^<\?xml version="1\.0" encoding="UTF-8"\?>/, `${label}: missing XML declaration`);
+  assert.match(xmlText, /<!DOCTYPE plist PUBLIC /, `${label}: missing plist DOCTYPE`);
+
+  const stripped = xmlText
+    .replace(/<\?[\s\S]*?\?>/g, '')
+    .replace(/<!DOCTYPE[\s\S]*?>/g, '')
+    .replace(/<!--[\s\S]*?-->/g, '');
+
+  const stack = [];
+  const tagRe = /<(\/?)([A-Za-z_][A-Za-z0-9_.-]*)(?:\s[^>]*)?(\/?)>/g;
+  let match;
+  let tagCount = 0;
+
+  while ((match = tagRe.exec(stripped)) !== null) {
+    tagCount += 1;
+    const isClosing = match[1] === '/';
+    const tagName = match[2];
+    const isSelfClosing = match[3] === '/';
+
+    if (isClosing && isSelfClosing) {
+      assert.fail(`${label}: invalid tag </${tagName}/>`);
+    } else if (isSelfClosing) {
+      continue;
+    } else if (!isClosing) {
+      stack.push(tagName);
+    } else {
+      const opened = stack.pop();
+      assert.equal(opened, tagName, `${label}: mismatched closing tag </${tagName}> (expected </${opened}>)`);
+    }
+  }
+
+  assert.ok(tagCount > 0, `${label}: expected XML tags`);
+  assert.deepEqual(stack, [], `${label}: unclosed XML tags remain: ${stack.join(', ')}`);
+}
 
 describe('macOS launchd Schedule Scripts & Background Environment Hardening', () => {
   const scripts = [
     'scripts/install-launchd.sh',
     'scripts/run-scheduled.sh',
+    'scripts/run-catchup.sh',
     'scripts/status-launchd.sh',
     'scripts/uninstall-launchd.sh',
   ];
@@ -21,23 +67,162 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
     });
   }
 
-  it('sets AUTO_GIT_PUSH=true and GIT_BRANCH=main in .env.example', () => {
+  it('sets AUTO_GIT_PUSH=true, GIT_BRANCH=main, and new concurrency/dormant/drain defaults in .env.example & getConfig()', () => {
     const envExample = fs.readFileSync(path.join(ROOT_DIR, '.env.example'), 'utf8');
     assert.match(envExample, /^AUTO_GIT_PUSH=true$/m);
     assert.match(envExample, /^GIT_BRANCH=main$/m);
+    assert.match(envExample, /^CRAWLER_CONCURRENCY=2$/m);
+    assert.match(envExample, /^CRAWLER_DORMANT_INTERVAL_HOURS=36$/m);
+    assert.match(envExample, /^GEMINI_DRAIN_ALL_ON_SCHEDULE=true$/m);
+    assert.match(envExample, /^GEMINI_DRAIN_MAX_LOOPS=15$/m);
+    assert.match(envExample, /^GEMINI_QUOTA_COOLDOWN_MS=65000$/m);
+    assert.match(envExample, /^DISCOVERY_AUTH_PROBE_MOI=false$/m);
+
+    const defCfg = getConfig({});
+    assert.equal(defCfg.crawler.concurrency, 2);
+    assert.equal(defCfg.crawler.dormantIntervalHours, 36);
+    assert.equal(defCfg.gemini.drainAllOnSchedule, true);
+    assert.equal(defCfg.gemini.drainMaxLoops, 15);
+    assert.equal(defCfg.gemini.quotaCooldownMs, 65000);
+    assert.equal(defCfg.discovery.authProbeMoi, false);
+
+    // Clamping & overrides
+    assert.equal(getConfig({ CRAWLER_CONCURRENCY: '0' }).crawler.concurrency, 1);
+    assert.equal(getConfig({ CRAWLER_CONCURRENCY: '9' }).crawler.concurrency, 3);
+    assert.equal(getConfig({ CRAWLER_CONCURRENCY: '3' }).crawler.concurrency, 3);
+    assert.equal(
+      getConfig({
+        CRAWLER_DORMANT_INTERVAL_HOURS: '0',
+        GEMINI_DRAIN_ALL_ON_SCHEDULE: 'false',
+        GEMINI_DRAIN_MAX_LOOPS: '25',
+        GEMINI_QUOTA_COOLDOWN_MS: '0',
+        DISCOVERY_AUTH_PROBE_MOI: 'true',
+      }).crawler.dormantIntervalHours,
+      0,
+    );
+    const customCfg = getConfig({
+      GEMINI_DRAIN_ALL_ON_SCHEDULE: 'false',
+      GEMINI_DRAIN_MAX_LOOPS: '25',
+      GEMINI_QUOTA_COOLDOWN_MS: '0',
+      DISCOVERY_AUTH_PROBE_MOI: 'true',
+    });
+    assert.equal(customCfg.gemini.drainAllOnSchedule, false);
+    assert.equal(customCfg.gemini.drainMaxLoops, 25);
+    assert.equal(customCfg.gemini.quotaCooldownMs, 0);
+    assert.equal(customCfg.discovery.authProbeMoi, true);
   });
 
-  it('includes HOME, GIT_TERMINAL_PROMPT=0, Asia/Taipei, and 11:00/17:30 intervals in plist template', () => {
-    const plist = fs.readFileSync(
-      path.join(ROOT_DIR, 'launchd/com.taichung.adtracker.plist.template'),
-      'utf8',
+  it('validates both plist templates as well-formed XML with expected schedules and environment keys', () => {
+    const mainPlistPath = path.join(ROOT_DIR, 'launchd/com.taichung.adtracker.plist.template');
+    const auditorPlistPath = path.join(ROOT_DIR, 'launchd/com.taichung.adtracker.auditor.plist.template');
+
+    const mainPlist = fs.readFileSync(mainPlistPath, 'utf8');
+    const auditorPlist = fs.readFileSync(auditorPlistPath, 'utf8');
+
+    assertWellFormedXml(mainPlist, 'com.taichung.adtracker.plist.template');
+    assertWellFormedXml(auditorPlist, 'com.taichung.adtracker.auditor.plist.template');
+
+    for (const [label, plist] of [
+      ['main', mainPlist],
+      ['auditor', auditorPlist],
+    ]) {
+      assert.ok(plist.includes('<key>HOME</key>'), `${label}: missing HOME`);
+      assert.ok(plist.includes('<key>GIT_TERMINAL_PROMPT</key>'), `${label}: missing GIT_TERMINAL_PROMPT`);
+      assert.ok(plist.includes('<string>Asia/Taipei</string>'), `${label}: missing Asia/Taipei`);
+      assert.ok(plist.includes('__PROJECT_DIR__/scripts/run-scheduled.sh'), `${label}: missing run-scheduled.sh`);
+    }
+
+    // Main daily crawl schedule: 11:00 and 17:30
+    assert.ok(mainPlist.includes('<string>com.taichung.adtracker</string>'));
+    assert.ok(mainPlist.includes('<integer>11</integer>'));
+    assert.ok(mainPlist.includes('<integer>17</integer>'));
+    assert.ok(mainPlist.includes('<integer>30</integer>'));
+
+    // Auditor pending drainer schedule: 08:00, 14:00, 20:00, 23:30 with --audit-only
+    assert.ok(auditorPlist.includes('<string>com.taichung.adtracker.auditor</string>'));
+    assert.ok(auditorPlist.includes('<string>--audit-only</string>'));
+    assert.ok(auditorPlist.includes('<integer>8</integer>'));
+    assert.ok(auditorPlist.includes('<integer>14</integer>'));
+    assert.ok(auditorPlist.includes('<integer>20</integer>'));
+    assert.ok(auditorPlist.includes('<integer>23</integer>'));
+    assert.ok(auditorPlist.includes('<integer>30</integer>'));
+    assert.ok(auditorPlist.includes('auditor.stdout.log'));
+    assert.ok(auditorPlist.includes('auditor.stderr.log'));
+  });
+
+  it('install/uninstall/status scripts manage both com.taichung.adtracker and com.taichung.adtracker.auditor', () => {
+    const installScript = fs.readFileSync(path.join(ROOT_DIR, 'scripts/install-launchd.sh'), 'utf8');
+    const uninstallScript = fs.readFileSync(path.join(ROOT_DIR, 'scripts/uninstall-launchd.sh'), 'utf8');
+    const scheduledScript = fs.readFileSync(path.join(ROOT_DIR, 'scripts/run-scheduled.sh'), 'utf8');
+    const catchupScript = fs.readFileSync(path.join(ROOT_DIR, 'scripts/run-catchup.sh'), 'utf8');
+
+    for (const content of [installScript, uninstallScript]) {
+      assert.ok(content.includes('com.taichung.adtracker'));
+      assert.ok(content.includes('com.taichung.adtracker.auditor'));
+    }
+    assert.ok(installScript.includes('--run-now'));
+
+    assert.ok(scheduledScript.includes('--audit-only --drain-all'));
+    assert.ok(scheduledScript.includes('GEMINI_DRAIN_ALL_ON_SCHEDULE'));
+    assert.ok(scheduledScript.includes('npm run audit -- --fix'));
+    assert.ok(scheduledScript.includes('data/seeds/'));
+
+    assert.ok(catchupScript.includes('git pull --rebase'));
+    assert.ok(catchupScript.includes('npm ci'));
+    assert.ok(catchupScript.includes('sync-moi.js --optional'));
+    assert.ok(catchupScript.includes('595175873683310'));
+    assert.ok(catchupScript.includes('--audit-only --drain-all'));
+    assert.ok(catchupScript.includes('install-launchd.sh'));
+    assert.ok(catchupScript.includes('--no-push'));
+    assert.ok(catchupScript.includes('AUTO_GIT_PUSH'));
+
+    const catchupHelp = execFileSync('bash', [path.join(ROOT_DIR, 'scripts/run-catchup.sh'), '--help'], {
+      cwd: ROOT_DIR,
+      encoding: 'utf8',
+    });
+    assert.ok(catchupHelp.includes('--no-push'));
+  });
+
+  it('run-scheduled.sh --audit-only skips cleanly when crawler.pid or auditor.pid is active', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-sched-lock-'));
+    const scriptsDir = path.join(tmpDir, 'scripts');
+    const cacheDir = path.join(tmpDir, '.cache');
+    fs.mkdirSync(scriptsDir, { recursive: true });
+    fs.mkdirSync(cacheDir, { recursive: true });
+    fs.copyFileSync(
+      path.join(ROOT_DIR, 'scripts/run-scheduled.sh'),
+      path.join(scriptsDir, 'run-scheduled.sh'),
     );
-    assert.ok(plist.includes('<key>HOME</key>'));
-    assert.ok(plist.includes('<key>GIT_TERMINAL_PROMPT</key>'));
-    assert.ok(plist.includes('<string>Asia/Taipei</string>'));
-    assert.ok(plist.includes('<integer>11</integer>'));
-    assert.ok(plist.includes('<integer>17</integer>'));
-    assert.ok(plist.includes('<integer>30</integer>'));
+
+    const dummyProc = spawn('sleep', ['15'], { stdio: 'ignore' });
+    try {
+      // 1. Active crawler.pid must make --audit-only skip without creating auditor.pid
+      const crawlerPidPath = path.join(cacheDir, 'crawler.pid');
+      const auditorPidPath = path.join(cacheDir, 'auditor.pid');
+      fs.writeFileSync(crawlerPidPath, `${dummyProc.pid}\n`, 'utf8');
+
+      const out1 = execFileSync('bash', [path.join(scriptsDir, 'run-scheduled.sh'), '--audit-only'], {
+        cwd: tmpDir,
+        encoding: 'utf8',
+      });
+      assert.ok(out1.includes('[SKIP]'), `Expected [SKIP] when crawler.pid is active, got: ${out1}`);
+      assert.equal(fs.readFileSync(crawlerPidPath, 'utf8').trim(), String(dummyProc.pid));
+      assert.equal(fs.existsSync(auditorPidPath), false, 'auditor.pid must not be created when skipping');
+
+      // 2. Active auditor.pid must make a second --audit-only skip cleanly
+      fs.unlinkSync(crawlerPidPath);
+      fs.writeFileSync(auditorPidPath, `${dummyProc.pid}\n`, 'utf8');
+
+      const out2 = execFileSync('bash', [path.join(scriptsDir, 'run-scheduled.sh'), '--audit-only'], {
+        cwd: tmpDir,
+        encoding: 'utf8',
+      });
+      assert.ok(out2.includes('[SKIP]'), `Expected [SKIP] when auditor.pid is active, got: ${out2}`);
+      assert.equal(fs.readFileSync(auditorPidPath, 'utf8').trim(), String(dummyProc.pid));
+    } finally {
+      dummyProc.kill('SIGKILL');
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 
   it('executes scripts/status-launchd.sh cleanly', () => {
@@ -46,7 +231,297 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
       encoding: 'utf8',
     });
     assert.ok(output.includes('[1] .env 自動推送設定'));
+    assert.ok(output.includes('com.taichung.adtracker'));
+    assert.ok(output.includes('com.taichung.adtracker.auditor'));
     assert.ok(output.includes('[3] 目前是否有爬蟲正在背景執行'));
     assert.ok(output.includes('[4] 本機 web/data/meta.json 最新更新紀錄'));
   });
+
+  it('supports --drain-all, --all-pages, and --concurrency <N> in src/cli/crawl.js and documents them in --help', () => {
+    const def = parseCliArgs([]);
+    assert.equal(def.drainAll, false);
+    assert.equal(def.allPages, false);
+    assert.equal(def.concurrency, null);
+
+    const parsed = parseCliArgs(['--drain-all', '--all-pages', '--concurrency', '3', '--page', '595175873683310']);
+    assert.equal(parsed.drainAll, true);
+    assert.equal(parsed.allPages, true);
+    assert.equal(parsed.concurrency, 3);
+    assert.deepEqual(parsed.onlyPageIds, ['595175873683310']);
+
+    assert.equal(parseCliArgs(['--concurrency=1']).concurrency, 1);
+    assert.equal(parseCliArgs(['--concurrency=0']).concurrency, 1);
+    assert.equal(parseCliArgs(['--concurrency', '9']).concurrency, 3);
+
+    const helpOut = execFileSync('node', [path.join(ROOT_DIR, 'src/cli/crawl.js'), '--help'], {
+      cwd: ROOT_DIR,
+      encoding: 'utf8',
+    });
+    assert.ok(helpOut.includes('--drain-all'));
+    assert.ok(helpOut.includes('--all-pages'));
+    assert.ok(helpOut.includes('--concurrency'));
+  });
 });
+
+describe('Layer 1 Sorting, Dormant Tiering, Worker Pool & Pipeline Drain-All Integration', () => {
+  it('sortLayer1Pages crawls never-crawled pages first, then oldest last_crawled_at', () => {
+    const pages = [
+      { page_id: 'newer', last_crawled_at: '2026-12-13T17:30:00+08:00' },
+      { page_id: 'older', last_crawled_at: '2026-12-12T11:00:00+08:00' },
+      { page_id: '595175873683310', page_name: '寶唐植未來' },
+      { page_id: 'null_crawled', last_crawled_at: null },
+    ];
+    const sorted = sortLayer1Pages(pages).map((p) => p.page_id);
+    assert.deepEqual(sorted, ['595175873683310', 'null_crawled', 'older', 'newer']);
+  });
+
+  it('isDormantPageEligibleForSkip skips only confirmed 0-ad end-of-results pages within dormantIntervalHours', () => {
+    const now = new Date('2026-12-14T00:00:00+08:00');
+    const recentDormant = {
+      page_id: 'd1',
+      last_active_ad_count: 0,
+      last_reached_end: true,
+      last_crawled_at: '2026-12-13T12:00:00+08:00', // 12h ago
+    };
+    const staleDormant = {
+      page_id: 'd2',
+      last_active_ad_count: 0,
+      last_reached_end: true,
+      last_crawled_at: '2026-12-12T00:00:00+08:00', // 48h ago
+    };
+    const incompleteZero = {
+      page_id: 'd3',
+      last_active_ad_count: 0,
+      last_reached_end: false,
+      last_crawled_at: '2026-12-13T12:00:00+08:00',
+    };
+    const activePage = {
+      page_id: 'a1',
+      last_active_ad_count: 2,
+      last_reached_end: true,
+      last_crawled_at: '2026-12-13T12:00:00+08:00',
+    };
+
+    assert.equal(isDormantPageEligibleForSkip(recentDormant, { now, dormantIntervalHours: 36 }), true);
+    assert.equal(isDormantPageEligibleForSkip(staleDormant, { now, dormantIntervalHours: 36 }), false);
+    assert.equal(isDormantPageEligibleForSkip(incompleteZero, { now, dormantIntervalHours: 36 }), false);
+    assert.equal(isDormantPageEligibleForSkip(activePage, { now, dormantIntervalHours: 36 }), false);
+    assert.equal(
+      isDormantPageEligibleForSkip(recentDormant, { now, dormantIntervalHours: 36, allPages: true }),
+      false,
+    );
+    assert.equal(
+      isDormantPageEligibleForSkip(recentDormant, {
+        now,
+        dormantIntervalHours: 36,
+        targetPageIds: ['d1'],
+      }),
+      false,
+    );
+  });
+
+  it('runLayer1PagePool runs at configured concurrency and downgrades to 1 upon rate_limited', async () => {
+    const pages = [
+      { page_id: 'p1' },
+      { page_id: 'p2' },
+      { page_id: 'p3' },
+      { page_id: 'p4' },
+      { page_id: 'p5' },
+      { page_id: 'p6' },
+    ];
+
+    let inFlight = 0;
+    let maxInFlightBeforeRateLimit = 0;
+    let rateLimitedTriggered = false;
+    const workersBeforeDowngrade = new Set();
+    const workersStartedAfterDowngrade = [];
+    let postDowngradeActive = 0;
+    let maxPostDowngradeActive = 0;
+    const completed = [];
+    const cleanedWorkers = [];
+
+    const stats = await runLayer1PagePool({
+      pages,
+      concurrency: 3,
+      sleepFn: async () => {},
+      randomFn: () => 0,
+      logger: { log: () => {}, warn: () => {}, error: () => {} },
+      crawlPage: async (pageRec, { workerId, onRateLimit }) => {
+        const isPostDowngrade = rateLimitedTriggered;
+        inFlight += 1;
+        if (!isPostDowngrade) {
+          maxInFlightBeforeRateLimit = Math.max(maxInFlightBeforeRateLimit, inFlight);
+          workersBeforeDowngrade.add(workerId);
+        } else {
+          workersStartedAfterDowngrade.push(workerId);
+          postDowngradeActive += 1;
+          maxPostDowngradeActive = Math.max(maxPostDowngradeActive, postDowngradeActive);
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 15));
+
+        let rateLimited = false;
+        if (pageRec.page_id === 'p1') {
+          rateLimited = true;
+          rateLimitedTriggered = true;
+          onRateLimit();
+        }
+        inFlight -= 1;
+        if (isPostDowngrade) {
+          postDowngradeActive -= 1;
+        }
+        return { pageId: pageRec.page_id, usedAnon: true, rateLimited };
+      },
+      onPageDone: (pageRec, outcome) => {
+        completed.push(`${pageRec.page_id}:${outcome.pageId}`);
+      },
+      onCleanupWorker: async (workerId) => {
+        cleanedWorkers.push(workerId);
+      },
+    });
+
+    assert.equal(stats.initialConcurrency, 3);
+    assert.equal(stats.finalConcurrency, 1);
+    assert.equal(stats.downgradedToOne, true);
+    assert.ok(maxInFlightBeforeRateLimit >= 2, `Expected parallel execution >=2, got ${maxInFlightBeforeRateLimit}`);
+    assert.ok(workersBeforeDowngrade.size >= 2);
+    assert.ok(workersStartedAfterDowngrade.length >= 2);
+    assert.ok(
+      workersStartedAfterDowngrade.every((w) => w === 0),
+      `Expected only worker 0 after downgrade, got ${JSON.stringify(workersStartedAfterDowngrade)}`,
+    );
+    assert.equal(maxPostDowngradeActive, 1);
+    assert.equal(completed.length, 6);
+    assert.deepEqual(cleanedWorkers.sort((a, b) => a - b), [0, 1, 2]);
+  });
+
+  it('runPipeline with drainAll=true invokes drainPendingQueueUntilEmpty to empty pending.json while drainAll=false keeps single-batch maxPerRun', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-pipe-drain-'));
+    const paths = {
+      dataDir: path.join(tmpDir, 'data'),
+      seedsDir: path.join(tmpDir, 'data', 'seeds'),
+      pagesFile: path.join(tmpDir, 'data', 'pages.json'),
+      pendingFile: path.join(tmpDir, 'data', 'pending.json'),
+      rejectedAdsFile: path.join(tmpDir, 'data', 'rejected-ads.json'),
+      discoveryStateFile: path.join(tmpDir, 'data', 'discovery-state.json'),
+      cacheMediaDir: path.join(tmpDir, '.cache', 'media'),
+      fbStorageStateFile: path.join(tmpDir, '.cache', 'fb.json'),
+      webDir: path.join(tmpDir, 'web'),
+      webDataDir: path.join(tmpDir, 'web', 'data'),
+      webAdsFile: path.join(tmpDir, 'web', 'data', 'ads.json'),
+      webMetaFile: path.join(tmpDir, 'web', 'data', 'meta.json'),
+      webMediaDir: path.join(tmpDir, 'web', 'media'),
+    };
+
+    try {
+      const store = new StateStore(paths);
+      store.savePages({
+        pages: {
+          '595175873683310': {
+            page_id: '595175873683310',
+            page_name: '寶唐植未來',
+            category: 'taichung_project',
+            project_name: '寶唐植未來',
+            district: '北屯區',
+          },
+        },
+      });
+      store.savePending({
+        items: {
+          ad_1: {
+            ad_archive_id: 'ad_1',
+            page_id: '595175873683310',
+            page_name: '寶唐植未來',
+            body: '台中北屯十四期新案 04-2222-1111',
+            images: [],
+            queued_at: '2026-12-13T10:00:00+08:00',
+          },
+          ad_2: {
+            ad_archive_id: 'ad_2',
+            page_id: '595175873683310',
+            page_name: '寶唐植未來',
+            body: '台中北屯十四期新案 04-2222-2222',
+            images: [],
+            queued_at: '2026-12-13T10:01:00+08:00',
+          },
+          ad_3: {
+            ad_archive_id: 'ad_3',
+            page_id: '595175873683310',
+            page_name: '寶唐植未來',
+            body: '台中北屯十四期新案 04-2222-3333',
+            images: [],
+            queued_at: '2026-12-13T10:02:00+08:00',
+          },
+        },
+      });
+
+      const mockAuditor = {
+        async auditAd() {
+          return {
+            is_taichung_new_project: true,
+            reject_reason: '',
+            project_name: '寶唐植未來',
+            developer: '寶唐建設',
+            district: '北屯區',
+            zone: '十四期重劃區',
+            primary_appeal: '商圈機能',
+            secondary_appeals: ['公園綠地'],
+            room_types: ['2房', '3房'],
+            price_highlight: '',
+            cta_type: '預約賞屋',
+            ai_summary: '台中市北屯區十四期新建案。',
+            gemini_audited: true,
+            gemini_model: 'gemini-3.5-flash-lite',
+          };
+        },
+      };
+
+      const cfg = {
+        ...getConfig({}),
+        paths,
+        gemini: {
+          apiKey: 'mock-key',
+          primaryModel: 'gemini-3.5-flash-lite',
+          fallbackModel: 'gemini-3.1-flash-lite',
+          maxPerRun: 1,
+          delayMs: 0,
+          drainAllOnSchedule: true,
+          drainMaxLoops: 10,
+          quotaCooldownMs: 0,
+        },
+      };
+
+      const quietLogger = { log: () => {}, warn: () => {}, error: () => {} };
+
+      // 1. drainAll=false caps at maxPerRun=1
+      const singleRes = await runPipeline(cfg, {
+        auditOnly: true,
+        drainAll: false,
+        auditor: mockAuditor,
+        logger: quietLogger,
+      });
+      assert.equal(singleRes.summary.gemini_audit.attempted, 1);
+      assert.equal(singleRes.meta.counts.pending_queue, 2);
+      assert.equal(singleRes.meta.pending_pages.length, 1);
+      assert.equal(singleRes.meta.pending_pages[0].count, 2);
+
+      // 2. drainAll=true drains the remaining 2 items across 2 batches (maxPerRun=1) down to 0
+      const drainRes = await runPipeline(cfg, {
+        auditOnly: true,
+        drainAll: true,
+        auditor: mockAuditor,
+        logger: quietLogger,
+      });
+      assert.equal(drainRes.summary.gemini_audit.attempted, 2);
+      assert.equal(drainRes.summary.gemini_audit.approved, 2);
+      assert.equal(drainRes.summary.gemini_audit.loops, 2);
+      assert.equal(drainRes.summary.gemini_audit.remaining, 0);
+      assert.equal(drainRes.meta.counts.pending_queue, 0);
+      assert.deepEqual(drainRes.meta.pending_pages, []);
+      assert.equal(store.loadPublishedAds().length, 3);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
+
