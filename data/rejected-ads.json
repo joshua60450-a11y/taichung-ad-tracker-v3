@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-14T11:16:09+08:00",
+  "updated_at": "2026-12-14T14:25:39+08:00",
   "rejected": {
     "2678894099238746": {
       "ad_archive_id": "2678894099238746",
@@ -77743,6 +77743,780 @@
       "details": "Non-Taichung landline detected (02-2788-8266) without Taichung 04-2/04-3 phone",
       "source": "prefilter",
       "rejected_at": "2026-12-14T11:16:09+08:00"
+    },
+    "1524690726178285": {
+      "ad_archive_id": "1524690726178285",
+      "page_id": "113135084697819",
+      "page_name": "STARUP台中國際新創商辦",
+      "reason": "non_real_estate",
+      "details": "本則廣告屬於商辦空間招租與運動休閒產業聚落進駐宣傳，並非新建案預售或銷售推案，故不符合台中市新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T13:21:11+08:00"
+    },
+    "1523472136096869": {
+      "ad_archive_id": "1523472136096869",
+      "page_id": "109607290814843",
+      "page_name": "崴倫建材工程設計",
+      "reason": "non_real_estate",
+      "details": "本廣告為室內裝潢與浴室翻修工程服務，非台中市新建案，因此不符合資格並予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T13:29:01+08:00"
+    },
+    "1509328021139667": {
+      "ad_archive_id": "1509328021139667",
+      "page_id": "510709165468616",
+      "page_name": "國城寳實",
+      "reason": "outside_taichung",
+      "details": "本則廣告推案位於台南市平實特區，訴求公園首排與大師級規劃，因實體基地不在台中市行政區內，故判定不符合台中新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T13:30:27+08:00"
+    },
+    "1891366972154003": {
+      "ad_archive_id": "1891366972154003",
+      "page_id": "191345134963818",
+      "page_name": "嘉磐建築團隊",
+      "reason": "non_real_estate",
+      "details": "此廣告為嘉磐建築團隊舉辦之社區手作活動宣傳，非針對特定新建案之銷售推廣，故判定為非房地產新建案廣告。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:01:41+08:00"
+    },
+    "1534695455386639": {
+      "ad_archive_id": "1534695455386639",
+      "page_id": "113809101581568",
+      "page_name": "聚富房產開發",
+      "reason": "resale_broker",
+      "details": "本廣告為房貸評估與債權整合服務，並非台中市新建案推案宣傳，故不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:01:46+08:00"
+    },
+    "1366642578378508": {
+      "ad_archive_id": "1366642578378508",
+      "page_id": "446527262108240",
+      "page_name": "新天地旱溪東區店",
+      "reason": "non_real_estate",
+      "details": "本廣告為餐飲業（新天地餐廳）之包廂宴席推廣，非房地產新建案，故判定不符合台中市新建案廣告資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:01:50+08:00"
+    },
+    "2424998858033279": {
+      "ad_archive_id": "2424998858033279",
+      "page_id": "103267123089742",
+      "page_name": "石庭 兼六園",
+      "reason": "non_real_estate",
+      "details": "本廣告為餐廳業者的季節限定美食推廣，推銷帝王蟹與日本A5和牛饗宴，屬於餐飲消費而非台中房地產新建案廣告。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:02:07+08:00"
+    },
+    "991833260140127": {
+      "ad_archive_id": "991833260140127",
+      "page_id": "184032938613368",
+      "page_name": "元晨無齡世代",
+      "reason": "non_real_estate",
+      "details": "本則廣告為醫美診所的藍雷射青春痘治療推廣，屬於醫療與美容產業，非房地產新建案廣告，因此不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:02:28+08:00"
+    },
+    "1712070183817199": {
+      "ad_archive_id": "1712070183817199",
+      "page_id": "335120123340348",
+      "page_name": "AJ2 愛家概念",
+      "reason": "non_real_estate",
+      "details": "本則廣告為家具品牌 AJ2 台中店的年末抽獎與開幕慶宣傳，販售沙發與床墊等居家用品，非台中市新建案房地產推案，故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:02:32+08:00"
+    },
+    "1042717902200626": {
+      "ad_archive_id": "1042717902200626",
+      "page_id": "109569961486758",
+      "page_name": "蘭克斯特Lancaster House",
+      "reason": "non_real_estate",
+      "details": "本廣告為台中婚宴場地與婚禮莊園活動宣傳，並非房地產新建案銷售，故判定不符合台中市新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:02:38+08:00"
+    },
+    "1177335274753287": {
+      "ad_archive_id": "1177335274753287",
+      "page_id": "811701988691266",
+      "page_name": "白水先生",
+      "reason": "non_real_estate",
+      "details": "本廣告為商務中心提供之營業登記與教室租借服務，屬於商業租賃空間範疇，並非台中市新建案房地產銷售廣告。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:03:25+08:00"
+    },
+    "1797461828137420": {
+      "ad_archive_id": "1797461828137420",
+      "page_id": "141637242531921",
+      "page_name": "Ann'S",
+      "reason": "non_real_estate",
+      "details": "本則廣告為女鞋品牌 Ann'S 的瑪莉珍鞋產品促銷，屬於非房地產建案產業，與台中市新建案無關，故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:04:12+08:00"
+    },
+    "1137611139050345": {
+      "ad_archive_id": "1137611139050345",
+      "page_id": "118318441208644",
+      "page_name": "𝐌𝐈𝐍𝐈 𝐂𝐎𝐎𝐏𝐄𝐑夢想匠人2.0₭汎德凱竣𝐊𝐈𝐍𝐆 𝙉𝙀𝙒𝙨",
+      "reason": "non_real_estate",
+      "details": "本廣告為汽車銷售宣傳，推廣MINI COOPER車款購車優惠與方案，非台中市不動產新建案，故不符合資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:05:02+08:00"
+    },
+    "1714118243769658": {
+      "ad_archive_id": "1714118243769658",
+      "page_id": "624478434089605",
+      "page_name": "rani_chiehsin",
+      "reason": "non_real_estate",
+      "details": "本廣告為美容除毛店家舉辦的聖誕抽獎與優惠活動，非台中市之房地產新建案，故判定不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:05:21+08:00"
+    },
+    "1861742285158994": {
+      "ad_archive_id": "1861742285158994",
+      "page_id": "108287078403306",
+      "page_name": "蟬說：霧繞 WooRao",
+      "reason": "outside_taichung",
+      "details": "本則廣告為新竹五峰鄉的豪華露營區體驗推廣，基地不在台中市29行政區內，因此判定不符合台中市新建案廣告資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:05:59+08:00"
+    },
+    "1117755004631266": {
+      "ad_archive_id": "1117755004631266",
+      "page_id": "164981906915336",
+      "page_name": "guapa",
+      "reason": "non_real_estate",
+      "details": "本則廣告為韓國服飾與香氛代購直播商品銷售，與台中市新建案地產無關，故不符合資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:06:03+08:00"
+    },
+    "1445885617530661": {
+      "ad_archive_id": "1445885617530661",
+      "page_id": "783071468232389",
+      "page_name": "賣車的仁 R.Car",
+      "reason": "resale_broker",
+      "details": "本則廣告為中古車買賣銷售，推銷2016年Benz C43 Coupe二手車，與台中新建案無關，故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:06:39+08:00"
+    },
+    "1176871861387773": {
+      "ad_archive_id": "1176871861387773",
+      "page_id": "248021821725448",
+      "page_name": "家丞好房成家",
+      "reason": "resale_broker",
+      "details": "本廣告為仲介銷售之中古透天別墅，屋齡已21年，不符合台中市新建案之審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:07:43+08:00"
+    },
+    "1402565281782373": {
+      "ad_archive_id": "1402565281782373",
+      "page_id": "1106834822521114",
+      "page_name": "龔枻閤Eason-房貸首選",
+      "reason": "non_real_estate",
+      "details": "本廣告為個人房貸融資與債務整合服務，旨在協助名下有房且有私人設定者轉回銀行，與台中市新建案無關。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:08:20+08:00"
+    },
+    "1129982766671566": {
+      "ad_archive_id": "1129982766671566",
+      "page_id": "107493682996607",
+      "page_name": "SPORT PRO",
+      "reason": "non_real_estate",
+      "details": "本廣告為運動服飾品牌之大碼喇叭褲推廣，與台中市新建案或房地產無關，故判定不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:08:25+08:00"
+    },
+    "3324024387788902": {
+      "ad_archive_id": "3324024387788902",
+      "page_id": "354054728852704",
+      "page_name": "Lunio",
+      "reason": "non_real_estate",
+      "details": "本廣告為床墊品牌 Lunio 的促銷推廣，主打免費寄倉與優惠價格，屬於家具與睡眠產品，並非台中市房地產新建案。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:08:42+08:00"
+    },
+    "1639620300951719": {
+      "ad_archive_id": "1639620300951719",
+      "page_id": "432518473476458",
+      "page_name": "International Musical國際百老匯",
+      "reason": "non_real_estate",
+      "details": "本則廣告為幼兒潛能發展與才藝課程招生資訊，並非房地產新建案廣告，故不符合台中市新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:09:29+08:00"
+    },
+    "1894632331950634": {
+      "ad_archive_id": "1894632331950634",
+      "page_id": "101257856639840",
+      "page_name": "喜佳",
+      "reason": "non_real_estate",
+      "details": "本廣告為縫紉機及手作產品促銷活動，非台中市不動產新建案，因此不符合房地產廣告審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:10:28+08:00"
+    },
+    "1651197276564236": {
+      "ad_archive_id": "1651197276564236",
+      "page_id": "1380529665147580",
+      "page_name": "Drevers-magok-tw",
+      "reason": "non_real_estate",
+      "details": "本廣告為韓國首爾醫美診所的療程宣傳，與台中市新建案無關，故判定為非房地產建案產業而審核不通過。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:10:37+08:00"
+    },
+    "1132718096043647": {
+      "ad_archive_id": "1132718096043647",
+      "page_id": "186185394898558",
+      "page_name": "臺中市役所 Taichung Shiyakusho",
+      "reason": "non_real_estate",
+      "details": "本廣告為台中市役所歷史建築轉型之婚宴場地與婚禮拍攝宣傳，非房地產新建案銷售，故判定不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:12:08+08:00"
+    },
+    "2997664197298994": {
+      "ad_archive_id": "2997664197298994",
+      "page_id": "681120608418086",
+      "page_name": "沪山会HuShan",
+      "reason": "non_real_estate",
+      "details": "本則廣告為服飾品牌之飛行夾克與義大利高端面料介紹，非房地產新建案推案，故不符合台中市新建案廣告審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:13:07+08:00"
+    },
+    "1510647560964599": {
+      "ad_archive_id": "1510647560964599",
+      "page_id": "103145071367360",
+      "page_name": "頂粵吉品",
+      "reason": "non_real_estate",
+      "details": "本則廣告為頂粵吉品之春酒宴會場地宣傳，與台中市新建案無關，故不符合資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:13:54+08:00"
+    },
+    "1702887504531789": {
+      "ad_archive_id": "1702887504531789",
+      "page_id": "650696044795725",
+      "page_name": "芳庭路壹號莊園",
+      "reason": "non_real_estate",
+      "details": "本則廣告為婚宴場地與婚禮服務宣傳，並非台中市房地產新建案，因此不符合資格遭到排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:14:00+08:00"
+    },
+    "2136623483954833": {
+      "ad_archive_id": "2136623483954833",
+      "page_id": "110905971573191",
+      "page_name": "ren_ren.25",
+      "reason": "non_real_estate",
+      "details": "本廣告為美髮沙龍店的燙染髮服務與新客優惠推廣，非房地產新建案，故判定不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:14:17+08:00"
+    },
+    "1170305049309888": {
+      "ad_archive_id": "1170305049309888",
+      "page_id": "101428251939252",
+      "page_name": "高年級聚樂部",
+      "reason": "non_real_estate",
+      "details": "本廣告推廣全台首座長住型銀髮飯店試住體驗，屬銀髮生活服務與長照休閒產業，並非一般新建案房地產銷售，故判定為非房地產建案。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:15:17+08:00"
+    },
+    "4643067255925542": {
+      "ad_archive_id": "4643067255925542",
+      "page_id": "468511330009843",
+      "page_name": "夏馬城市生活 Shiamal City",
+      "reason": "non_real_estate",
+      "details": "本廣告為進口沙發家具品牌之行銷推廣，內容主要強調現貨供應與年前配送服務，與台中市新建案房地產銷售無關。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:15:51+08:00"
+    },
+    "1864523934552388": {
+      "ad_archive_id": "1864523934552388",
+      "page_id": "106563485801664",
+      "page_name": "JE潔藝車體美研",
+      "reason": "non_real_estate",
+      "details": "本廣告為汽車美容工作室的洗車護理方案推廣，與台中市新建案或房地產無關，故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:16:10+08:00"
+    },
+    "2195461584372776": {
+      "ad_archive_id": "2195461584372776",
+      "page_id": "301515099908110",
+      "page_name": "社團法人台灣基地協會",
+      "reason": "non_real_estate",
+      "details": "此廣告為社團法人台灣基地協會發布之公益篩檢與醫療服務活動宣導，與台中市新建案房地產市場無關，故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:16:31+08:00"
+    },
+    "1699344181664313": {
+      "ad_archive_id": "1699344181664313",
+      "page_id": "575320115822236",
+      "page_name": "好伴社計",
+      "reason": "resale_broker",
+      "details": "本則廣告為台中北區共居公寓雅房出租招募，屬於租賃物件而非新建案推案，故不符合台中市新建案Meta付費廣告審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:16:52+08:00"
+    },
+    "1461420416059162": {
+      "ad_archive_id": "1461420416059162",
+      "page_id": "1937914016529106",
+      "page_name": "DAVIE HAIR 莊大衛精誠店",
+      "reason": "non_real_estate",
+      "details": "本廣告為美髮沙龍店之美髮造型宣傳與預約服務，與台中市新建案無關，故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:17:02+08:00"
+    },
+    "2184229978827116": {
+      "ad_archive_id": "2184229978827116",
+      "page_id": "458439327540714",
+      "page_name": "真黃金眼 安卓機 環景 影音 行車記錄器 代客安裝 導航機 測速器 雷射防護罩 衛星追蹤器 行車視野輔助系統 台中 南區 到府安裝",
+      "reason": "non_real_estate",
+      "details": "本則廣告為汽車用品與行車記錄器安裝店家之促銷宣傳，非台中市新建案房地產廣告，故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:17:19+08:00"
+    },
+    "976840435254591": {
+      "ad_archive_id": "976840435254591",
+      "page_id": "634485739747173",
+      "page_name": "良誠車隊",
+      "reason": "non_real_estate",
+      "details": "本則廣告為良誠車隊的機場接送服務推廣，屬於交通運輸產業，與台中市新建案無關，故不符合資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:17:23+08:00"
+    },
+    "1629892328372213": {
+      "ad_archive_id": "1629892328372213",
+      "page_id": "1425174410669080",
+      "page_name": "空中美語 軍功分校",
+      "reason": "non_real_estate",
+      "details": "本則廣告為空中美語軍功分校之新校成立與美語體驗課程招生宣傳，屬於文教補習班產業，非台中市房地產新建案。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:17:56+08:00"
+    },
+    "1462411042217295": {
+      "ad_archive_id": "1462411042217295",
+      "page_id": "132741403420231",
+      "page_name": "WOW! 自遊人",
+      "reason": "overseas_property",
+      "details": "本廣告為日本新潟縣佐渡島旅遊行程推薦，屬於海外觀光推廣內容，與台中市新建案無關，故不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:18:43+08:00"
+    },
+    "1131278803242001": {
+      "ad_archive_id": "1131278803242001",
+      "page_id": "1233017123223243",
+      "page_name": "阿瑋陪你買好車",
+      "reason": "non_real_estate",
+      "details": "本則廣告為二手車銷售資訊，非台中市不動產新建案，因此不符合資格審核。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:19:04+08:00"
+    },
+    "1038834191838205": {
+      "ad_archive_id": "1038834191838205",
+      "page_id": "2071419706502840",
+      "page_name": "瑞貝卡一家",
+      "reason": "non_real_estate",
+      "details": "本則廣告為飯店住宿優惠推廣，非台中市不動產新建案，故判定不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:19:12+08:00"
+    },
+    "2595396947618532": {
+      "ad_archive_id": "2595396947618532",
+      "page_id": "366841249843491",
+      "page_name": "张家界旅游攻略",
+      "reason": "non_real_estate",
+      "details": "本則廣告為張家界旅遊行程推廣，與台中市新建案無關，因此判定為非房地產建案產業而予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:19:20+08:00"
+    },
+    "2240627220001523": {
+      "ad_archive_id": "2240627220001523",
+      "page_id": "363831660479877",
+      "page_name": "多肉太太 kenalice",
+      "reason": "non_real_estate",
+      "details": "本廣告為KOL團購保健食品（甜河谷清潤果），屬於一般電商與生技食品推廣，與台中市房地產新建案無關，故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:19:26+08:00"
+    },
+    "1445392231084604": {
+      "ad_archive_id": "1445392231084604",
+      "page_id": "375879399938259",
+      "page_name": "墨妃家 燒肉",
+      "reason": "non_real_estate",
+      "details": "本廣告為餐飲業燒肉店的優惠宣傳，與台中市新建案無關，故不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:19:46+08:00"
+    },
+    "2961269700919618": {
+      "ad_archive_id": "2961269700919618",
+      "page_id": "191345134963818",
+      "page_name": "嘉磐建築團隊",
+      "reason": "non_real_estate",
+      "details": "本廣告為嘉磐建築團隊舉辦的社區手作活動宣傳，主打抹茶與和菓子親子體驗生活提案，屬於品牌形象與社區凝聚力營造，並非特定台中新建案銷售廣告。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:19:55+08:00"
+    },
+    "1414897217497212": {
+      "ad_archive_id": "1414897217497212",
+      "page_id": "103267123089742",
+      "page_name": "石庭 兼六園",
+      "reason": "non_real_estate",
+      "details": "本廣告為餐廳美食推廣，推銷日本料理與鐵板燒套餐，與台中市新建案無關，故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:20:00+08:00"
+    },
+    "1815801986131592": {
+      "ad_archive_id": "1815801986131592",
+      "page_id": "184032938613368",
+      "page_name": "元晨無齡世代",
+      "reason": "non_real_estate",
+      "details": "本廣告為醫美診所之鳳凰電波療程推廣，非台中市新建案房地產廣告，故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:20:45+08:00"
+    },
+    "1143628788286438": {
+      "ad_archive_id": "1143628788286438",
+      "page_id": "811701988691266",
+      "page_name": "白水先生",
+      "reason": "non_real_estate",
+      "details": "本廣告為商務中心提供營業登記與教室租借服務，屬於非房地產建案產業，故不符合台中市新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:20:51+08:00"
+    },
+    "1724863388606198": {
+      "ad_archive_id": "1724863388606198",
+      "page_id": "141637242531921",
+      "page_name": "Ann'S",
+      "reason": "non_real_estate",
+      "details": "本則廣告為女鞋品牌 Ann'S 的初秋短靴早鳥優惠宣傳，與台中新建案無關，故判定為非房地產建案產業。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:20:56+08:00"
+    },
+    "1972294420161231": {
+      "ad_archive_id": "1972294420161231",
+      "page_id": "107493682996607",
+      "page_name": "SPORT PRO",
+      "reason": "non_real_estate",
+      "details": "本則廣告為運動服飾品牌推廣大碼瑜珈褲產品，與台中市新建案無關，故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:21:01+08:00"
+    },
+    "1134052502409746": {
+      "ad_archive_id": "1134052502409746",
+      "page_id": "1380529665147580",
+      "page_name": "Drevers-magok-tw",
+      "reason": "non_real_estate",
+      "details": "本則廣告為韓國首爾醫美診所的療程宣傳，與台中市新建案房地產市場無關，故不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:21:05+08:00"
+    },
+    "1944827586484934": {
+      "ad_archive_id": "1944827586484934",
+      "page_id": "186185394898558",
+      "page_name": "臺中市役所 Taichung Shiyakusho",
+      "reason": "non_real_estate",
+      "details": "本廣告為婚宴場地與婚禮拍攝宣傳，非實體新建案房地產銷售，故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:21:13+08:00"
+    },
+    "2590970104663361": {
+      "ad_archive_id": "2590970104663361",
+      "page_id": "650696044795725",
+      "page_name": "芳庭路壹號莊園",
+      "reason": "non_real_estate",
+      "details": "本廣告為婚宴會館場地宣傳，屬於婚禮服務產業而非台中新建案，故判定不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:21:17+08:00"
+    },
+    "29937282625962709": {
+      "ad_archive_id": "29937282625962709",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告推案「齊興緻」強調56坪大面寬高樓景觀與三面臨路優勢，因基地並非位於台中市29行政區內，故判定為外縣市建案而不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:21:41+08:00"
+    },
+    "1904125470814254": {
+      "ad_archive_id": "1904125470814254",
+      "page_id": "110811658163285",
+      "page_name": "忠泰建設",
+      "reason": "outside_taichung",
+      "details": "忠泰建設發布的品牌與工程實景形象廣告，強調建築細節與施工工法，因基地位於外縣市而排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:21:47+08:00"
+    },
+    "1076828192016763": {
+      "ad_archive_id": "1076828192016763",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "non_real_estate",
+      "details": "本則廣告為普特絲防霾紗窗之居家建材與防護產品推廣，並非台中市房地產新建案，因此不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:21:55+08:00"
+    },
+    "1486543027008730": {
+      "ad_archive_id": "1486543027008730",
+      "page_id": "146471933506",
+      "page_name": "房地王 housetube.tw",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市麻豆區之透天新成屋建案，基地不在台中市，因此不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:22:22+08:00"
+    },
+    "1180741627736265": {
+      "ad_archive_id": "1180741627736265",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本建案位於雙北地區（承德大道、洲美平原），因實體基地不在台中市29行政區內，故判定為外縣市建案而不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:22:26+08:00"
+    },
+    "1102424279232074": {
+      "ad_archive_id": "1102424279232074",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "non_real_estate",
+      "details": "本則廣告為普特絲防霾紗窗之居家建材推廣，非台中市不動產新建案，故判定不符合資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:22:38+08:00"
+    },
+    "1714181433426590": {
+      "ad_archive_id": "1714181433426590",
+      "page_id": "146471933506",
+      "page_name": "房地王 housetube.tw",
+      "reason": "outside_taichung",
+      "details": "本建案基地位於台南市麻豆區，因不符合台中市轄區範圍，已依規定嚴格排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:22:54+08:00"
+    },
+    "1524882722818293": {
+      "ad_archive_id": "1524882722818293",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告推廣位於外縣市之建案「齊興_緻」，文案強調三面臨路、高樓層雙主臥與極致隱私格局，因基地位於台中市外故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:22:58+08:00"
+    },
+    "1250062124034794": {
+      "ad_archive_id": "1250062124034794",
+      "page_id": "110811658163285",
+      "page_name": "忠泰建設",
+      "reason": "outside_taichung",
+      "details": "本廣告為忠泰建設旗下「忠泰世界廣場」之工程與品牌形象宣傳，經查其基地實體位置位於台北市，非屬台中市新建案，故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:23:03+08:00"
+    },
+    "1522062666509701": {
+      "ad_archive_id": "1522062666509701",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "uncertain_location",
+      "details": "廣告主打晶悅合一全新成屋之2至3房泳池飯店宅與輕裝入住方案，強調格局與實品屋賞屋，但文案與圖片中均未明確標示具體位於台中市哪一個行政區，故暫無法判定。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:23:07+08:00"
+    },
+    "2689238374852300": {
+      "ad_archive_id": "2689238374852300",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告推案為位於外縣市之「齊興緻」建案，主打56坪大面寬空間與高樓景觀壓軸席次，因基地位於外縣市故判定不符合台中市新建案資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:23:18+08:00"
+    },
+    "4588118768129569": {
+      "ad_archive_id": "4588118768129569",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告宣傳位於承德大道的建案「齊興緻」，主打56坪高樓景觀壓軸席次及雙主臥大面寬格局。經查承德大道並非位於台中市，故判定為外縣市建案而不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:23:25+08:00"
+    },
+    "1170477322109393": {
+      "ad_archive_id": "1170477322109393",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本廣告推案基地位於新北市三重區，非台中市轄區，故不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:23:29+08:00"
+    },
+    "853254567882758": {
+      "ad_archive_id": "853254567882758",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告推廣外縣市建案「齊興緻」，主打承德路純住宅、三面臨路退縮大棟距與56坪雙主臥高樓壓軸格局，因基地位於外縣市故判定不符合台中市新建案資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:23:33+08:00"
+    },
+    "1778050439930105": {
+      "ad_archive_id": "1778050439930105",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本廣告推案為位於台北市的「敦北序」建案，主打捷運小巨蛋站、明星學區與低付款條件，因基地位於外縣市，不符合台中市新建案審查標準。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:23:38+08:00"
+    },
+    "1166716139284252": {
+      "ad_archive_id": "1166716139284252",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告推廣位於外縣市（承德大道）之「齊興_緻」建案，主打56坪高樓壓軸雙主臥與極致隱私的大棟距綠意規劃，因基地位於台中市外故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:23:42+08:00"
+    },
+    "2257573205176310": {
+      "ad_archive_id": "2257573205176310",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告推案為位於外縣市之「齊興緻」建案，強調56坪大面寬與洲美平原景觀，因基地位於台中市外故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:23:51+08:00"
+    },
+    "1207072751978219": {
+      "ad_archive_id": "1207072751978219",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本則廣告為新北市三重區新建案，因基地位於外縣市，不符合台中市新建案審核資格，故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:23:55+08:00"
+    },
+    "2270081126882762": {
+      "ad_archive_id": "2270081126882762",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告推案位於高雄市中都濕地公園周邊，主打高規格耐震結構安全與大綠覆環境，故非台中市新建案，不符合台中市廣告審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:24:03+08:00"
+    },
+    "1569622821846872": {
+      "ad_archive_id": "1569622821846872",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本廣告建案位於新北市中和區，非屬台中市轄區之新建案，故判定不符合台中市新案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:24:08+08:00"
+    },
+    "966344706409455": {
+      "ad_archive_id": "966344706409455",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本則廣告為高雄市建案「遠雄沐蘊」，主打耐震六級與結構安全、大美術館生活圈與中都濕地公園綠地，目標客群為首購與換屋族群。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:24:15+08:00"
+    },
+    "29570648165954989": {
+      "ad_archive_id": "29570648165954989",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本廣告建案基地位於新北市中和區（積穗國小旁），屬於外縣市建案，因不符合台中市轄區規範而判定排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:24:20+08:00"
+    },
+    "2194689857799008": {
+      "ad_archive_id": "2194689857799008",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告推案「齊興緻」主打承德大道純住宅及洲美平原景觀，經查承德大道及洲美平原位於台北市士林區/北投區一帶，非屬台中市轄區，故判定為外縣市建案。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:24:26+08:00"
+    },
+    "1868085387662675": {
+      "ad_archive_id": "1868085387662675",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本案基地位於新北市中和區，訴求積穗國小與捷運萬大線機能，因不屬於台中市建案故判定排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:24:32+08:00"
+    },
+    "3920351858096947": {
+      "ad_archive_id": "3920351858096947",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本建案位於高雄市中都藝樹特區，主打高綠覆率與生態公園景觀，因實體基地不在台中市29行政區內，故判定不符合台中新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:24:40+08:00"
+    },
+    "2216194325977250": {
+      "ad_archive_id": "2216194325977250",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本廣告建案基地位於新北市中和區，非屬台中市轄區，因此不符合台中新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:24:44+08:00"
+    },
+    "1648445036962354": {
+      "ad_archive_id": "1648445036962354",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告推案為位於高雄市中都濕地公園旁之「遠雄沐蘊」建案，主打大美術館生活圈、高綠覆生態與水岸美景，因基地不在台中市範圍，故不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:25:01+08:00"
+    },
+    "2230660811159145": {
+      "ad_archive_id": "2230660811159145",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本廣告為外縣市（高雄市橋頭新市鎮）之建案宣傳，實體基地不在台中市，故不符合台中新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:25:06+08:00"
+    },
+    "1795409394879513": {
+      "ad_archive_id": "1795409394879513",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告為遠雄建設於高雄市推出之新案預告，基地鄰近中都濕地公園，主打高綠覆與大美術館生活圈，因基地位於外縣市故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:25:11+08:00"
+    },
+    "3212627208943507": {
+      "ad_archive_id": "3212627208943507",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本案基地位於新北市中和區（積穗國小旁、捷運萬大線中和高中站），雖為新建案預告廣告，但因不屬於台中市29行政區而被嚴格排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:25:17+08:00"
+    },
+    "4691799961054847": {
+      "ad_archive_id": "4691799961054847",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "廣告推廣位於承德大道的「齊興_緻」新建案，強調56坪大面寬景觀與雙主臥格局，但因基地非屬台中市轄區，故判定不符合台中新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:25:22+08:00"
+    },
+    "1199592969403746": {
+      "ad_archive_id": "1199592969403746",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本建案基地位於台北市，主打捷運小巨蛋站核心地段與明星學區，因不符合台中市轄區範圍故判定為外縣市建案而予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:25:34+08:00"
+    },
+    "1713690410278983": {
+      "ad_archive_id": "1713690410278983",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本則廣告為台北市建案「敦北序」，實體基地不在台中市29行政區內，因此不符合台中市新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T14:25:39+08:00"
     }
   }
 }
