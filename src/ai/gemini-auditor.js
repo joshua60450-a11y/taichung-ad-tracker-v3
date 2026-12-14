@@ -311,23 +311,46 @@ export function buildMultimodalInput(ad, cachedMedia = null, pageInfo = null) {
 export class GeminiAuditor {
   constructor(options = {}) {
     const {
-      apiKey,
+      apiKey = '',
+      apiKeys = [],
       primaryModel = DEFAULT_GEMINI_PRIMARY_MODEL,
       fallbackModel = DEFAULT_GEMINI_FALLBACK_MODEL,
       client = null,
+      clients = null,
+      logger = console,
     } = options;
 
-    if (!client && !apiKey) {
-      throw new Error('GEMINI_API_KEY is required for Layer 3 mandatory Gemini audit');
+    if (Array.isArray(clients) && clients.length > 0) {
+      this.clients = clients;
+      this.apiKeys = clients.map((_, i) => `injected_${i}`);
+    } else if (client) {
+      this.clients = [client];
+      this.apiKeys = ['injected_0'];
+    } else {
+      const merged = [
+        ...(Array.isArray(apiKeys) ? apiKeys : []),
+        ...String(apiKey || '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+      ];
+      const uniqueKeys = Array.from(new Set(merged));
+      if (uniqueKeys.length === 0) {
+        throw new Error('GEMINI_API_KEY is required for Layer 3 mandatory Gemini audit');
+      }
+      this.apiKeys = uniqueKeys;
+      this.clients = uniqueKeys.map((k) => new GoogleGenAI({ apiKey: k }));
     }
 
-    this.client = client || new GoogleGenAI({ apiKey });
+    this.keyIndex = 0;
+    this.client = this.clients[0];
     this.primaryModel = primaryModel;
     this.fallbackModel = fallbackModel;
+    this.logger = logger;
   }
 
-  async callModel(model, input) {
-    const interaction = await this.client.interactions.create({
+  async callModel(model, input, client = this.clients[this.keyIndex]) {
+    const interaction = await client.interactions.create({
       model,
       system_instruction: SYSTEM_INSTRUCTION,
       store: false,
@@ -353,7 +376,8 @@ export class GeminiAuditor {
 
   /**
    * Audits a single ad with primary model, falling back to fallbackModel on failure.
-   * Throws QuotaExhaustedError if all models hit HTTP 429 / quota exhaustion.
+   * If multiple API keys are configured, rotates to the next key on HTTP 429 / quota exhaustion.
+   * Throws QuotaExhaustedError only when all configured keys/models hit quota exhaustion.
    */
   async auditAd(ad, { cachedMedia = null, pageInfo = null } = {}) {
     const input = buildMultimodalInput(ad, cachedMedia, pageInfo);
@@ -364,29 +388,48 @@ export class GeminiAuditor {
 
     let lastError = null;
     let sawQuotaError = false;
+    const totalKeys = this.clients.length;
 
-    for (let i = 0; i < models.length; i += 1) {
-      const model = models[i];
-      try {
-        const parsed = await this.callModel(model, input);
-        const normalized = normalizeAuditResult(parsed, ad);
-        return {
-          ...normalized,
-          gemini_audited: true,
-          gemini_model: model,
-        };
-      } catch (err) {
-        lastError = err;
-        if (isRateLimitOrQuotaError(err)) {
-          sawQuotaError = true;
+    for (let keyAttempt = 0; keyAttempt < totalKeys; keyAttempt += 1) {
+      const activeKeyIdx = this.keyIndex;
+      const activeClient = this.clients[activeKeyIdx];
+      let keyHitQuota = false;
+
+      for (let i = 0; i < models.length; i += 1) {
+        const model = models[i];
+        try {
+          const parsed = await this.callModel(model, input, activeClient);
+          const normalized = normalizeAuditResult(parsed, ad);
+          return {
+            ...normalized,
+            gemini_audited: true,
+            gemini_model: model,
+          };
+        } catch (err) {
+          lastError = err;
+          if (isRateLimitOrQuotaError(err)) {
+            sawQuotaError = true;
+            keyHitQuota = true;
+          }
+          // Automatically fall through to fallback model
         }
-        // Automatically fall through to fallback model
       }
+
+      if (keyHitQuota && keyAttempt + 1 < totalKeys) {
+        this.keyIndex = (activeKeyIdx + 1) % totalKeys;
+        this.client = this.clients[this.keyIndex];
+        this.logger?.log?.(
+          `[Gemini] Key #${activeKeyIdx + 1}/${totalKeys} hit 429 quota; rotating to Key #${this.keyIndex + 1}/${totalKeys}...`,
+        );
+        continue;
+      }
+
+      break;
     }
 
     if (sawQuotaError) {
       throw new QuotaExhaustedError(
-        `Gemini quota exhausted across models [${models.join(', ')}]: ${lastError?.message || ''}`,
+        `Gemini quota exhausted across ${totalKeys} key(s) and models [${models.join(', ')}]: ${lastError?.message || ''}`,
         lastError,
       );
     }

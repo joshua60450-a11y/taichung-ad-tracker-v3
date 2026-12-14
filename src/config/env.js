@@ -100,17 +100,21 @@ export function getConfig(env = process.env) {
       webMetaFile: path.join(ROOT_DIR, 'web', 'data', 'meta.json'),
       webMediaDir: path.join(ROOT_DIR, 'web', 'media'),
     },
-    gemini: {
-      apiKey: (env.GEMINI_API_KEY || '').trim(),
-      primaryModel: (env.GEMINI_PRIMARY_MODEL || DEFAULT_GEMINI_PRIMARY_MODEL).trim(),
-      fallbackModel: (env.GEMINI_FALLBACK_MODEL || DEFAULT_GEMINI_FALLBACK_MODEL).trim(),
-      maxPerRun: Number.parseInt(env.GEMINI_MAX_PER_RUN || '200', 10) || 200,
-      delayMs: Number.parseInt(env.GEMINI_DELAY_MS || '1200', 10) || 1200,
-      drainAllOnSchedule:
-        (env.GEMINI_DRAIN_ALL_ON_SCHEDULE || 'true').trim().toLowerCase() !== 'false',
-      drainMaxLoops,
-      quotaCooldownMs,
-    },
+    gemini: (() => {
+      const apiKeys = parseGeminiApiKeys(env);
+      return {
+        apiKey: apiKeys[0] || '',
+        apiKeys,
+        primaryModel: (env.GEMINI_PRIMARY_MODEL || DEFAULT_GEMINI_PRIMARY_MODEL).trim(),
+        fallbackModel: (env.GEMINI_FALLBACK_MODEL || DEFAULT_GEMINI_FALLBACK_MODEL).trim(),
+        maxPerRun: Number.parseInt(env.GEMINI_MAX_PER_RUN || '200', 10) || 200,
+        delayMs: Number.parseInt(env.GEMINI_DELAY_MS || '1200', 10) || 1200,
+        drainAllOnSchedule:
+          (env.GEMINI_DRAIN_ALL_ON_SCHEDULE || 'true').trim().toLowerCase() !== 'false',
+        drainMaxLoops,
+        quotaCooldownMs,
+      };
+    })(),
     r2: {
       enabled: r2Enabled,
       accountId: r2AccountId,
@@ -144,4 +148,20 @@ export function getConfig(env = process.env) {
       authProbeMoi: (env.DISCOVERY_AUTH_PROBE_MOI || 'false').trim().toLowerCase() === 'true',
     },
   };
+}
+
+export function parseGeminiApiKeys(env = process.env) {
+  const raw = [env?.GEMINI_API_KEYS, env?.GEMINI_API_KEY]
+    .filter((v) => typeof v === 'string' && v.trim())
+    .join(',');
+  const seen = new Set();
+  const keys = [];
+  for (const part of raw.split(',')) {
+    const k = part.trim();
+    if (k && !seen.has(k)) {
+      seen.add(k);
+      keys.push(k);
+    }
+  }
+  return keys;
 }
