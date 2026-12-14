@@ -116,15 +116,18 @@ esac
 mkdir -p "${HOME_DIR}/Library/LaunchAgents" "${PROJECT_DIR}/logs" "${PROJECT_DIR}/.cache"
 touch "${PROJECT_DIR}/logs/crawler.log" \
       "${PROJECT_DIR}/logs/auditor.log" \
+      "${PROJECT_DIR}/logs/healer.log" \
       "${PROJECT_DIR}/logs/launchd.stdout.log" \
       "${PROJECT_DIR}/logs/launchd.stderr.log" \
       "${PROJECT_DIR}/logs/auditor.stdout.log" \
-      "${PROJECT_DIR}/logs/auditor.stderr.log"
+      "${PROJECT_DIR}/logs/auditor.stderr.log" \
+      "${PROJECT_DIR}/logs/healer.stdout.log" \
+      "${PROJECT_DIR}/logs/healer.stderr.log"
 chmod +x "${PROJECT_DIR}/scripts/"*.sh
-echo "  ✓ 已建立 logs/crawler.log、logs/auditor.log 與執行權限"
+echo "  ✓ 已建立 logs/crawler.log、logs/auditor.log、logs/healer.log 與執行權限"
 
 echo ""
-echo "=== [5/5] 安裝並啟用 macOS launchd 雙排程 ==="
+echo "=== [5/5] 安裝並啟用 macOS launchd 三排程 ==="
 # 收集 node / npm / git / gh 所在目錄寫入 launchd PATH（相容 nvm / fnm / volta / homebrew）
 EXTRA_PATHS=""
 for tool in node npm git gh; do

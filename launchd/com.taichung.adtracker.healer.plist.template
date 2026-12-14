@@ -8,44 +8,120 @@
   <key>ProgramArguments</key>
   <array>
     <string>/bin/bash</string>
-    <string>__REPO_DIR__/scripts/run-scheduled.sh</string>
+    <string>__PROJECT_DIR__/scripts/run-scheduled.sh</string>
     <string>--heal-media</string>
   </array>
 
   <key>WorkingDirectory</key>
-  <string>__REPO_DIR__</string>
+  <string>__PROJECT_DIR__</string>
 
   <key>EnvironmentVariables</key>
   <dict>
-    <key>PATH</key>
-    <string>__NODE_BIN_DIR__:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     <key>HOME</key>
     <string>__HOME_DIR__</string>
+    <key>USER</key>
+    <string>__USER_NAME__</string>
+    <key>LOGNAME</key>
+    <string>__USER_NAME__</string>
+    <key>TZ</key>
+    <string>Asia/Taipei</string>
+    <key>LANG</key>
+    <string>en_US.UTF-8</string>
+    <key>LC_ALL</key>
+    <string>en_US.UTF-8</string>
+    <key>GIT_TERMINAL_PROMPT</key>
+    <string>0</string>
+    <key>PATH</key>
+    <string>__EXTRA_PATHS__:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
   </dict>
 
-  <!-- Every 2 hours at :15 (00:15, 02:15, 04:15, ..., 22:15) -->
+  <!-- 每 2 小時一次（00:15, 02:15, ..., 22:15）缺圖巡邏補抓（0 Gemini Token） -->
   <key>StartCalendarInterval</key>
   <array>
-    <dict><key>Hour</key><integer>0</integer><key>Minute</key><integer>15</integer></dict>
-    <dict><key>Hour</key><integer>2</integer><key>Minute</key><integer>15</integer></dict>
-    <dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>15</integer></dict>
-    <dict><key>Hour</key><integer>6</integer><key>Minute</key><integer>15</integer></dict>
-    <dict><key>Hour</key><integer>8</integer><key>Minute</key><integer>15</integer></dict>
-    <dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>15</integer></dict>
-    <dict><key>Hour</key><integer>12</integer><key>Minute</key><integer>15</integer></dict>
-    <dict><key>Hour</key><integer>14</integer><key>Minute</key><integer>15</integer></dict>
-    <dict><key>Hour</key><integer>16</integer><key>Minute</key><integer>15</integer></dict>
-    <dict><key>Hour</key><integer>18</integer><key>Minute</key><integer>15</integer></dict>
-    <dict><key>Hour</key><integer>20</integer><key>Minute</key><integer>15</integer></dict>
-    <dict><key>Hour</key><integer>22</integer><key>Minute</key><integer>15</integer></dict>
+    <dict>
+      <key>Hour</key>
+      <integer>0</integer>
+      <key>Minute</key>
+      <integer>15</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>2</integer>
+      <key>Minute</key>
+      <integer>15</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>4</integer>
+      <key>Minute</key>
+      <integer>15</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>6</integer>
+      <key>Minute</key>
+      <integer>15</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>8</integer>
+      <key>Minute</key>
+      <integer>15</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>10</integer>
+      <key>Minute</key>
+      <integer>15</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>12</integer>
+      <key>Minute</key>
+      <integer>15</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>14</integer>
+      <key>Minute</key>
+      <integer>15</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>16</integer>
+      <key>Minute</key>
+      <integer>15</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>18</integer>
+      <key>Minute</key>
+      <integer>15</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>20</integer>
+      <key>Minute</key>
+      <integer>15</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>22</integer>
+      <key>Minute</key>
+      <integer>15</integer>
+    </dict>
   </array>
 
   <key>StandardOutPath</key>
-  <string>__REPO_DIR__/logs/launchd-healer.out.log</string>
+  <string>__PROJECT_DIR__/logs/healer.stdout.log</string>
   <key>StandardErrorPath</key>
-  <string>__REPO_DIR__/logs/launchd-healer.err.log</string>
+  <string>__PROJECT_DIR__/logs/healer.stderr.log</string>
 
+  <key>ProcessType</key>
+  <string>Background</string>
   <key>RunAtLoad</key>
   <false/>
+  <key>Nice</key>
+  <integer>10</integer>
 </dict>
 </plist>

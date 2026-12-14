@@ -35,7 +35,7 @@ describe('Gemini Multi-Key Parsing & 429 Rotation', () => {
           calls.push(`k2:${model}`);
           return {
             output_text: JSON.stringify({
-              is_taichung_new_housing: true,
+              is_taichung_new_project: true,
               project_name: '測試建案',
               developer: '測試建設',
               district: '北屯區',
@@ -67,7 +67,7 @@ describe('Gemini Multi-Key Parsing & 429 Rotation', () => {
       body: '北屯十四期全新建案',
     });
 
-    assert.equal(res.is_taichung_new_housing, true);
+    assert.equal(res.is_taichung_new_project, true);
     assert.equal(res.gemini_model, 'm-primary');
     assert.equal(auditor.keyIndex, 1);
     assert.deepEqual(calls, ['k1:m-primary', 'k1:m-fallback', 'k2:m-primary']);

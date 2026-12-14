@@ -11,14 +11,19 @@ cd "${PROJECT_DIR}"
 
 LABEL="com.taichung.adtracker"
 AUDITOR_LABEL="com.taichung.adtracker.auditor"
+HEALER_LABEL="com.taichung.adtracker.healer"
 PLIST_DEST="${HOME}/Library/LaunchAgents/${LABEL}.plist"
 AUDITOR_PLIST_DEST="${HOME}/Library/LaunchAgents/${AUDITOR_LABEL}.plist"
+HEALER_PLIST_DEST="${HOME}/Library/LaunchAgents/${HEALER_LABEL}.plist"
 PID_FILE="${PROJECT_DIR}/.cache/crawler.pid"
 AUDITOR_PID_FILE="${PROJECT_DIR}/.cache/auditor.pid"
+HEALER_PID_FILE="${PROJECT_DIR}/.cache/healer.pid"
 MAIN_LOG="${PROJECT_DIR}/logs/crawler.log"
 AUDITOR_LOG="${PROJECT_DIR}/logs/auditor.log"
+HEALER_LOG="${PROJECT_DIR}/logs/healer.log"
 ERR_LOG="${PROJECT_DIR}/logs/launchd.stderr.log"
 AUDITOR_ERR_LOG="${PROJECT_DIR}/logs/auditor.stderr.log"
+HEALER_ERR_LOG="${PROJECT_DIR}/logs/healer.stderr.log"
 
 echo "=============================================================="
 echo " 台中新建案 Meta 廣告追蹤系統 — 排程與自動更新狀態檢查"
@@ -57,6 +62,7 @@ check_agent_status() {
 }
 check_agent_status "${LABEL}" "${PLIST_DEST}" "11:00 / 17:30 全量抓取＋排空"
 check_agent_status "${AUDITOR_LABEL}" "${AUDITOR_PLIST_DEST}" "08:00 / 14:00 / 20:00 / 23:30 佇列排空"
+check_agent_status "${HEALER_LABEL}" "${HEALER_PLIST_DEST}" "每 2 小時 00:15～22:15 缺圖巡邏"
 
 echo ""
 echo "[3] 目前是否有爬蟲正在背景執行："
@@ -78,8 +84,9 @@ check_pid_lock() {
 }
 check_pid_lock "crawler (${LABEL})" "${PID_FILE}"
 check_pid_lock "auditor (${AUDITOR_LABEL})" "${AUDITOR_PID_FILE}"
-if [[ "${ANY_RUNNING}" != "true" ]] && [[ ! -f "${PID_FILE}" ]] && [[ ! -f "${AUDITOR_PID_FILE}" ]]; then
-  echo "  目前未在執行（等待 11:00/17:30 全量或 08:00/14:00/20:00/23:30 排空排程，或執行 npm run schedule:run-now）"
+check_pid_lock "healer (${HEALER_LABEL})" "${HEALER_PID_FILE}"
+if [[ "${ANY_RUNNING}" != "true" ]] && [[ ! -f "${PID_FILE}" ]] && [[ ! -f "${AUDITOR_PID_FILE}" ]] && [[ ! -f "${HEALER_PID_FILE}" ]]; then
+  echo "  目前未在執行（等待 11:00/17:30 全量、08:00/14:00/20:00/23:30 排空或每 2 小時缺圖巡邏，或執行 npm run schedule:run-now）"
 fi
 
 echo ""
@@ -144,11 +151,20 @@ node -e "
   const reqAuthCount = Object.values(pages.pages || {}).filter((p) => p.category !== 'rejected' && p.requires_auth === true).length;
   const fbLabel = fbStat.valid ? '✓ 已就緒' : (fbStat.expired ? '⚠ 已過期' : '尚未設定');
 
+  const missingMediaCount = ads.filter(
+    (a) =>
+      a.status === 'active' &&
+      !(Array.isArray(a.images) && a.images.length > 0) &&
+      !a.video_url &&
+      !a.video_poster_url,
+  ).length;
+
   console.log('  上次搜尋時間（台灣）：', disc.last_discovery_at || '尚未執行');
   console.log('  Track A（內政部新案對帳）：已綁定 ' + bound.length + '/' + moi.length + ' 案 | 未綁定游標 ' + curA + '/' + unbound.length);
   console.log('  Track B（台中建商／代銷）：游標 ' + curB + '/' + roster.length + ' 家 (' + pct(curB, roster.length) + '%) | 下批將搜：' + nextDevs.join('、'));
   console.log('  Track C（重劃區×市話×29區）：游標 ' + curC + '/' + trackCPool.length + ' 組 (' + pct(curC, trackCPool.length) + '%)');
   console.log('  待審佇列：' + pendingItems.length + ' 筆（涵蓋 ' + pendingPageIds.size + ' 個粉專，其中 ' + brandNewPages + ' 個為全新待收編粉專）');
+  console.log('  缺圖待巡邏素材：' + missingMediaCount + ' 筆');
   console.log('  台中 29 區投放中覆蓋：' + coveredSet.size + '/29 區' + (missingDistricts.length ? ' | 尚無廣告：' + missingDistricts.join('、') : '（全覆蓋！）'));
   console.log('  FB 受限粉專登入 (' + fbCfg.mode + ')：憑證 ' + fbLabel + ' | 受限粉專 ' + reqAuthCount + ' 個');
 "
@@ -167,6 +183,12 @@ if [[ -f "${AUDITOR_LOG}" ]] && [[ -s "${AUDITOR_LOG}" ]]; then
   tail -n 15 "${AUDITOR_LOG}"
 fi
 
+if [[ -f "${HEALER_LOG}" ]] && [[ -s "${HEALER_LOG}" ]]; then
+  echo ""
+  echo "[6c] 最近 15 行缺圖巡邏日誌 (logs/healer.log)："
+  tail -n 15 "${HEALER_LOG}"
+fi
+
 if [[ -f "${ERR_LOG}" ]] && [[ -s "${ERR_LOG}" ]]; then
   echo ""
   echo "[7] launchd 背景錯誤日誌 (logs/launchd.stderr.log)："
@@ -177,4 +199,10 @@ if [[ -f "${AUDITOR_ERR_LOG}" ]] && [[ -s "${AUDITOR_ERR_LOG}" ]]; then
   echo ""
   echo "[7b] auditor 背景錯誤日誌 (logs/auditor.stderr.log)："
   tail -n 20 "${AUDITOR_ERR_LOG}"
+fi
+
+if [[ -f "${HEALER_ERR_LOG}" ]] && [[ -s "${HEALER_ERR_LOG}" ]]; then
+  echo ""
+  echo "[7c] healer 背景錯誤日誌 (logs/healer.stderr.log)："
+  tail -n 20 "${HEALER_ERR_LOG}"
 fi

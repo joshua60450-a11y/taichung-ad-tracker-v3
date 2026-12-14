@@ -70,9 +70,9 @@ if [[ "${HEAL_MEDIA}" == "true" ]]; then
   PID_FILE="${HEALER_PID_FILE}"
   MAIN_LOG="${LOG_DIR}/healer.log"
   rotate_log_if_needed "${MAIN_LOG}"
-  rotate_log_if_needed "${LOG_DIR}/launchd-healer.out.log"
-  rotate_log_if_needed "${LOG_DIR}/launchd-healer.err.log"
-  touch "${MAIN_LOG}" "${LOG_DIR}/launchd-healer.out.log" "${LOG_DIR}/launchd-healer.err.log"
+  rotate_log_if_needed "${LOG_DIR}/healer.stdout.log"
+  rotate_log_if_needed "${LOG_DIR}/healer.stderr.log"
+  touch "${MAIN_LOG}" "${LOG_DIR}/healer.stdout.log" "${LOG_DIR}/healer.stderr.log"
 elif [[ "${AUDIT_ONLY}" == "true" ]]; then
   PID_FILE="${AUDITOR_PID_FILE}"
   MAIN_LOG="${LOG_DIR}/auditor.log"
@@ -118,19 +118,29 @@ read_env_var() {
   fi
 }
 
-# --- 雙向避讓檢查：crawler 與 auditor 不可同時讀寫 JSON 狀態檔或執行 git ---
-if [[ "${AUDIT_ONLY}" == "true" ]] && [[ -f "${CRAWLER_PID_FILE}" ]]; then
-  CRAWLER_EXISTING_PID=$(cat "${CRAWLER_PID_FILE}" 2>/dev/null || true)
-  if [[ -n "${CRAWLER_EXISTING_PID}" ]] && kill -0 "${CRAWLER_EXISTING_PID}" 2>/dev/null; then
-    log "[SKIP] 全量爬蟲仍在執行中 (crawler.pid, PID=${CRAWLER_EXISTING_PID})，本次 --audit-only 安全跳過。"
-    exit 0
+skip_if_other_lock_active() {
+  local other_label="$1"
+  local other_pid_file="$2"
+  if [[ -f "${other_pid_file}" ]]; then
+    local other_pid
+    other_pid=$(cat "${other_pid_file}" 2>/dev/null || true)
+    if [[ -n "${other_pid}" ]] && kill -0 "${other_pid}" 2>/dev/null; then
+      log "[SKIP] ${other_label}仍在執行中 ($(basename "${other_pid_file}"), PID=${other_pid})，本次安全跳過。"
+      exit 0
+    fi
   fi
-elif [[ "${AUDIT_ONLY}" != "true" ]] && [[ -f "${AUDITOR_PID_FILE}" ]]; then
-  AUDITOR_EXISTING_PID=$(cat "${AUDITOR_PID_FILE}" 2>/dev/null || true)
-  if [[ -n "${AUDITOR_EXISTING_PID}" ]] && kill -0 "${AUDITOR_EXISTING_PID}" 2>/dev/null; then
-    log "[SKIP] 佇列排空排程仍在執行中 (auditor.pid, PID=${AUDITOR_EXISTING_PID})，本次全量排程安全跳過。"
-    exit 0
-  fi
+}
+
+# --- 三向避讓檢查：crawler / auditor / healer 不可同時讀寫 JSON 狀態檔或執行 git ---
+if [[ "${HEAL_MEDIA}" == "true" ]]; then
+  skip_if_other_lock_active "全量爬蟲排程" "${CRAWLER_PID_FILE}"
+  skip_if_other_lock_active "佇列排空排程" "${AUDITOR_PID_FILE}"
+elif [[ "${AUDIT_ONLY}" == "true" ]]; then
+  skip_if_other_lock_active "全量爬蟲排程" "${CRAWLER_PID_FILE}"
+  skip_if_other_lock_active "缺圖巡邏排程" "${HEALER_PID_FILE}"
+else
+  skip_if_other_lock_active "佇列排空排程" "${AUDITOR_PID_FILE}"
+  skip_if_other_lock_active "缺圖巡邏排程" "${HEALER_PID_FILE}"
 fi
 
 # --- PID Lockfile 防重複執行 ---
@@ -159,6 +169,11 @@ if [[ "${HEAL_MEDIA}" == "true" ]]; then
   else
     log "✗ node src/cli/heal-media.js 發生錯誤，請檢查 ${MAIN_LOG}"
     exit 1
+  fi
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1 && [[ -z "$(git status --porcelain web/data/ads.json web/media/ 2>/dev/null || true)" ]]; then
+    log "[GIT] 本次缺圖巡邏無新補回媒體，略過稽核刷新與推送。"
+    log "=== 排程執行結束 ==="
+    exit 0
   fi
 elif [[ "${AUDIT_ONLY}" == "true" ]]; then
   log "=== 排程開始執行 [--audit-only] (PID=$$, Node=$(node -v 2>/dev/null || echo 'missing')) ==="
@@ -238,7 +253,9 @@ if [[ "${AUTO_PUSH}" == "true" ]]; then
     log "[GIT] 無新資料變更，略過 commit / push。"
   else
     COMMIT_TS=$(date "+%Y-%m-%d %H:%M +08:00")
-    if [[ "${AUDIT_ONLY}" == "true" ]]; then
+    if [[ "${HEAL_MEDIA}" == "true" ]]; then
+      COMMIT_MSG="chore(data): scheduled Taichung media heal (${COMMIT_TS})"
+    elif [[ "${AUDIT_ONLY}" == "true" ]]; then
       COMMIT_MSG="chore(data): scheduled Taichung pending audit drain (${COMMIT_TS})"
     else
       COMMIT_MSG="chore(data): scheduled Taichung ad sync (${COMMIT_TS})"
