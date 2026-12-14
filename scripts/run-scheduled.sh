@@ -25,10 +25,14 @@ fi
 export PATH="${PATH}:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 AUDIT_ONLY=false
+HEAL_MEDIA=false
 for arg in "$@"; do
   case "${arg}" in
     --audit-only)
       AUDIT_ONLY=true
+      ;;
+    --heal-media)
+      HEAL_MEDIA=true
       ;;
   esac
 done
@@ -37,6 +41,7 @@ LOG_DIR="${PROJECT_DIR}/logs"
 CACHE_DIR="${PROJECT_DIR}/.cache"
 CRAWLER_PID_FILE="${CACHE_DIR}/crawler.pid"
 AUDITOR_PID_FILE="${CACHE_DIR}/auditor.pid"
+HEALER_PID_FILE="${CACHE_DIR}/healer.pid"
 MAX_LOG_BYTES=$((5 * 1024 * 1024)) # 5 MB 輪替上限
 MAX_LOG_BACKUPS=14                 # 保留最近 14 份歷史 Log
 
@@ -61,7 +66,14 @@ rotate_log_if_needed() {
   fi
 }
 
-if [[ "${AUDIT_ONLY}" == "true" ]]; then
+if [[ "${HEAL_MEDIA}" == "true" ]]; then
+  PID_FILE="${HEALER_PID_FILE}"
+  MAIN_LOG="${LOG_DIR}/healer.log"
+  rotate_log_if_needed "${MAIN_LOG}"
+  rotate_log_if_needed "${LOG_DIR}/launchd-healer.out.log"
+  rotate_log_if_needed "${LOG_DIR}/launchd-healer.err.log"
+  touch "${MAIN_LOG}" "${LOG_DIR}/launchd-healer.out.log" "${LOG_DIR}/launchd-healer.err.log"
+elif [[ "${AUDIT_ONLY}" == "true" ]]; then
   PID_FILE="${AUDITOR_PID_FILE}"
   MAIN_LOG="${LOG_DIR}/auditor.log"
   rotate_log_if_needed "${MAIN_LOG}"
@@ -139,8 +151,16 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-# 1. 執行排程爬蟲／佇列排空
-if [[ "${AUDIT_ONLY}" == "true" ]]; then
+# 1. 執行排程爬蟲／佇列排空／缺圖巡邏
+if [[ "${HEAL_MEDIA}" == "true" ]]; then
+  log "=== 排程開始執行 [--heal-media] (PID=$$, Node=$(node -v 2>/dev/null || echo 'missing')) ==="
+  if node src/cli/heal-media.js >> "${MAIN_LOG}" 2>&1; then
+    log "✓ node src/cli/heal-media.js 執行成功"
+  else
+    log "✗ node src/cli/heal-media.js 發生錯誤，請檢查 ${MAIN_LOG}"
+    exit 1
+  fi
+elif [[ "${AUDIT_ONLY}" == "true" ]]; then
   log "=== 排程開始執行 [--audit-only] (PID=$$, Node=$(node -v 2>/dev/null || echo 'missing')) ==="
   if node src/cli/crawl.js --audit-only --drain-all >> "${MAIN_LOG}" 2>&1; then
     log "✓ node src/cli/crawl.js --audit-only --drain-all 執行成功"

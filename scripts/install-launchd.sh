@@ -139,6 +139,7 @@ done
 EXTRA_PATHS="${EXTRA_PATHS:-/opt/homebrew/bin}"
 
 AUDITOR_LABEL="com.taichung.adtracker.auditor"
+HEALER_LABEL="com.taichung.adtracker.healer"
 
 install_agent_plist() {
   local agent_label="$1"
@@ -184,6 +185,11 @@ install_agent_plist \
   "${AUDITOR_LABEL}" \
   "${PROJECT_DIR}/launchd/com.taichung.adtracker.auditor.plist.template" \
   "每日台灣時間 08:00、14:00、20:00 與 23:30（輕量 --audit-only --drain-all）"
+
+install_agent_plist \
+  "${HEALER_LABEL}" \
+  "${PROJECT_DIR}/launchd/com.taichung.adtracker.healer.plist.template" \
+  "每 2 小時一次（00:15～22:15 缺圖巡邏補抓 --heal-media）"
 
 if [[ "$(uname -s)" == "Darwin" ]] && [[ "${RUN_NOW}" == "true" ]]; then
   echo ""

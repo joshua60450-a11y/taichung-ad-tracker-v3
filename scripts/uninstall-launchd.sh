@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-LABELS=("com.taichung.adtracker" "com.taichung.adtracker.auditor")
+LABELS=("com.taichung.adtracker" "com.taichung.adtracker.auditor" "com.taichung.adtracker.healer")
 USER_UID="$(id -u)"
 
 for LABEL in "${LABELS[@]}"; do

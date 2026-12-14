@@ -12,6 +12,7 @@
     "discover:sweep": "node src/cli/crawl.js --full-sweep",
     "audit-ai": "node src/cli/crawl.js --audit-only",
     "audit-ai:all": "node src/cli/crawl.js --audit-only --drain-all",
+    "heal-media": "node src/cli/heal-media.js",
     "sync-moi": "node src/cli/sync-moi.js",
     "catchup": "bash scripts/run-catchup.sh",
     "add-page": "node src/cli/add-page.js",
@@ -23,6 +24,7 @@
     "schedule:status": "bash scripts/status-launchd.sh",
     "schedule:run-now": "launchctl kickstart -k gui/$(id -u)/com.taichung.adtracker || launchctl start com.taichung.adtracker",
     "schedule:audit-now": "launchctl kickstart -k gui/$(id -u)/com.taichung.adtracker.auditor || launchctl start com.taichung.adtracker.auditor",
+    "schedule:heal-now": "launchctl kickstart -k gui/$(id -u)/com.taichung.adtracker.healer || launchctl start com.taichung.adtracker.healer",
     "schedule:logs": "mkdir -p logs && touch logs/crawler.log && tail -n 50 -f logs/crawler.log",
     "test": "node --test test/*.test.js",
     "preview": "npx --yes serve web -l 4173"
