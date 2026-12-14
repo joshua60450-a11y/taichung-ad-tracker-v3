@@ -532,12 +532,14 @@ export async function runPipeline(config, options = {}) {
   };
 
   let auditor = auditorOverride;
-  if (!auditor && config.gemini.apiKey && !discoverOnly) {
+  if (!auditor && (config.gemini.apiKey || config.gemini.apiKeys?.length) && !discoverOnly) {
     const { GeminiAuditor } = await import('../ai/gemini-auditor.js');
     auditor = new GeminiAuditor({
       apiKey: config.gemini.apiKey,
+      apiKeys: config.gemini.apiKeys,
       primaryModel: config.gemini.primaryModel,
       fallbackModel: config.gemini.fallbackModel,
+      logger,
     });
   }
 
