@@ -1,7 +1,7 @@
 {
   "version": "3.0.0",
   "timezone": "Asia/Taipei",
-  "last_updated": "2026-12-14T11:25:30+08:00",
+  "last_updated": "2026-12-14T13:00:46+08:00",
   "media_storage_mode": "r2",
   "fb_auth_mode": "gated_only",
   "gemini_models": {
@@ -9,12 +9,12 @@
     "fallback": "gemini-3.1-flash-lite"
   },
   "counts": {
-    "total_ads": 2118,
-    "active_ads": 1743,
+    "total_ads": 2120,
+    "active_ads": 1745,
     "ended_ads": 375,
-    "active_variants": 4294,
+    "active_variants": 4296,
     "unique_projects": 482,
-    "pending_queue": 279,
+    "pending_queue": 277,
     "rejected_ads_forever": 8638,
     "pages": {
       "taichung_project": 367,
@@ -399,12 +399,6 @@
       "count": 1
     },
     {
-      "page_id": "114761473728422",
-      "page_name": "達麗創世紀 水湳智慧城",
-      "project_name": "達麗創世紀",
-      "count": 1
-    },
-    {
       "page_id": "115959798242894",
       "page_name": "國雄無双 市府双捷運 台灣大道核心",
       "project_name": "國雄無双",
@@ -450,12 +444,6 @@
       "page_id": "1432417359954544",
       "page_name": "光与玥 13期水岸首席",
       "project_name": "光与玥",
-      "count": 1
-    },
-    {
-      "page_id": "145376481997044",
-      "page_name": "精銳 WORLD",
-      "project_name": "精銳WORLD",
       "count": 1
     },
     {
@@ -700,38 +688,38 @@
     }
   ],
   "last_run": {
-    "started_at": "2026-12-14T11:00:08+08:00",
-    "finished_at": "2026-12-14T11:25:29+08:00",
-    "pages_crawled": 364,
-    "pages_skipped_dormant": 12,
-    "pages_reached_end": 364,
-    "discovery_queries_run": 32,
-    "candidates_found": 3732,
-    "prefilter_rejected": 235,
-    "queued_for_gemini": 110,
-    "ads_marked_ended": 217,
+    "started_at": "2026-12-14T12:48:45+08:00",
+    "finished_at": "2026-12-14T13:00:43+08:00",
+    "pages_crawled": 0,
+    "pages_skipped_dormant": 0,
+    "pages_reached_end": 0,
+    "discovery_queries_run": 0,
+    "candidates_found": 0,
+    "prefilter_rejected": 0,
+    "queued_for_gemini": 0,
+    "ads_marked_ended": 0,
     "fb_auth": {
       "mode": "gated_only",
       "session_valid": true,
-      "auth_pages_crawled": 10,
+      "auth_pages_crawled": 0,
       "auto_detected_gated_pages": 0,
       "auth_expired": false
     },
     "gemini_audit": {
-      "attempted": 8,
-      "approved": 3,
+      "attempted": 6,
+      "approved": 2,
       "rejected": 0,
       "prefilterCleaned": 0,
       "spamPageSkipped": 0,
-      "deferredQuota": 5,
+      "deferredQuota": 4,
       "errors": 0,
       "quotaHit": true,
       "loops": 4,
-      "remaining": 279
+      "remaining": 277
     }
   },
   "audit_summary": {
-    "audited_at": "2026-12-14T11:25:30+08:00",
+    "audited_at": "2026-12-14T13:00:46+08:00",
     "moi_bound": 36,
     "moi_total": 74,
     "moi_coverage_pct": 49,

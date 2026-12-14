@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-14T11:25:30+08:00",
+  "updated_at": "2026-12-14T13:00:43+08:00",
   "items": {
     "29937282625962709": {
       "ad_archive_id": "29937282625962709",
@@ -7812,56 +7812,6 @@
       "discovery_track": "track_c_geo",
       "discovery_hint": {}
     },
-    "1150512630955784": {
-      "ad_archive_id": "1150512630955784",
-      "page_id": "114761473728422",
-      "page_name": "達麗創世紀 水湳智慧城",
-      "status": "active",
-      "is_active": true,
-      "start_date": "2026-12-07",
-      "end_date": null,
-      "collation_count": 1,
-      "platforms": [
-        "FACEBOOK",
-        "INSTAGRAM",
-        "AUDIENCE_NETWORK"
-      ],
-      "body": "✨#達麗創世紀｜水湳智慧城\nhttps://yep1.vip/dali0528\n工作與生活之間，\n不需要刻意切換。\n\n🌿 水湳智慧城核心\n把公園綠意、星級公設與城市繁華，\n一起收進日常裡。\n\n🥂 下班後的放鬆日常\n健身、聚會、微醺小酌，\n自在享受屬於自己的生活節奏。\n\n🏙 國際視野 × 飯店質感\n重新定義新世代菁英的生活主場。\n提供資訊以利後續專人與您聯繫\n達麗創世紀",
-      "link_title": "達麗創世紀｜菁英3房 全新成屋",
-      "link_caption": "fb.me",
-      "link_description": "竣工落成，隨時交屋！中國醫首席，千坪花園寓所",
-      "cta_text": "瞭解詳情",
-      "link_url": "http://fb.me/",
-      "page_profile_uri": "https://www.facebook.com/dali.futuremansion/",
-      "extra_texts": [
-        "提供資訊以利後續專人與您聯繫",
-        "達麗創世紀"
-      ],
-      "cards": [],
-      "media_type": "carousel",
-      "source_image_urls": [
-        "https://scontent.ftpe7-3.fna.fbcdn.net/v/t39.35426-6/888450688_1771185457439843_3946715818633577284_n.jpg?_nc_cat=104&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=c53f8f&_nc_ohc=BgdTP4PrnXcQ7kNvwGNZuDC&_nc_oc=AdrvDbteylW7oowwbNvftiyeca8bq83qDWRRbZOm4oqNAUYaBKOYGgNi_mfEg4XNNQo&_nc_zt=14&_nc_ht=scontent.ftpe7-3.fna&_nc_gid=sBDGCNef2oVhUxd8ERPkPQ&_nc_ss=7b389&oh=00_AQVXg-2h-ubs_0vmp6TAuutyT8yTHSfRpuMk5bYoF_VfHw&oe=6B254270",
-        "https://scontent.ftpe7-1.fna.fbcdn.net/v/t39.35426-6/887514978_1834228897893284_5007432123801123559_n.jpg?_nc_cat=107&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=c53f8f&_nc_ohc=_vEnkdpoBeUQ7kNvwG34oD2&_nc_oc=AdrJfFG9qpad4_4OYPxKyn3CZnfd4pm_eCUpX8bLWLDzMQNuqBH0ryh-qxZ0IIlTX6M&_nc_zt=14&_nc_ht=scontent.ftpe7-1.fna&_nc_gid=sBDGCNef2oVhUxd8ERPkPQ&_nc_ss=7b389&oh=00_AQUNKvTBd7Xu8UJSlFI0DVQH_bMUiknD_b75IRvffnBkGA&oe=6B25468E"
-      ],
-      "source_video_urls": [],
-      "source_video_poster_urls": [],
-      "ad_library_url": "https://www.facebook.com/ads/library/?id=1150512630955784",
-      "page_library_url": "https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=TW&view_all_page_id=114761473728422",
-      "queued_at": "2026-12-14T11:02:12+08:00",
-      "retry_count": 3,
-      "last_error": "429_quota_exhausted: Gemini quota exhausted across models [gemini-3.5-flash-lite, gemini-3.1-flash-lite]: 429 Rate limit exceeded for model gemini-3.1-flash-lite (limit: 500 requests per day on Free Tier). Please retry in 4h34m30s or upgrade your tier at https://ai.dev/rate-limit.",
-      "discovery_track": "layer1_known_page",
-      "discovery_hint": null,
-      "cached_media": {
-        "images": [
-          "/Users/joshualin/taichung-ad-tracker-v3/.cache/media/1150512630955784/img_1.jpg",
-          "/Users/joshualin/taichung-ad-tracker-v3/.cache/media/1150512630955784/img_2.jpg"
-        ],
-        "video": null,
-        "videoPoster": null
-      },
-      "last_attempt_at": "2026-12-14T11:16:12+08:00"
-    },
     "1369590862012970": {
       "ad_archive_id": "1369590862012970",
       "page_id": "705372052669828",
@@ -7963,46 +7913,6 @@
       "discovery_track": "layer1_known_page",
       "discovery_hint": null
     },
-    "2219840815585181": {
-      "ad_archive_id": "2219840815585181",
-      "page_id": "145376481997044",
-      "page_name": "精銳 WORLD",
-      "status": "active",
-      "is_active": true,
-      "start_date": "2026-12-13",
-      "end_date": null,
-      "collation_count": 1,
-      "platforms": [
-        "FACEBOOK",
-        "INSTAGRAM",
-        "WHATSAPP",
-        "THREADS"
-      ],
-      "body": "與台積電眼光一致 #精銳WORLD\n最前瞻的地點，最遠矚的建築\n即刻預約：https://wjr.edm8.co\n\n台積電1.4奈米晶圓廠明年投產\n#精銳WORLD 同步落成，同掌科技脈動\n\n#25層地標 市區至高位址，獨擁至廣視野\n#5800坪綠意 科技領地中，獨闢一片濃綠\n\n建築、視野、配備，兼具不同內涵的奢侈\n跟著AI主播，一探 #精銳WORLD\n\n#中科6分鐘\n#全社區頂級輕裝修\n純３房｜35・39坪 壓軸入主\n#精銳World #精銳建設\n#中科特區 #捷運藍線B9站\n\n▍了解更多 https://wjr.edm8.co\n▍接待會館 台中西屯區福科路198號\n▍禮賓專線 04-2462-2258",
-      "link_title": "純３房｜全社區頂級輕裝修",
-      "link_caption": "wjr.edm8.co",
-      "link_description": "",
-      "cta_text": "查看詳情",
-      "link_url": "https://wjr.edm8.co/",
-      "page_profile_uri": "https://www.facebook.com/JinrayWorld/",
-      "extra_texts": [],
-      "cards": [],
-      "media_type": "video",
-      "source_image_urls": [],
-      "source_video_urls": [
-        "https://video.ftpe7-3.fna.fbcdn.net/o1/v/t2/f2/m366/AQPlGCFB17-Ic_HIAsV_c2elDNBeSrazEIR2FyYuvvjx9VPUhtoZ8sOP8_LQGSEbT9ed20naSduxnDXCk1_9nG3Z8TXziqKS4wkKYSqnNE-Zrw.mp4?_nc_cat=109&_nc_oc=AdoO57jfDXoey5vVtWSURSuhf1l07boAfZRml70tlWLbNiR8R4HNVs-GgYzCkSHz0gY&_nc_sid=b66105&_nc_ht=video.ftpe7-3.fna.fbcdn.net&_nc_ohc=ZLi9F4iB9LkQ7kNvwF-d5nm&efg=eyJ2ZW5jb2RlX3RhZyI6Inhwdl9wcm9ncmVzc2l2ZS5WSV9VU0VDQVNFX1BST0RVQ1RfVFlQRS4uQzMuMTI4MC5kYXNoX2gyNjQtYmFzaWMtZ2VuMl83MjBwIiwieHB2X2Fzc2V0X2lkIjoyMzk0OTc4MjI3NzA1MjQ3LCJhc3NldF9hZ2VfZGF5cyI6NDUsInZpX3VzZWNhc2VfaWQiOjEwMTM5LCJkdXJhdGlvbl9zIjoxMTMsInVybGdlbl9zb3VyY2UiOiJ3d3cifQ%3D%3D&ccb=17-1&vs=2d420b344146f6a4&_nc_vs=HBksFQIYRWZiX2VwaGVtZXJhbC8wN0UxQUI0MEQ0RTY0MjRBQkJBREM4NTA3QkE2RTI3M19tdF8xX3ZpZGVvX2Rhc2hpbml0Lm1wNBUAAsgBEgAVAhhAZmJfcGVybWFuZW50LzU3MDFBNUI3NzlFNzRDNjhBQ0UxNkNFN0E2OUY0MTg3X2F1ZGlvX2Rhc2hpbml0Lm1wNBUCAsgBEgAoABgAGwOIB3VzZV9vaWwBMRJwcm9ncmVzc2l2ZV9yZWNpcGUBMRJjb3B5X3NhbXBsZV9ncm91cHMBMRUAACa-1o6oio7BCBUCKAJDMywXQFxrhR64UewYGWRhc2hfaDI2NC1iYXNpYy1nZW4yXzcyMHARAHUAZbaeAQA&_nc_gid=Hqz2m5EktSK7DBGmXnYS3Q&_nc_map=urlgen_bucketless&_nc_zt=28&_nc_enc=U2OKzbxbKc3a_emtsebvQ_x9BFEMmmHZRaHHaSM7npSPMF0lFY7gE0Lhhc1LHQpAKmYdoAp33htUdS-eICeq7T6YDzalGZ4fvZ66Oh0CZlS002RA2bN1yVKgAak&oh=00_AQVPJhrTOnc87gejgfacNkQFRz-w_2nm9V_gvHXqzUkzzA&oe=6B254253"
-      ],
-      "source_video_poster_urls": [
-        "https://scontent.ftpe7-3.fna.fbcdn.net/v/t39.35426-6/933423224_1159177777100683_3866733977697447202_n.jpg?_nc_cat=104&_nc_map=urlgen_bucketless&ccb=1-7&_nc_sid=c53f8f&_nc_ohc=d583YwEUbwgQ7kNvwFL6OeJ&_nc_oc=AdrjzOE1_M9Qs_vUiA3UpvJt3BgpfOydMEqX6klUeEvKgzYLAdNPTZ1aHYMUPe6JQTU&_nc_zt=14&_nc_ht=scontent.ftpe7-3.fna&_nc_gid=Hqz2m5EktSK7DBGmXnYS3Q&_nc_ss=7b389&oh=00_AQViPV4JJvzXw3BPOSO0c21DyXXDDOzUIg7GDs5xiW7bQQ&oe=6B25380C"
-      ],
-      "ad_library_url": "https://www.facebook.com/ads/library/?id=2219840815585181",
-      "page_library_url": "https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=TW&view_all_page_id=145376481997044",
-      "queued_at": "2026-12-14T11:02:18+08:00",
-      "retry_count": 0,
-      "last_error": null,
-      "discovery_track": "layer1_known_page",
-      "discovery_hint": null
-    },
     "1569141241686334": {
       "ad_archive_id": "1569141241686334",
       "page_id": "876954315507201",
@@ -8038,10 +7948,16 @@
       "ad_library_url": "https://www.facebook.com/ads/library/?id=1569141241686334",
       "page_library_url": "https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=TW&view_all_page_id=876954315507201",
       "queued_at": "2026-12-14T11:02:50+08:00",
-      "retry_count": 0,
-      "last_error": null,
+      "retry_count": 3,
+      "last_error": "429_quota_exhausted: Gemini quota exhausted across models [gemini-3.5-flash-lite, gemini-3.1-flash-lite]: 429 Rate limit exceeded for model gemini-3.1-flash-lite (limit: 500 requests per day on Free Tier). Please retry in 2h59m15s or upgrade your tier at https://ai.dev/rate-limit.",
       "discovery_track": "layer1_known_page",
-      "discovery_hint": null
+      "discovery_hint": null,
+      "cached_media": {
+        "images": [],
+        "video": null,
+        "videoPoster": "/Users/joshualin/taichung-ad-tracker-v3/.cache/media/1569141241686334/poster.jpg"
+      },
+      "last_attempt_at": "2026-12-14T12:48:45+08:00"
     },
     "979483358143078": {
       "ad_archive_id": "979483358143078",
