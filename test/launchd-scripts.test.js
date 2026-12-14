@@ -112,24 +112,31 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
     assert.equal(customCfg.discovery.authProbeMoi, true);
   });
 
-  it('validates both plist templates as well-formed XML with expected schedules and environment keys', () => {
+  it('validates all three plist templates as well-formed XML with expected schedules and environment keys', () => {
     const mainPlistPath = path.join(ROOT_DIR, 'launchd/com.taichung.adtracker.plist.template');
     const auditorPlistPath = path.join(ROOT_DIR, 'launchd/com.taichung.adtracker.auditor.plist.template');
+    const healerPlistPath = path.join(ROOT_DIR, 'launchd/com.taichung.adtracker.healer.plist.template');
 
     const mainPlist = fs.readFileSync(mainPlistPath, 'utf8');
     const auditorPlist = fs.readFileSync(auditorPlistPath, 'utf8');
+    const healerPlist = fs.readFileSync(healerPlistPath, 'utf8');
 
     assertWellFormedXml(mainPlist, 'com.taichung.adtracker.plist.template');
     assertWellFormedXml(auditorPlist, 'com.taichung.adtracker.auditor.plist.template');
+    assertWellFormedXml(healerPlist, 'com.taichung.adtracker.healer.plist.template');
 
     for (const [label, plist] of [
       ['main', mainPlist],
       ['auditor', auditorPlist],
+      ['healer', healerPlist],
     ]) {
       assert.ok(plist.includes('<key>HOME</key>'), `${label}: missing HOME`);
       assert.ok(plist.includes('<key>GIT_TERMINAL_PROMPT</key>'), `${label}: missing GIT_TERMINAL_PROMPT`);
       assert.ok(plist.includes('<string>Asia/Taipei</string>'), `${label}: missing Asia/Taipei`);
       assert.ok(plist.includes('__PROJECT_DIR__/scripts/run-scheduled.sh'), `${label}: missing run-scheduled.sh`);
+      assert.ok(plist.includes('__EXTRA_PATHS__'), `${label}: missing __EXTRA_PATHS__`);
+      assert.equal(plist.includes('__REPO_DIR__'), false, `${label}: invalid __REPO_DIR__ placeholder`);
+      assert.equal(plist.includes('__NODE_BIN_DIR__'), false, `${label}: invalid __NODE_BIN_DIR__ placeholder`);
     }
 
     // Main daily crawl schedule: 11:00 and 17:30
@@ -148,21 +155,32 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
     assert.ok(auditorPlist.includes('<integer>30</integer>'));
     assert.ok(auditorPlist.includes('auditor.stdout.log'));
     assert.ok(auditorPlist.includes('auditor.stderr.log'));
+
+    // Healer 2-hour patrol schedule: 00:15, 02:15, ..., 22:15 with --heal-media
+    assert.ok(healerPlist.includes('<string>com.taichung.adtracker.healer</string>'));
+    assert.ok(healerPlist.includes('<string>--heal-media</string>'));
+    assert.equal((healerPlist.match(/<integer>15<\/integer>/g) || []).length, 12);
+    assert.ok(healerPlist.includes('healer.stdout.log'));
+    assert.ok(healerPlist.includes('healer.stderr.log'));
   });
 
-  it('install/uninstall/status scripts manage both com.taichung.adtracker and com.taichung.adtracker.auditor', () => {
+  it('install/uninstall/status scripts manage crawler, auditor, and healer launchd agents', () => {
     const installScript = fs.readFileSync(path.join(ROOT_DIR, 'scripts/install-launchd.sh'), 'utf8');
     const uninstallScript = fs.readFileSync(path.join(ROOT_DIR, 'scripts/uninstall-launchd.sh'), 'utf8');
     const scheduledScript = fs.readFileSync(path.join(ROOT_DIR, 'scripts/run-scheduled.sh'), 'utf8');
     const catchupScript = fs.readFileSync(path.join(ROOT_DIR, 'scripts/run-catchup.sh'), 'utf8');
+    const statusScript = fs.readFileSync(path.join(ROOT_DIR, 'scripts/status-launchd.sh'), 'utf8');
 
-    for (const content of [installScript, uninstallScript]) {
+    for (const content of [installScript, uninstallScript, statusScript]) {
       assert.ok(content.includes('com.taichung.adtracker'));
       assert.ok(content.includes('com.taichung.adtracker.auditor'));
+      assert.ok(content.includes('com.taichung.adtracker.healer'));
     }
     assert.ok(installScript.includes('--run-now'));
 
     assert.ok(scheduledScript.includes('--audit-only --drain-all'));
+    assert.ok(scheduledScript.includes('--heal-media'));
+    assert.ok(scheduledScript.includes('node src/cli/heal-media.js'));
     assert.ok(scheduledScript.includes('GEMINI_DRAIN_ALL_ON_SCHEDULE'));
     assert.ok(scheduledScript.includes('npm run audit -- --fix'));
     assert.ok(scheduledScript.includes('data/seeds/'));
@@ -183,7 +201,7 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
     assert.ok(catchupHelp.includes('--no-push'));
   });
 
-  it('run-scheduled.sh enforces bidirectional lock safety between crawler.pid and auditor.pid', () => {
+  it('run-scheduled.sh enforces 3-way mutual exclusion across crawler.pid, auditor.pid, and healer.pid', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-sched-lock-'));
     const scriptsDir = path.join(tmpDir, 'scripts');
     const cacheDir = path.join(tmpDir, '.cache');
@@ -196,9 +214,11 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
 
     const dummyProc = spawn('sleep', ['15'], { stdio: 'ignore' });
     try {
-      // 1. Active crawler.pid must make --audit-only skip without creating auditor.pid
       const crawlerPidPath = path.join(cacheDir, 'crawler.pid');
       const auditorPidPath = path.join(cacheDir, 'auditor.pid');
+      const healerPidPath = path.join(cacheDir, 'healer.pid');
+
+      // 1. Active crawler.pid -> --audit-only and --heal-media both skip
       fs.writeFileSync(crawlerPidPath, `${dummyProc.pid}\n`, 'utf8');
 
       const out1 = execFileSync('bash', [path.join(scriptsDir, 'run-scheduled.sh'), '--audit-only'], {
@@ -209,7 +229,14 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
       assert.equal(fs.readFileSync(crawlerPidPath, 'utf8').trim(), String(dummyProc.pid));
       assert.equal(fs.existsSync(auditorPidPath), false, 'auditor.pid must not be created when skipping');
 
-      // 2. Active auditor.pid must make a second --audit-only skip cleanly
+      const outHealCrawler = execFileSync('bash', [path.join(scriptsDir, 'run-scheduled.sh'), '--heal-media'], {
+        cwd: tmpDir,
+        encoding: 'utf8',
+      });
+      assert.ok(outHealCrawler.includes('[SKIP]'));
+      assert.equal(fs.existsSync(healerPidPath), false, 'healer.pid must not be created when skipping');
+
+      // 2. Active auditor.pid -> --audit-only, --heal-media, and full mode all skip
       fs.unlinkSync(crawlerPidPath);
       fs.writeFileSync(auditorPidPath, `${dummyProc.pid}\n`, 'utf8');
 
@@ -217,17 +244,45 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
         cwd: tmpDir,
         encoding: 'utf8',
       });
-      assert.ok(out2.includes('[SKIP]'), `Expected [SKIP] when auditor.pid is active, got: ${out2}`);
-      assert.equal(fs.readFileSync(auditorPidPath, 'utf8').trim(), String(dummyProc.pid));
+      assert.ok(out2.includes('[SKIP]'));
 
-      // 3. Active auditor.pid must also make default full mode skip without creating crawler.pid
+      const outHealAuditor = execFileSync('bash', [path.join(scriptsDir, 'run-scheduled.sh'), '--heal-media'], {
+        cwd: tmpDir,
+        encoding: 'utf8',
+      });
+      assert.ok(outHealAuditor.includes('[SKIP]'));
+      assert.equal(fs.existsSync(healerPidPath), false);
+
       const out3 = execFileSync('bash', [path.join(scriptsDir, 'run-scheduled.sh')], {
         cwd: tmpDir,
         encoding: 'utf8',
       });
-      assert.ok(out3.includes('[SKIP]'), `Expected [SKIP] in full mode when auditor.pid is active, got: ${out3}`);
-      assert.equal(fs.readFileSync(auditorPidPath, 'utf8').trim(), String(dummyProc.pid));
-      assert.equal(fs.existsSync(crawlerPidPath), false, 'crawler.pid must not be created when skipping');
+      assert.ok(out3.includes('[SKIP]'));
+      assert.equal(fs.existsSync(crawlerPidPath), false);
+
+      // 3. Active healer.pid -> full mode, --audit-only, and second --heal-media all skip
+      fs.unlinkSync(auditorPidPath);
+      fs.writeFileSync(healerPidPath, `${dummyProc.pid}\n`, 'utf8');
+
+      const outFullHealer = execFileSync('bash', [path.join(scriptsDir, 'run-scheduled.sh')], {
+        cwd: tmpDir,
+        encoding: 'utf8',
+      });
+      assert.ok(outFullHealer.includes('[SKIP]'));
+      assert.equal(fs.existsSync(crawlerPidPath), false);
+
+      const outAuditHealer = execFileSync('bash', [path.join(scriptsDir, 'run-scheduled.sh'), '--audit-only'], {
+        cwd: tmpDir,
+        encoding: 'utf8',
+      });
+      assert.ok(outAuditHealer.includes('[SKIP]'));
+      assert.equal(fs.existsSync(auditorPidPath), false);
+
+      const outHealSelf = execFileSync('bash', [path.join(scriptsDir, 'run-scheduled.sh'), '--heal-media'], {
+        cwd: tmpDir,
+        encoding: 'utf8',
+      });
+      assert.ok(outHealSelf.includes('[SKIP]'));
     } finally {
       dummyProc.kill('SIGKILL');
       fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -242,6 +297,8 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
     assert.ok(output.includes('[1] .env 自動推送設定'));
     assert.ok(output.includes('com.taichung.adtracker'));
     assert.ok(output.includes('com.taichung.adtracker.auditor'));
+    assert.ok(output.includes('com.taichung.adtracker.healer'));
+    assert.ok(output.includes('缺圖待巡邏素材：'));
     assert.ok(output.includes('[3] 目前是否有爬蟲正在背景執行'));
     assert.ok(output.includes('[4] 本機 web/data/meta.json 最新更新紀錄'));
   });

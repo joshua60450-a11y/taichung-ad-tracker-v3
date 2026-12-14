@@ -116,15 +116,18 @@ esac
 mkdir -p "${HOME_DIR}/Library/LaunchAgents" "${PROJECT_DIR}/logs" "${PROJECT_DIR}/.cache"
 touch "${PROJECT_DIR}/logs/crawler.log" \
       "${PROJECT_DIR}/logs/auditor.log" \
+      "${PROJECT_DIR}/logs/healer.log" \
       "${PROJECT_DIR}/logs/launchd.stdout.log" \
       "${PROJECT_DIR}/logs/launchd.stderr.log" \
       "${PROJECT_DIR}/logs/auditor.stdout.log" \
-      "${PROJECT_DIR}/logs/auditor.stderr.log"
+      "${PROJECT_DIR}/logs/auditor.stderr.log" \
+      "${PROJECT_DIR}/logs/healer.stdout.log" \
+      "${PROJECT_DIR}/logs/healer.stderr.log"
 chmod +x "${PROJECT_DIR}/scripts/"*.sh
-echo "  ✓ 已建立 logs/crawler.log、logs/auditor.log 與執行權限"
+echo "  ✓ 已建立 logs/crawler.log、logs/auditor.log、logs/healer.log 與執行權限"
 
 echo ""
-echo "=== [5/5] 安裝並啟用 macOS launchd 雙排程 ==="
+echo "=== [5/5] 安裝並啟用 macOS launchd 三排程 ==="
 # 收集 node / npm / git / gh 所在目錄寫入 launchd PATH（相容 nvm / fnm / volta / homebrew）
 EXTRA_PATHS=""
 for tool in node npm git gh; do
@@ -139,6 +142,7 @@ done
 EXTRA_PATHS="${EXTRA_PATHS:-/opt/homebrew/bin}"
 
 AUDITOR_LABEL="com.taichung.adtracker.auditor"
+HEALER_LABEL="com.taichung.adtracker.healer"
 
 install_agent_plist() {
   local agent_label="$1"
@@ -184,6 +188,11 @@ install_agent_plist \
   "${AUDITOR_LABEL}" \
   "${PROJECT_DIR}/launchd/com.taichung.adtracker.auditor.plist.template" \
   "每日台灣時間 08:00、14:00、20:00 與 23:30（輕量 --audit-only --drain-all）"
+
+install_agent_plist \
+  "${HEALER_LABEL}" \
+  "${PROJECT_DIR}/launchd/com.taichung.adtracker.healer.plist.template" \
+  "每 2 小時一次（00:15～22:15 缺圖巡邏補抓 --heal-media）"
 
 if [[ "$(uname -s)" == "Darwin" ]] && [[ "${RUN_NOW}" == "true" ]]; then
   echo ""
