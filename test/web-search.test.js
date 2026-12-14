@@ -3,10 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  buildSearchSuggestionCatalog,
+  createSearchInputController,
   deriveDeveloperStem,
   filterAdsList,
   findMatchingPendingPages,
+  getSearchSuggestions,
   normalizeSearchText,
+  sliceCardBatch,
   stripSearchPunctuation,
 } from '../web/app.js';
 
@@ -121,7 +125,36 @@ describe('Dashboard Search, Developer-Stem Aliases, URL Lookup & Pending Visibil
     );
   });
 
-  it('finds all published user-reported projects and pending pages in live web/data/ads.json and web/data/meta.json', () => {
+  it('finds matching pending pages by text and Meta URL on fixtures regardless of live queue state', () => {
+    const pendingFixture = [
+      {
+        page_id: '992622910610072',
+        page_name: '亞昕一緻',
+        project_name: '亞昕一緻',
+        count: 2,
+      },
+      {
+        page_id: '375790539845148',
+        page_name: '長虹天韻 全新落成',
+        project_name: '長虹天韻',
+        count: 4,
+      },
+    ];
+
+    const yxHits = findMatchingPendingPages('亞昕一緻', pendingFixture);
+    assert.ok(yxHits.some((p) => p.page_id === '992622910610072'));
+
+    const yxUrlHits = findMatchingPendingPages(
+      'https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=TW&id=1781825333067487&view_all_page_id=992622910610072',
+      pendingFixture,
+    );
+    assert.ok(yxUrlHits.some((p) => p.page_id === '992622910610072'));
+
+    const chHits = findMatchingPendingPages('長虹天韻', pendingFixture);
+    assert.ok(chHits.some((p) => p.page_id === '375790539845148'));
+  });
+
+  it('finds all published user-reported projects and discoverable queued projects in live data', () => {
     const ads = JSON.parse(fs.readFileSync(path.resolve('web/data/ads.json'), 'utf8'));
     const meta = JSON.parse(fs.readFileSync(path.resolve('web/data/meta.json'), 'utf8'));
 
@@ -157,18 +190,235 @@ describe('Dashboard Search, Developer-Stem Aliases, URL Lookup & Pending Visibil
     assert.ok(urlHits.length >= 4);
     assert.ok(urlHits.every((a) => String(a.page_id) === '110428302158576'));
 
-    // Pending pages metadata surfaces stuck projects cleanly
+    // Tracked user-reported projects must remain discoverable in either published ads or pending_pages
     assert.ok(Array.isArray(meta.pending_pages));
-    const yxHits = findMatchingPendingPages('亞昕一緻', meta.pending_pages);
-    assert.ok(yxHits.some((p) => p.page_id === '992622910610072'));
+    const trackedTargets = [
+      { query: '亞昕一緻', pageId: '992622910610072' },
+      { query: '長虹天韻', pageId: '375790539845148' },
+      { query: '寶唐植未來', pageId: '595175873683310' },
+    ];
+    for (const target of trackedTargets) {
+      const inPublished = filterAdsList(ads, {
+        ...BASE_FILTERS,
+        status: 'all',
+        search: target.query,
+      }).some((a) => String(a.page_id) === target.pageId);
+      const inPending = findMatchingPendingPages(target.query, meta.pending_pages).some(
+        (p) => String(p.page_id) === target.pageId,
+      );
+      assert.ok(
+        inPublished || inPending,
+        `Expected "${target.query}" (${target.pageId}) in published ads.json or meta.pending_pages`,
+      );
+    }
+  });
 
-    const yxUrlHits = findMatchingPendingPages(
-      'https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=TW&id=1781825333067487&view_all_page_id=992622910610072',
-      meta.pending_pages,
+  it('guards IME composition (macOS Bopomofo & Safari duplicate input), debounces rapid typing, and runs Meta URLs immediately', () => {
+    const searches = [];
+    const previews = [];
+    const composingStates = [];
+    const scheduled = [];
+    let nextTimerId = 1;
+
+    const controller = createSearchInputController({
+      debounceMs: 120,
+      clearDebounceMs: 50,
+      onSearch: (val) => searches.push(val),
+      onPreviewQuery: (val) => previews.push(val),
+      onComposingChange: (flag) => composingStates.push(flag),
+      schedule: (fn, delay) => {
+        const id = nextTimerId++;
+        scheduled.push({ id, fn, delay, cancelled: false });
+        return id;
+      },
+      cancelSchedule: (id) => {
+        const job = scheduled.find((s) => s.id === id);
+        if (job) job.cancelled = true;
+      },
+    });
+
+    // 1. IME composition sequence (macOS 注音): compositionstart -> intermediate phonetic keys -> compositionend
+    controller.handleCompositionStart();
+    assert.equal(controller.isComposing(), true);
+    controller.handleInput('ㄈ', { isComposing: true });
+    controller.handleInput('富ㄠˇ', { isComposing: true });
+    controller.handleInput('寶ㄊㄤˊ', { isComposing: true });
+    assert.deepEqual(searches, []);
+    assert.deepEqual(previews, []);
+
+    // Even if a browser fires a spurious input without event.isComposing while controller.isComposing() is true
+    controller.handleInput('富', { isComposing: false });
+    assert.deepEqual(searches, []);
+
+    controller.handleCompositionEnd('富宇');
+    assert.equal(controller.isComposing(), false);
+    assert.deepEqual(composingStates, [true, false]);
+    assert.deepEqual(searches, ['富宇']);
+
+    // 2. Safari fires an extra input right after compositionend with the same value
+    controller.handleInput('富宇', { isComposing: false });
+    assert.deepEqual(searches, ['富宇']);
+
+    // 3. Rapid non-IME typing coalesces into a single debounced call
+    controller.handleInput('a');
+    controller.handleInput('ab');
+    controller.handleInput('abc');
+    assert.deepEqual(searches, ['富宇']);
+    const pendingJobs = scheduled.filter((j) => !j.cancelled);
+    assert.equal(pendingJobs.length, 1);
+    assert.equal(pendingJobs[0].delay, 120);
+    pendingJobs[0].fn();
+    assert.deepEqual(searches, ['富宇', 'abc']);
+
+    // 4. External reset cancels any in-flight debounce timer cleanly
+    controller.handleInput('順天');
+    const inFlightJob = scheduled[scheduled.length - 1];
+    assert.equal(inFlightJob.cancelled, false);
+    controller.syncExternal('');
+    assert.equal(inFlightJob.cancelled, true);
+
+    // 5. Pasted Meta Ad Library URL runs immediately with 0 debounce
+    const urlQuery =
+      'https://www.facebook.com/ads/library/?active_status=active&view_all_page_id=595175873683310';
+    controller.handleInput(urlQuery);
+    assert.deepEqual(searches, ['富宇', 'abc', urlQuery]);
+  });
+
+  it('builds deduplicated search suggestion catalog and caps bounded suggestions to limit', () => {
+    const ads = [
+      { ad_archive_id: '1', page_id: 'p1', project_name: '富宇一緻', developer: '富宇建設', district: '北屯區' },
+      { ad_archive_id: '2', page_id: 'p1', project_name: '富宇一緻', developer: '富宇建設', district: '北屯區' },
+      { ad_archive_id: '3', page_id: 'p2', project_name: '富宇上和簡', developer: '富宇建設', district: '南屯區' },
+      ...Array.from({ length: 55 }, (_, i) => ({
+        ad_archive_id: `f_${i}`,
+        page_id: `pf_${i}`,
+        project_name: `富宇第${i + 1}案`,
+        developer: '富宇建設',
+        district: '西屯區',
+      })),
+      { ad_archive_id: 't1', page_id: 'pt1', project_name: '臺中之心', developer: '測試建設', district: '西屯區' },
+    ];
+
+    const catalog = buildSearchSuggestionCatalog(ads);
+    // Deduplicates repeated ads for p1 and merges unique developers once
+    assert.equal(
+      catalog.filter((c) => c.kind === 'project' && c.pageId === 'p1').length,
+      1,
     );
-    assert.ok(yxUrlHits.some((p) => p.page_id === '992622910610072'));
+    assert.equal(
+      catalog.filter((c) => c.kind === 'developer' && c.label === '富宇建設').length,
+      1,
+    );
 
-    const chHits = findMatchingPendingPages('長虹天韻', meta.pending_pages);
-    assert.ok(chHits.some((p) => p.page_id === '375790539845148'));
+    const capped = getSearchSuggestions(catalog, '富宇', 8);
+    assert.equal(capped.length, 8);
+    // Higher count developer/project matches surface cleanly
+    assert.equal(capped[0].label, '富宇建設');
+    assert.equal(capped[1].label, '富宇一緻');
+    assert.equal(capped[1].count, 2);
+
+    // 臺/台 normalization
+    const twHits = getSearchSuggestions(catalog, '台中之心', 8);
+    assert.ok(twHits.some((h) => h.label === '臺中之心'));
+
+    // Empty and Meta URL queries return []
+    assert.deepEqual(getSearchSuggestions(catalog, '   ', 8), []);
+    assert.deepEqual(
+      getSearchSuggestions(
+        catalog,
+        'https://www.facebook.com/ads/library/?view_all_page_id=595175873683310',
+        8,
+      ),
+      [],
+    );
+  });
+
+  it('uses WeakMap index cache while keeping dynamic user notes searchable and executes warm search across 3,500 ads under 50ms', () => {
+    const adObj = {
+      ad_archive_id: 'ad_cached_1',
+      page_id: '595175873683310',
+      page_name: '寶唐植未來',
+      project_name: '寶唐植未來',
+      developer: '寶唐建設',
+      district: '大肚區',
+      status: 'active',
+      start_date: '2026-12-10',
+      body: '大肚新案全新公開',
+    };
+    const dataset = [adObj];
+
+    // First query warms WeakMap cache (note not present yet)
+    assert.equal(
+      filterAdsList(dataset, { ...BASE_FILTERS, search: 'vip客戶' }, { notes: {} }).length,
+      0,
+    );
+
+    // Dynamically adding a user note later MUST match immediately without invalidating ad cache!
+    const notes = { ad_cached_1: 'VIP客戶推薦必看' };
+    assert.equal(
+      filterAdsList(dataset, { ...BASE_FILTERS, search: 'vip客戶' }, { notes }).length,
+      1,
+    );
+
+    // Multi-word query spanning ad field ('寶唐') + dynamic note ('必看')
+    assert.equal(
+      filterAdsList(dataset, { ...BASE_FILTERS, search: '寶唐 必看' }, { notes }).length,
+      1,
+    );
+
+    // Editing/removing the note immediately updates match result
+    assert.equal(
+      filterAdsList(dataset, { ...BASE_FILTERS, search: '寶唐 必看' }, { notes: {} }).length,
+      0,
+    );
+
+    // Performance benchmark across 3,500 realistic ad objects (exceeding live 3,157-ad scale)
+    const bigAds = Array.from({ length: 3500 }, (_, i) => ({
+      ad_archive_id: `bench_${i}`,
+      page_id: `page_${i % 380}`,
+      page_name: i % 50 === 0 ? '富宇上和簡' : `建案粉專 ${i}`,
+      project_name: i % 50 === 0 ? '富宇上和簡' : `建案${i}`,
+      developer: i % 50 === 0 ? '富宇建設' : `建商${i % 120}建設`,
+      district: '北屯區',
+      zone: '十四期重劃區',
+      primary_appeal: '格局建材',
+      secondary_appeals: ['商圈機能'],
+      status: 'active',
+      start_date: '2026-12-01',
+      running_days: i % 90,
+      collation_count: 1,
+      body: `第 ${i} 筆台中新建案長篇廣告文案測試內容`,
+    }));
+
+    // Warm pass
+    filterAdsList(bigAds, { ...BASE_FILTERS, search: '暖機查詢' });
+
+    const startMs = performance.now();
+    const benchHits = filterAdsList(bigAds, { ...BASE_FILTERS, search: '富宇上和簡' });
+    const elapsedMs = performance.now() - startMs;
+
+    assert.equal(benchHits.length, 70);
+    assert.ok(
+      elapsedMs < 50,
+      `Expected warm filterAdsList across 3,500 ads to run < 50ms, took ${elapsedMs.toFixed(2)}ms`,
+    );
+  });
+
+  it('slices progressive card batches accurately across 3,157 items', () => {
+    const items = Array.from({ length: 3157 }, (_, i) => i);
+    const first = sliceCardBatch(items, 0, 36);
+    assert.equal(first.length, 36);
+    assert.equal(first[0], 0);
+    assert.equal(first[35], 35);
+
+    const second = sliceCardBatch(items, 36, 36);
+    assert.equal(second.length, 36);
+    assert.equal(second[0], 36);
+
+    const lastPartial = sliceCardBatch(items, 3132, 36);
+    assert.equal(lastPartial.length, 25);
+    assert.equal(lastPartial[24], 3156);
+
+    assert.deepEqual(sliceCardBatch(items, 3157, 36), []);
   });
 });

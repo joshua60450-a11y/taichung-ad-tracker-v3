@@ -213,16 +213,25 @@
     <section class="library-section" aria-label="新建案廣告素材庫">
       <div class="toolbar">
         <div class="toolbar__row toolbar__row--top">
-          <div class="search-wrap">
+          <div class="search-wrap" id="search-wrap">
             <label for="filter-search" class="sr-only">搜尋建案、建商、重劃區或文案</label>
             <input
               type="search"
               id="filter-search"
               class="input-control"
-              list="project-search-suggestions"
+              autocomplete="off"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="search-suggest-menu"
               placeholder="搜尋建案名、建商／代銷、重劃區、文案關鍵字、粉專 ID 或貼上 Meta 網址…"
             />
-            <datalist id="project-search-suggestions"></datalist>
+            <div
+              class="search-suggest hidden"
+              id="search-suggest-menu"
+              role="listbox"
+              aria-label="建案與建商搜尋建議"
+            ></div>
           </div>
 
           <div class="toolbar__controls">
@@ -299,6 +308,12 @@ npm run audit             # 檢視覆蓋率與資料完整性報告</code></pre>
 
       <!-- Creative Cards Grid -->
       <div class="cards-grid" id="cards-grid"></div>
+      <div class="load-more-bar hidden" id="cards-load-more">
+        <p class="load-more-bar__status" id="cards-load-more-status"></p>
+        <button type="button" class="btn btn--outline" id="btn-load-more-cards">
+          載入更多素材
+        </button>
+      </div>
     </section>
   </main>
 
