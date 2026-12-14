@@ -1,7 +1,7 @@
 {
   "version": "3.0.0",
   "timezone": "Asia/Taipei",
-  "last_updated": "2026-12-14T08:43:59+08:00",
+  "last_updated": "2026-12-14T11:25:30+08:00",
   "media_storage_mode": "r2",
   "fb_auth_mode": "gated_only",
   "gemini_models": {
@@ -9,13 +9,13 @@
     "fallback": "gemini-3.1-flash-lite"
   },
   "counts": {
-    "total_ads": 2115,
-    "active_ads": 1957,
-    "ended_ads": 158,
-    "active_variants": 4733,
-    "unique_projects": 481,
-    "pending_queue": 172,
-    "rejected_ads_forever": 8580,
+    "total_ads": 2118,
+    "active_ads": 1743,
+    "ended_ads": 375,
+    "active_variants": 4294,
+    "unique_projects": 482,
+    "pending_queue": 279,
+    "rejected_ads_forever": 8638,
     "pages": {
       "taichung_project": 367,
       "multi_city_developer": 9,
@@ -30,7 +30,7 @@
       "page_id": "545868478611003",
       "page_name": "亞昕織御",
       "project_name": "亞昕織御",
-      "count": 76
+      "count": 74
     },
     {
       "page_id": "1047871248609007",
@@ -42,12 +42,72 @@
       "page_id": "137384896417744",
       "page_name": "遠雄房地產",
       "project_name": "遠雄幸福成",
-      "count": 15
+      "count": 16
+    },
+    {
+      "page_id": "401686629697785",
+      "page_name": "市政壹號廣場",
+      "project_name": "",
+      "count": 10
+    },
+    {
+      "page_id": "366726684110100",
+      "page_name": "大陸建設・丽格",
+      "project_name": "寶格",
+      "count": 5
+    },
+    {
+      "page_id": "104460494573162",
+      "page_name": "惠宇秋紅谷",
+      "project_name": "惠宇秋紅谷",
+      "count": 4
+    },
+    {
+      "page_id": "115090143524810",
+      "page_name": "泰御建設",
+      "project_name": "泰御SKY ISLAND",
+      "count": 4
+    },
+    {
+      "page_id": "1250676571473130",
+      "page_name": "磐鈺XV",
+      "project_name": "磐鈺XV",
+      "count": 4
+    },
+    {
+      "page_id": "1363939313479256",
+      "page_name": "北屯機捷特區新案｜精品2-3房",
+      "project_name": "勝華匯",
+      "count": 4
+    },
+    {
+      "page_id": "1457026834314054",
+      "page_name": "大毅建設",
+      "project_name": "",
+      "count": 4
+    },
+    {
+      "page_id": "101158669024275",
+      "page_name": "豐邑G Tower",
+      "project_name": "豐邑G TOWER",
+      "count": 3
     },
     {
       "page_id": "110811658163285",
       "page_name": "忠泰建設",
       "project_name": "",
+      "count": 3
+    },
+    {
+      "page_id": "110888631537242",
+      "page_name": "順天建設 One 33",
+      "project_name": "順天ONE33",
+      "count": 3
+    },
+    {
+      "page_id": "630431493477890",
+      "page_name": "櫻花大綻",
+      "project_name": "櫻花大綻",
       "count": 3
     },
     {
@@ -63,15 +123,51 @@
       "count": 3
     },
     {
+      "page_id": "100688932124117",
+      "page_name": "慶山建設",
+      "project_name": "慶山明仁",
+      "count": 2
+    },
+    {
+      "page_id": "101161686368430",
+      "page_name": "惠宇大沁",
+      "project_name": "惠宇大沁",
+      "count": 2
+    },
+    {
       "page_id": "103267123089742",
       "page_name": "石庭 兼六園",
       "project_name": "",
       "count": 2
     },
     {
+      "page_id": "103286442410643",
+      "page_name": "福寶建設機構",
+      "project_name": "致富聯盟II",
+      "count": 2
+    },
+    {
+      "page_id": "105697322081420",
+      "page_name": "海銘琢院 - 14期電梯豪墅",
+      "project_name": "海銘琢院",
+      "count": 2
+    },
+    {
+      "page_id": "1064952933374646",
+      "page_name": "光語卉-文心崇德捷運智能宅",
+      "project_name": "光語卉",
+      "count": 2
+    },
+    {
       "page_id": "107493682996607",
       "page_name": "SPORT PRO",
       "project_name": "",
+      "count": 2
+    },
+    {
+      "page_id": "108098478974254",
+      "page_name": "聖揚機構 Sunshine Group",
+      "project_name": "聖揚樂晴空",
       "count": 2
     },
     {
@@ -111,9 +207,33 @@
       "count": 2
     },
     {
+      "page_id": "295335997276097",
+      "page_name": "漢宇建設",
+      "project_name": "漢宇雲衍",
+      "count": 2
+    },
+    {
+      "page_id": "353417461193588",
+      "page_name": "遠雄敦富",
+      "project_name": "遠雄敦富",
+      "count": 2
+    },
+    {
+      "page_id": "406967525842102",
+      "page_name": "順天謙華",
+      "project_name": "順天謙華",
+      "count": 2
+    },
+    {
       "page_id": "650696044795725",
       "page_name": "芳庭路壹號莊園",
       "project_name": "",
+      "count": 2
+    },
+    {
+      "page_id": "705372052669828",
+      "page_name": "遠雄丰尚－遠雄台中14期首發新案",
+      "project_name": "遠雄丰尚",
       "count": 2
     },
     {
@@ -123,10 +243,22 @@
       "count": 2
     },
     {
+      "page_id": "924446100761956",
+      "page_name": "好宅製所未來習作 - 西屯路唯一 精工電梯豪墅",
+      "project_name": "未來習作",
+      "count": 2
+    },
+    {
       "page_id": "992622910610072",
       "page_name": "亞昕一緻",
       "project_name": "亞昕一緻",
       "count": 2
+    },
+    {
+      "page_id": "100605338848141",
+      "page_name": "樂居Daniel",
+      "project_name": "亞昕康橋大道",
+      "count": 1
     },
     {
       "page_id": "101257856639840",
@@ -138,6 +270,12 @@
       "page_id": "101428251939252",
       "page_name": "高年級聚樂部",
       "project_name": "",
+      "count": 1
+    },
+    {
+      "page_id": "101682932396853",
+      "page_name": "浩瀚創立方4x4",
+      "project_name": "創立方4x4",
       "count": 1
     },
     {
@@ -153,8 +291,44 @@
       "count": 1
     },
     {
+      "page_id": "104894077970811",
+      "page_name": "勝美上安 - 七期 水湳 中科 三核匯萃",
+      "project_name": "勝美上安",
+      "count": 1
+    },
+    {
+      "page_id": "105931181928930",
+      "page_name": "展裕丰格 后科地王",
+      "project_name": "展裕丰格",
+      "count": 1
+    },
+    {
+      "page_id": "106114848096840",
+      "page_name": "寶御豐盛",
+      "project_name": "寶御豐盛Ⅱ",
+      "count": 1
+    },
+    {
       "page_id": "106563485801664",
       "page_name": "JE潔藝車體美研",
+      "project_name": "",
+      "count": 1
+    },
+    {
+      "page_id": "106746139152863",
+      "page_name": "富苑建設",
+      "project_name": "帝堡 NO.33 富苑藏豐",
+      "count": 1
+    },
+    {
+      "page_id": "106819685475833",
+      "page_name": "買好房選三灜，台中好房選",
+      "project_name": "仁美映序",
+      "count": 1
+    },
+    {
+      "page_id": "107744584430507",
+      "page_name": "苑景建設",
       "project_name": "",
       "count": 1
     },
@@ -165,9 +339,33 @@
       "count": 1
     },
     {
+      "page_id": "108882265079314",
+      "page_name": "坤聯富建設 豐原匯",
+      "project_name": "豐原匯",
+      "count": 1
+    },
+    {
       "page_id": "109569961486758",
       "page_name": "蘭克斯特Lancaster House",
       "project_name": "",
+      "count": 1
+    },
+    {
+      "page_id": "109607290814843",
+      "page_name": "崴倫建材工程設計",
+      "project_name": "",
+      "count": 1
+    },
+    {
+      "page_id": "109798461533473",
+      "page_name": "良鉅建設",
+      "project_name": "良鉅柒尚",
+      "count": 1
+    },
+    {
+      "page_id": "109988611623307",
+      "page_name": "X City 昌祐雲之境",
+      "project_name": "昌祐雲之境",
       "count": 1
     },
     {
@@ -183,9 +381,39 @@
       "count": 1
     },
     {
+      "page_id": "1112090881981039",
+      "page_name": "北屯南興新案 即將登場",
+      "project_name": "景立方",
+      "count": 1
+    },
+    {
+      "page_id": "113135084697819",
+      "page_name": "STARUP台中國際新創商辦",
+      "project_name": "STARUP台中國際新創商辦",
+      "count": 1
+    },
+    {
       "page_id": "113809101581568",
       "page_name": "聚富房產開發",
       "project_name": "",
+      "count": 1
+    },
+    {
+      "page_id": "114761473728422",
+      "page_name": "達麗創世紀 水湳智慧城",
+      "project_name": "達麗創世紀",
+      "count": 1
+    },
+    {
+      "page_id": "115959798242894",
+      "page_name": "國雄無双 市府双捷運 台灣大道核心",
+      "project_name": "國雄無双",
+      "count": 1
+    },
+    {
+      "page_id": "1173192395879692",
+      "page_name": "勝興豐川 - 水岸生活主場．新市鎮she獨家代言",
+      "project_name": "勝興豐川",
       "count": 1
     },
     {
@@ -201,6 +429,12 @@
       "count": 1
     },
     {
+      "page_id": "1277366205457669",
+      "page_name": "鉅虹建設仁平段新案",
+      "project_name": "鉅虹若水",
+      "count": 1
+    },
+    {
       "page_id": "132741403420231",
       "page_name": "WOW! 自遊人",
       "project_name": "",
@@ -213,9 +447,33 @@
       "count": 1
     },
     {
+      "page_id": "1432417359954544",
+      "page_name": "光与玥 13期水岸首席",
+      "project_name": "光与玥",
+      "count": 1
+    },
+    {
+      "page_id": "145376481997044",
+      "page_name": "精銳 WORLD",
+      "project_name": "精銳WORLD",
+      "count": 1
+    },
+    {
+      "page_id": "1471003962755620",
+      "page_name": "搶進市政生活 正南屯捷運宅",
+      "project_name": "市政博士",
+      "count": 1
+    },
+    {
       "page_id": "164981906915336",
       "page_name": "guapa",
       "project_name": "",
+      "count": 1
+    },
+    {
+      "page_id": "1835746813334240",
+      "page_name": "日興建設機構",
+      "project_name": "日興中港御園Ⅱ",
       "count": 1
     },
     {
@@ -237,9 +495,33 @@
       "count": 1
     },
     {
+      "page_id": "265243876672630",
+      "page_name": "欣居建設upup2",
+      "project_name": "中科贏家UPUP2",
+      "count": 1
+    },
+    {
+      "page_id": "273286565862337",
+      "page_name": "綻放13期 - 國聚之尚",
+      "project_name": "國聚之尚",
+      "count": 1
+    },
+    {
+      "page_id": "281616495882035",
+      "page_name": "聯悦建設",
+      "project_name": "聯悦馨",
+      "count": 1
+    },
+    {
       "page_id": "301515099908110",
       "page_name": "社團法人台灣基地協會",
       "project_name": "",
+      "count": 1
+    },
+    {
+      "page_id": "327452507129166",
+      "page_name": "德光大智・龍井新案 中科後花園",
+      "project_name": "德光大智",
       "count": 1
     },
     {
@@ -263,6 +545,12 @@
     {
       "page_id": "366841249843491",
       "page_name": "张家界旅游攻略",
+      "project_name": "",
+      "count": 1
+    },
+    {
+      "page_id": "375879399938259",
+      "page_name": "墨妃家 燒肉",
       "project_name": "",
       "count": 1
     },
@@ -291,6 +579,24 @@
       "count": 1
     },
     {
+      "page_id": "510709165468616",
+      "page_name": "國城寳實",
+      "project_name": "",
+      "count": 1
+    },
+    {
+      "page_id": "518247988031745",
+      "page_name": "久樘雋陽",
+      "project_name": "久樘雋陽",
+      "count": 1
+    },
+    {
+      "page_id": "565332253327857",
+      "page_name": "國聚之見 全新落成",
+      "project_name": "國聚之見",
+      "count": 1
+    },
+    {
       "page_id": "575320115822236",
       "page_name": "好伴社計",
       "project_name": "",
@@ -303,9 +609,27 @@
       "count": 1
     },
     {
+      "page_id": "625657740631800",
+      "page_name": "德鑫協和",
+      "project_name": "德鑫協和",
+      "count": 1
+    },
+    {
+      "page_id": "625721667300509",
+      "page_name": "麗晨語山簷",
+      "project_name": "麗晨語山簷",
+      "count": 1
+    },
+    {
       "page_id": "634485739747173",
       "page_name": "良誠車隊",
       "project_name": "",
+      "count": 1
+    },
+    {
+      "page_id": "651409531392767",
+      "page_name": "新業織光森鄰",
+      "project_name": "新業織光森鄰",
       "count": 1
     },
     {
@@ -315,45 +639,99 @@
       "count": 1
     },
     {
+      "page_id": "710740315711115",
+      "page_name": "天崴建設 Tienwei Development",
+      "project_name": "天府養真",
+      "count": 1
+    },
+    {
+      "page_id": "751191948075292",
+      "page_name": "遠雄樂元",
+      "project_name": "遠雄樂元",
+      "count": 1
+    },
+    {
+      "page_id": "763631693506498",
+      "page_name": "沅宬玉見築 13期水岸鉅獻",
+      "project_name": "沅宬玉見築",
+      "count": 1
+    },
+    {
+      "page_id": "772830415916989",
+      "page_name": "坤聯發文森匯",
+      "project_name": "文森匯",
+      "count": 1
+    },
+    {
       "page_id": "783071468232389",
       "page_name": "賣車的仁 R.Car",
       "project_name": "",
       "count": 1
+    },
+    {
+      "page_id": "876954315507201",
+      "page_name": "順天建設 ROAM",
+      "project_name": "ROAM",
+      "count": 1
+    },
+    {
+      "page_id": "880829765112118",
+      "page_name": "科鉑悅",
+      "project_name": "科鉑悅",
+      "count": 1
+    },
+    {
+      "page_id": "900013709866888",
+      "page_name": "富宇豐原新案・站前雙鐵核心｜水源路 2-3 房",
+      "project_name": "富宇豐云",
+      "count": 1
+    },
+    {
+      "page_id": "908325402355534",
+      "page_name": "久樘歐森 Awesome",
+      "project_name": "久樘歐森",
+      "count": 1
+    },
+    {
+      "page_id": "969646229572401",
+      "page_name": "惠宇悅然",
+      "project_name": "惠宇悅然",
+      "count": 1
     }
   ],
   "last_run": {
-    "started_at": "2026-12-14T01:49:16+08:00",
-    "finished_at": "2026-12-14T08:43:58+08:00",
-    "pages_crawled": 0,
-    "pages_skipped_dormant": 0,
-    "pages_reached_end": 0,
-    "discovery_queries_run": 0,
-    "candidates_found": 0,
-    "prefilter_rejected": 0,
-    "queued_for_gemini": 0,
-    "ads_marked_ended": 0,
+    "started_at": "2026-12-14T11:00:08+08:00",
+    "finished_at": "2026-12-14T11:25:29+08:00",
+    "pages_crawled": 364,
+    "pages_skipped_dormant": 12,
+    "pages_reached_end": 364,
+    "discovery_queries_run": 32,
+    "candidates_found": 3732,
+    "prefilter_rejected": 235,
+    "queued_for_gemini": 110,
+    "ads_marked_ended": 217,
     "fb_auth": {
       "mode": "gated_only",
       "session_valid": true,
-      "auth_pages_crawled": 0,
+      "auth_pages_crawled": 10,
       "auto_detected_gated_pages": 0,
       "auth_expired": false
     },
     "gemini_audit": {
-      "attempted": 987,
-      "approved": 957,
-      "rejected": 26,
+      "attempted": 8,
+      "approved": 3,
+      "rejected": 0,
       "prefilterCleaned": 0,
       "spamPageSkipped": 0,
-      "deferredQuota": 4,
+      "deferredQuota": 5,
       "errors": 0,
       "quotaHit": true,
-      "loops": 7,
-      "remaining": 172
+      "loops": 4,
+      "remaining": 279
     }
   },
   "audit_summary": {
-    "audited_at": "2026-12-14T08:43:58+08:00",
+    "audited_at": "2026-12-14T11:25:30+08:00",
     "moi_bound": 36,
     "moi_total": 74,
     "moi_coverage_pct": 49,
