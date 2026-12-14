@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-14T01:32:15+08:00",
+  "updated_at": "2026-12-14T08:23:11+08:00",
   "rejected": {
     "2678894099238746": {
       "ad_archive_id": "2678894099238746",
@@ -76987,6 +76987,240 @@
       "details": "page_name matched industry blacklist: \"製鋁\"",
       "source": "prefilter_recheck",
       "rejected_at": "2026-12-14T01:32:15+08:00"
+    },
+    "1198917936128266": {
+      "ad_archive_id": "1198917936128266",
+      "page_id": "360726527448",
+      "page_name": "住展雜誌",
+      "reason": "non_real_estate",
+      "details": "本廣告為住展雜誌的房地產市場分析內容，探討台中九大熱門行政區的居住優缺點與購屋門檻，屬於媒體資訊推廣而非單一新建案銷售廣告。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T01:54:41+08:00"
+    },
+    "2387828305305311": {
+      "ad_archive_id": "2387828305305311",
+      "page_id": "146471933506",
+      "page_name": "房地王 housetube.tw",
+      "reason": "outside_taichung",
+      "details": "本則廣告為台南地區房地王平台的建案聚合推廣，推播多個外縣市建案資訊，因基地位於台南市而非台中市，故不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T01:54:53+08:00"
+    },
+    "2067993787243993": {
+      "ad_archive_id": "2067993787243993",
+      "page_id": "149365065409226",
+      "page_name": "大陸建設・敦南案",
+      "reason": "outside_taichung",
+      "details": "本廣告為大陸建設位於台北市敦南林蔭的建案預告，基地不在台中市內，因此不符合台中新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T02:10:52+08:00"
+    },
+    "1463216489314526": {
+      "ad_archive_id": "1463216489314526",
+      "page_id": "675883745612989",
+      "page_name": "鑫通建設",
+      "reason": "outside_taichung",
+      "details": "本則廣告推案位於高雄市，主打北高榮總生活圈之雙車電梯透店，強調早鳥優惠與科技廊道話題，非台中市建案故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T02:10:56+08:00"
+    },
+    "1153866090605076": {
+      "ad_archive_id": "1153866090605076",
+      "page_id": "839994085862375",
+      "page_name": "台中好棒棒不動產買賣",
+      "reason": "resale_broker",
+      "details": "本廣告為仲介個人銷售沙鹿區屋齡2年中古屋「佳鏵大心」三房平車物件，強調附裝潢家電與平轉誠意出售，不符合新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T02:11:03+08:00"
+    },
+    "1410255457603144": {
+      "ad_archive_id": "1410255457603144",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告推案為位於台南市中西區星鑽特區的「遠雄蘊合」預售建案，因基地位於台南市而非台中市，故依規定不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T02:33:45+08:00"
+    },
+    "925908963892757": {
+      "ad_archive_id": "925908963892757",
+      "page_id": "675883745612989",
+      "page_name": "鑫通建設",
+      "reason": "outside_taichung",
+      "details": "本廣告推案基地位於高雄市北高榮總生活圈，因不屬於台中市範圍，故判定不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T02:33:58+08:00"
+    },
+    "1797267619073675": {
+      "ad_archive_id": "1797267619073675",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告推案為位於台南市中西區的「遠雄蘊合」，因實體基地位於外縣市，故不符合台中市新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-14T02:47:03+08:00"
+    },
+    "2328669144654911": {
+      "ad_archive_id": "2328669144654911",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市中西區建案「遠雄蘊合」，非台中市新建案，故予以排除。廣告主打星鑽特區水岸地標，強調親水生活與高坪效格局。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T03:48:10+08:00"
+    },
+    "2216667249283178": {
+      "ad_archive_id": "2216667249283178",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市高鐵特區之建案「晶悅合一」，主打南科產業紅利與飯店式公設，因基地位置位於台南市，非屬台中市新建案，故判定為不符合審核資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T04:02:00+08:00"
+    },
+    "2955439688156700": {
+      "ad_archive_id": "2955439688156700",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本廣告為高雄市建案「樂氧森」，非台中市新建案，故予以排除。訴求垂直森林建築概念，主打捷運OT1生活圈與低總價首購市場。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T04:22:19+08:00"
+    },
+    "1088694207510431": {
+      "ad_archive_id": "1088694207510431",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本廣告為高雄市建案「樂氧森」，主打捷運OT1生活圈與垂直森林建築概念，訴求888萬起低總價優勢，目標客群為高雄地區首購族群，因非台中市建案，故判定不符合審核資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T04:35:28+08:00"
+    },
+    "2252246821989008": {
+      "ad_archive_id": "2252246821989008",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市中西區建案「遠雄蘊合」，主打星鑽特區水岸親水生活與高綠覆率，訴求26-43坪格局，因基地位置位於台南市，非屬台中市建案，故判定為不合格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T05:25:17+08:00"
+    },
+    "1142435415050742": {
+      "ad_archive_id": "1142435415050742",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市中西區建案「遠雄蘊合」之推廣，因基地位置位於台南市而非台中市，故判定為不符合台中新建案廣告規範。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T05:47:23+08:00"
+    },
+    "1569459131647761": {
+      "ad_archive_id": "1569459131647761",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市高鐵特區之建案「晶悅合一」，主打南科產業紅利與飯店式公設，因基地位置位於台南市，非屬台中市新建案，故判定為不符合審核資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T06:16:33+08:00"
+    },
+    "1631886212078921": {
+      "ad_archive_id": "1631886212078921",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市中西區建案「遠雄蘊合」之推廣，主打星鑽特區水岸地標與高綠覆環境，目標客群為重視生活品質的換屋與置產族群，因基地位置位於台南市，不符合台中市新建案審核標準。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T06:49:11+08:00"
+    },
+    "1854780875848041": {
+      "ad_archive_id": "1854780875848041",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本廣告為高雄市大寮區建案「樂氧森」，主打捷運OT1站與高雄LaLaport商圈機能，因基地位置位於高雄市，非屬台中市新建案，故判定為不合格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T06:51:24+08:00"
+    },
+    "1161625686358919": {
+      "ad_archive_id": "1161625686358919",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本廣告為高雄市建案，非台中市新建案，故不予放行。廣告主打高雄捷運OT1生活圈、垂直森林建築特色及888萬起低總價訴求，目標客群為高雄首購族。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T07:04:28+08:00"
+    },
+    "1789050782163210": {
+      "ad_archive_id": "1789050782163210",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本廣告為高雄市建案，非台中市新建案。主打高雄捷運OT1生活圈、垂直森林建築特色及888萬起低總價優勢，目標客群為高雄首購族群。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T07:08:24+08:00"
+    },
+    "1483288150411817": {
+      "ad_archive_id": "1483288150411817",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市中西區建案「遠雄蘊合」之推廣，因基地位置位於台南市而非台中市，故判定為不符合台中新建案廣告資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T07:11:06+08:00"
+    },
+    "1139900878636735": {
+      "ad_archive_id": "1139900878636735",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市中西區建案「遠雄蘊合」，因基地位置位於台南市而非台中市，故判定為不符合審核資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T07:23:18+08:00"
+    },
+    "1469594975150295": {
+      "ad_archive_id": "1469594975150295",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市中西區建案「遠雄蘊合」，因基地位置位於台南市而非台中市，故判定為不符合審核資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T07:26:51+08:00"
+    },
+    "1842341523854302": {
+      "ad_archive_id": "1842341523854302",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市中西區建案「遠雄蘊合」，因基地位置位於台南市而非台中市，故判定為不符合台中新建案廣告規範。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T08:17:52+08:00"
+    },
+    "1130353669388676": {
+      "ad_archive_id": "1130353669388676",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市中西區建案「遠雄蘊合」之推廣，因基地位置位於台南市而非台中市，故判定為不符合台中新建案廣告資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T08:19:13+08:00"
+    },
+    "1157238373390895": {
+      "ad_archive_id": "1157238373390895",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市中西區建案「遠雄蘊合」之推廣，因基地位置位於台南市而非台中市，故判定為不符合台中新建案廣告規範。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T08:20:32+08:00"
+    },
+    "2475939776272176": {
+      "ad_archive_id": "2475939776272176",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市中西區建案「遠雄蘊合」之推廣，因基地位置位於台南市而非台中市，故判定為不符合審核資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-14T08:23:11+08:00"
     }
   }
 }
