@@ -1,7 +1,7 @@
 {
   "version": "3.0.0",
   "timezone": "Asia/Taipei",
-  "last_updated": "2026-12-14T20:04:06+08:00",
+  "last_updated": "2026-12-14T23:17:03+08:00",
   "media_storage_mode": "r2",
   "fb_auth_mode": "gated_only",
   "gemini_models": {
@@ -56,7 +56,7 @@
     }
   },
   "audit_summary": {
-    "audited_at": "2026-12-14T20:04:06+08:00",
+    "audited_at": "2026-12-14T23:17:02+08:00",
     "moi_bound": 37,
     "moi_total": 74,
     "moi_coverage_pct": 50,
