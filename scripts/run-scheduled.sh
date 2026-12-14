@@ -12,6 +12,8 @@ set -euo pipefail
 
 export TZ="Asia/Taipei"
 export GIT_TERMINAL_PROMPT=0
+export GIT_HTTP_LOW_SPEED_LIMIT=1000
+export GIT_HTTP_LOW_SPEED_TIME=30
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -176,12 +178,31 @@ if [[ "${HEAL_MEDIA}" == "true" ]]; then
     exit 0
   fi
 elif [[ "${AUDIT_ONLY}" == "true" ]]; then
-  log "=== 排程開始執行 [--audit-only] (PID=$$, Node=$(node -v 2>/dev/null || echo 'missing')) ==="
+  PENDING_COUNT="$(node -e "
+    import fs from 'node:fs';
+    try {
+      const p = JSON.parse(fs.readFileSync('data/pending.json', 'utf8'));
+      const items = p?.items && typeof p.items === 'object' ? Object.keys(p.items).length : 0;
+      process.stdout.write(String(items));
+    } catch {
+      process.stdout.write('0');
+    }
+  " 2>/dev/null || echo '0')"
+  if [[ "${PENDING_COUNT}" == "0" ]]; then
+    log "[SKIP] 待審佇列 (data/pending.json) 目前為空 (0 筆)，略過本次排空與推送。"
+    exit 0
+  fi
+  log "=== 排程開始執行 [--audit-only] (PID=$$, Node=$(node -v 2>/dev/null || echo 'missing'), pending=${PENDING_COUNT}) ==="
   if node src/cli/crawl.js --audit-only --drain-all >> "${MAIN_LOG}" 2>&1; then
     log "✓ node src/cli/crawl.js --audit-only --drain-all 執行成功"
   else
     log "✗ node src/cli/crawl.js --audit-only --drain-all 發生錯誤，請檢查 ${MAIN_LOG}"
     exit 1
+  fi
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1 && [[ -z "$(git status --porcelain web/data/ads.json web/media/ data/pending.json data/pages.json data/rejected-ads.json 2>/dev/null || true)" ]]; then
+    log "[GIT] 本次佇列排空無新審核異動，略過稽核刷新與推送。"
+    log "=== 排程執行結束 ==="
+    exit 0
   fi
 else
   DRAIN_ALL_ON_SCHEDULE="$(read_env_var GEMINI_DRAIN_ALL_ON_SCHEDULE true)"

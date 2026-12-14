@@ -350,6 +350,47 @@ describe('Media Healer Patrol (src/cli/heal-media.js)', () => {
     }
   });
 
+  it('does not poison cooldown on transient navigation_error and stops early after 2 consecutive network errors', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-healer-net-'));
+    try {
+      const config = makeTempConfig(tmpDir);
+      const stateStore = new StateStore(config.paths);
+      stateStore.savePages({ pages: {} });
+      stateStore.savePublishedAds([
+        makeAuditedAd({ ad_archive_id: 'ad_1', page_id: 'p_1' }),
+        makeAuditedAd({ ad_archive_id: 'ad_2', page_id: 'p_2' }),
+        makeAuditedAd({ ad_archive_id: 'ad_3', page_id: 'p_3' }),
+      ]);
+
+      const mediaStore = new MediaStore(config, { fetchImpl: async () => ({ ok: false }) });
+      const visited = [];
+      const res = await healMissingMedia({
+        config,
+        mediaStoreOverride: mediaStore,
+        crawlPageImpl: async ({ pageId }) => {
+          visited.push(pageId);
+          return {
+            ads: [],
+            reachedEnd: false,
+            endReason: 'navigation_error',
+            error: 'net::ERR_INTERNET_DISCONNECTED',
+          };
+        },
+        logger: { log: () => {}, warn: () => {} },
+      });
+
+      assert.deepEqual(visited, ['p_1', 'p_2']);
+      assert.equal(res.patrolledPages, 0);
+      assert.equal(res.healedCount, 0);
+      assert.equal(res.rateLimited, false);
+
+      const stateFile = path.join(path.dirname(config.paths.cacheMediaDir), 'heal-media-state.json');
+      assert.equal(fs.existsSync(stateFile), false);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
   it('passes CLI smoke run against live web/data/ads.json with --dry-run', () => {
     const out = execFileSync('node', [path.join(ROOT_DIR, 'src/cli/heal-media.js'), '--dry-run'], {
       cwd: ROOT_DIR,

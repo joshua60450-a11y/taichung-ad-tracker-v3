@@ -589,5 +589,34 @@ describe('Layer 1 Sorting, Dormant Tiering, Worker Pool & Pipeline Drain-All Int
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it('run-scheduled.sh exports git HTTP timeouts and fast-skips --audit-only when pending.json is empty', () => {
+    const scriptText = fs.readFileSync(path.join(ROOT_DIR, 'scripts/run-scheduled.sh'), 'utf8');
+    assert.ok(scriptText.includes('export GIT_HTTP_LOW_SPEED_LIMIT=1000'));
+    assert.ok(scriptText.includes('export GIT_HTTP_LOW_SPEED_TIME=30'));
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-auditor-noop-'));
+    try {
+      fs.mkdirSync(path.join(tmpDir, 'scripts'), { recursive: true });
+      fs.mkdirSync(path.join(tmpDir, 'data'), { recursive: true });
+      fs.copyFileSync(
+        path.join(ROOT_DIR, 'scripts/run-scheduled.sh'),
+        path.join(tmpDir, 'scripts/run-scheduled.sh'),
+      );
+      fs.writeFileSync(
+        path.join(tmpDir, 'data/pending.json'),
+        JSON.stringify({ version: 1, items: {} }, null, 2),
+      );
+
+      const out = execFileSync('bash', ['scripts/run-scheduled.sh', '--audit-only'], {
+        cwd: tmpDir,
+        encoding: 'utf8',
+      });
+      assert.match(out, /\[SKIP\] 待審佇列 \(data\/pending\.json\) 目前為空/);
+      assert.equal(fs.existsSync(path.join(tmpDir, '.cache/auditor.pid')), false);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });
 
