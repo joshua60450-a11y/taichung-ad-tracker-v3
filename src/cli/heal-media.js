@@ -274,6 +274,7 @@ export async function healMissingMedia({
   let patrolledPages = 0;
   let healedCount = 0;
   let rateLimited = false;
+  let consecutiveNetworkErrors = 0;
 
   try {
     for (let i = 0; i < groups.length; i += 1) {
@@ -324,6 +325,24 @@ export async function healMissingMedia({
         rateLimited = true;
         break;
       }
+
+      if (
+        (result?.endReason === 'navigation_error' || result?.endReason === 'browser_closed') &&
+        (result?.ads || []).length === 0
+      ) {
+        consecutiveNetworkErrors += 1;
+        logger.warn(
+          `[heal-media] Transient ${result.endReason} on page ${group.pageId} (${result.error || 'unknown'}); preserving eligibility for next run.`,
+        );
+        if (consecutiveNetworkErrors >= 2) {
+          logger.warn(
+            `[heal-media] ${consecutiveNetworkErrors} consecutive network/browser errors; stopping patrol early without cooling down remaining pages.`,
+          );
+          break;
+        }
+        continue;
+      }
+      consecutiveNetworkErrors = 0;
 
       const freshById = new Map(
         (result?.ads || []).map((fa) => [String(fa.ad_archive_id), fa]),
