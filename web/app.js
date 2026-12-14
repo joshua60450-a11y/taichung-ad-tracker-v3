@@ -105,10 +105,24 @@ const CORE_PLATFORM_KEYS = ['FACEBOOK', 'INSTAGRAM', 'THREADS'];
 
 const STORAGE_KEY = 'taichung_ad_tracker_v3_user_state';
 
+const INITIAL_CARD_BATCH = 36;
+const LOAD_MORE_CARD_BATCH = 36;
+const AD_SEARCH_INDEX_CACHE = new WeakMap();
+
 const state = {
   realAds: [],
   meta: null,
   previewMode: false,
+  adsById: new Map(),
+  suggestionCatalog: [],
+  filteredAds: [],
+  renderedCardCount: 0,
+  lastKpiAdsRef: null,
+  chartCache: { adsRef: null, status: null, data: null },
+  pillScopeCache: { adsRef: null, key: '', data: null },
+  activeSuggestIndex: -1,
+  currentSuggestions: [],
+  isSearchFocused: false,
   filters: {
     search: '',
     status: 'active',
@@ -151,6 +165,80 @@ function saveUserState() {
 
 function getAllAds() {
   return state.previewMode ? PREVIEW_ADS : state.realAds;
+}
+
+function getAdById(adId) {
+  if (!adId) return undefined;
+  return state.adsById.get(adId) || getAllAds().find((a) => a.ad_archive_id === adId);
+}
+
+function rebuildDatasetCaches() {
+  const ads = getAllAds();
+  const byId = new Map();
+  for (const ad of ads) {
+    if (ad && ad.ad_archive_id) {
+      byId.set(ad.ad_archive_id, ad);
+    }
+  }
+  state.adsById = byId;
+  state.suggestionCatalog = buildSearchSuggestionCatalog(ads);
+  state.lastKpiAdsRef = null;
+  state.chartCache = { adsRef: null, status: null, data: null };
+  state.pillScopeCache = { adsRef: null, key: '', data: null };
+}
+
+let idleWarmupCancel = null;
+function scheduleSearchIndexWarmup(ads) {
+  if (idleWarmupCancel) {
+    idleWarmupCancel();
+    idleWarmupCancel = null;
+  }
+  if (!Array.isArray(ads) || ads.length === 0) return;
+
+  let cursor = 0;
+  let cancelled = false;
+  let handle = null;
+  const CHUNK_SIZE = 160;
+  const hasIdle = typeof requestIdleCallback === 'function';
+
+  const runChunk = (deadline) => {
+    if (cancelled) return;
+    const end = Math.min(ads.length, cursor + CHUNK_SIZE);
+    while (cursor < end) {
+      getAdSearchIndex(ads[cursor]);
+      cursor += 1;
+      if (deadline && typeof deadline.timeRemaining === 'function' && deadline.timeRemaining() < 2) {
+        break;
+      }
+    }
+    if (cursor < ads.length && !cancelled) {
+      scheduleNext();
+    } else {
+      idleWarmupCancel = null;
+    }
+  };
+
+  const scheduleNext = () => {
+    if (hasIdle) {
+      handle = requestIdleCallback(runChunk, { timeout: 250 });
+    } else {
+      handle = setTimeout(() => runChunk(null), 16);
+    }
+  };
+
+  idleWarmupCancel = () => {
+    cancelled = true;
+    if (handle !== null) {
+      if (hasIdle && typeof cancelIdleCallback === 'function') {
+        cancelIdleCallback(handle);
+      } else {
+        clearTimeout(handle);
+      }
+      handle = null;
+    }
+  };
+
+  scheduleNext();
 }
 
 function escapeHtml(value) {
@@ -236,11 +324,14 @@ function normalizeSearchText(str) {
     .trim();
 }
 
+const SEARCH_PUNCT_RE = /[\s.‧．·・\-—_/\\、，,。：:｜|（）()「」【】'"`~～]+/g;
+
+function stripNormalizedPunctuation(normStr) {
+  return String(normStr || '').replace(SEARCH_PUNCT_RE, '');
+}
+
 function stripSearchPunctuation(str) {
-  return normalizeSearchText(str).replace(
-    /[\s.‧．·・\-—_/\\、，,。：:｜|（）()「」【】'"`~～]+/g,
-    '',
-  );
+  return stripNormalizedPunctuation(normalizeSearchText(str));
 }
 
 function deriveDeveloperStem(developer) {
@@ -269,6 +360,357 @@ function parseDirectSearchIdentifiers(rawSearch) {
   };
 }
 
+function buildCompositeAliases(ad, devStem) {
+  const compositeAliases = [];
+  if (devStem) {
+    if (ad.project_name) {
+      compositeAliases.push(`${devStem}${ad.project_name}`, `${devStem} ${ad.project_name}`);
+      const projCjkTail = String(ad.project_name).replace(/^[A-Za-z0-9.\s‧．·・\-]+/, '').trim();
+      if (projCjkTail && projCjkTail !== ad.project_name) {
+        compositeAliases.push(`${devStem}${projCjkTail}`, `${devStem} ${projCjkTail}`);
+      }
+    }
+    if (ad.page_name) {
+      compositeAliases.push(`${devStem}${ad.page_name}`, `${devStem} ${ad.page_name}`);
+    }
+  }
+  return compositeAliases;
+}
+
+function getAdSearchIndex(ad) {
+  const cached = AD_SEARCH_INDEX_CACHE.get(ad);
+  if (cached) return cached;
+
+  const devStem = deriveDeveloperStem(ad.developer);
+  const compositeAliases = buildCompositeAliases(ad, devStem);
+  const haystack = [
+    ad.project_name,
+    ad.developer,
+    devStem,
+    ...compositeAliases,
+    ad.page_name,
+    ad.district,
+    ad.zone,
+    ad.primary_appeal,
+    ...(ad.secondary_appeals || []),
+    ad.price_highlight,
+    ad.body,
+    ad.link_title,
+    ad.ai_summary,
+    ad.ad_archive_id,
+    ad.page_id,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const normHaystack = normalizeSearchText(haystack);
+  const compactHaystack = normHaystack.replace(/\s+/g, '');
+  const strippedHaystack = stripNormalizedPunctuation(normHaystack);
+
+  const entry = {
+    normHaystack,
+    compactHaystack,
+    strippedHaystack,
+    pageIdStr: String(ad.page_id ?? ''),
+    adIdStr: String(ad.ad_archive_id ?? ''),
+    startDate: String(ad.start_date || ''),
+    lastSeenAt: String(ad.last_seen_at || ''),
+    runningDays: Number(ad.running_days) || 0,
+    collationCount: Number(ad.collation_count) || 1,
+  };
+  AD_SEARCH_INDEX_CACHE.set(ad, entry);
+  return entry;
+}
+
+function createSearchInputController({
+  onSearch,
+  onComposingChange,
+  onPreviewQuery,
+  debounceMs = 120,
+  clearDebounceMs = 50,
+  schedule = setTimeout,
+  cancelSchedule = clearTimeout,
+} = {}) {
+  let isComposing = false;
+  let timerId = null;
+  let lastCommittedValue = '';
+
+  const clearTimer = () => {
+    if (timerId !== null) {
+      cancelSchedule(timerId);
+      timerId = null;
+    }
+  };
+
+  const commit = (value, { force = false } = {}) => {
+    const nextValue = String(value ?? '');
+    clearTimer();
+    if (!force && nextValue === lastCommittedValue) {
+      return false;
+    }
+    lastCommittedValue = nextValue;
+    onSearch?.(nextValue);
+    return true;
+  };
+
+  return {
+    handleCompositionStart() {
+      isComposing = true;
+      clearTimer();
+      onComposingChange?.(true);
+    },
+    handleInput(value, { isComposing: eventComposing = false } = {}) {
+      const nextValue = String(value ?? '');
+      if (isComposing || eventComposing) {
+        return;
+      }
+      onPreviewQuery?.(nextValue);
+      clearTimer();
+      if (nextValue === lastCommittedValue) {
+        return;
+      }
+      const { isDirectIdOrUrlLookup } = parseDirectSearchIdentifiers(nextValue);
+      if (isDirectIdOrUrlLookup) {
+        commit(nextValue);
+        return;
+      }
+      const delay = nextValue.trim() === '' ? clearDebounceMs : debounceMs;
+      if (delay <= 0) {
+        commit(nextValue);
+        return;
+      }
+      timerId = schedule(() => {
+        timerId = null;
+        commit(nextValue);
+      }, delay);
+    },
+    handleCompositionEnd(value) {
+      const nextValue = String(value ?? '');
+      isComposing = false;
+      clearTimer();
+      onComposingChange?.(false);
+      onPreviewQuery?.(nextValue);
+      commit(nextValue);
+    },
+    commitNow(value, options) {
+      isComposing = false;
+      return commit(value, options);
+    },
+    syncExternal(value) {
+      clearTimer();
+      lastCommittedValue = String(value ?? '');
+    },
+    cancel() {
+      clearTimer();
+    },
+    isComposing() {
+      return isComposing;
+    },
+  };
+}
+
+function buildSearchSuggestionCatalog(ads) {
+  if (!Array.isArray(ads) || ads.length === 0) return [];
+  const projectMap = new Map();
+  const devMap = new Map();
+
+  for (const ad of ads) {
+    if (!ad || typeof ad !== 'object') continue;
+    const proj = String(ad.project_name || '').trim();
+    const page = String(ad.page_name || '').trim();
+    const dev = String(ad.developer || '').trim();
+    const stem = deriveDeveloperStem(dev);
+    const district = String(ad.district || '').trim();
+    const zone = String(ad.zone || '').trim();
+    const pageId = String(ad.page_id || '').trim();
+
+    const projLabel = proj || page;
+    if (projLabel) {
+      const projKey = `${pageId}::${normalizeSearchText(projLabel)}`;
+      let entry = projectMap.get(projKey);
+      if (!entry) {
+        entry = {
+          kind: 'project',
+          label: projLabel,
+          projectName: projLabel,
+          pageId,
+          developer: dev,
+          stem,
+          district,
+          zone,
+          pageNames: new Set(),
+          districts: new Set(),
+          count: 0,
+        };
+        projectMap.set(projKey, entry);
+      }
+      entry.count += 1;
+      if (page && page !== projLabel) entry.pageNames.add(page);
+      if (district) {
+        entry.districts.add(district);
+        if (!entry.district) entry.district = district;
+      }
+      if (!entry.developer && dev) {
+        entry.developer = dev;
+        entry.stem = stem;
+      }
+      if (!entry.zone && zone) entry.zone = zone;
+    }
+
+    if (dev) {
+      const devKey = normalizeSearchText(dev);
+      let devEntry = devMap.get(devKey);
+      if (!devEntry) {
+        devEntry = {
+          kind: 'developer',
+          label: dev,
+          developer: dev,
+          stem,
+          count: 0,
+        };
+        devMap.set(devKey, devEntry);
+      }
+      devEntry.count += 1;
+    }
+  }
+
+  const catalog = [];
+  const seenProjectLabels = new Set();
+
+  for (const item of projectMap.values()) {
+    const normLabel = normalizeSearchText(item.label);
+    const strippedLabel = stripNormalizedPunctuation(normLabel);
+    seenProjectLabels.add(normLabel);
+    const aliases = buildCompositeAliases(
+      { project_name: item.label, page_name: Array.from(item.pageNames)[0] || '' },
+      item.stem,
+    );
+    const searchBlob = [
+      item.label,
+      item.developer,
+      item.stem,
+      ...aliases,
+      ...item.pageNames,
+      ...item.districts,
+      item.zone,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const normSearch = normalizeSearchText(searchBlob);
+    const strippedSearch = stripNormalizedPunctuation(normSearch);
+    const subtitleParts = [];
+    if (item.developer && (!item.stem || !item.label.includes(item.stem))) {
+      subtitleParts.push(item.developer);
+    }
+    if (item.district) subtitleParts.push(item.district);
+
+    catalog.push({
+      kind: 'project',
+      label: item.label,
+      subtitle: subtitleParts.join(' · '),
+      projectName: item.projectName,
+      pageId: item.pageId,
+      developer: item.developer,
+      district: item.district,
+      count: item.count,
+      normLabel,
+      strippedLabel,
+      normSearch,
+      strippedSearch,
+    });
+  }
+
+  for (const devItem of devMap.values()) {
+    const normLabel = normalizeSearchText(devItem.label);
+    if (seenProjectLabels.has(normLabel)) continue;
+    const strippedLabel = stripNormalizedPunctuation(normLabel);
+    const searchBlob = [devItem.label, devItem.stem].filter(Boolean).join(' ');
+    const normSearch = normalizeSearchText(searchBlob);
+    const strippedSearch = stripNormalizedPunctuation(normSearch);
+
+    catalog.push({
+      kind: 'developer',
+      label: devItem.label,
+      subtitle: '建商／代銷',
+      projectName: '',
+      pageId: '',
+      developer: devItem.developer,
+      district: '',
+      count: devItem.count,
+      normLabel,
+      strippedLabel,
+      normSearch,
+      strippedSearch,
+    });
+  }
+
+  return catalog;
+}
+
+function getSearchSuggestions(catalog, rawQuery, limit = 8) {
+  const maxItems = Number(limit);
+  if (!Array.isArray(catalog) || catalog.length === 0 || !(maxItems > 0)) return [];
+  const q = String(rawQuery || '').trim();
+  if (!q) return [];
+  if (parseDirectSearchIdentifiers(q).isDirectIdOrUrlLookup) return [];
+
+  const normQ = normalizeSearchText(q);
+  const strippedQ = stripNormalizedPunctuation(normQ);
+  const tokenPairs = normQ
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((raw) => ({ raw, stripped: stripNormalizedPunctuation(raw) }));
+  if (tokenPairs.length === 0) return [];
+
+  const matches = [];
+  for (const entry of catalog) {
+    let matchedAll = true;
+    for (let i = 0; i < tokenPairs.length; i += 1) {
+      const tok = tokenPairs[i];
+      if (
+        !entry.normSearch.includes(tok.raw) &&
+        !(tok.stripped.length > 0 && entry.strippedSearch.includes(tok.stripped))
+      ) {
+        matchedAll = false;
+        break;
+      }
+    }
+    if (!matchedAll) continue;
+
+    let tier = 0;
+    if (entry.normLabel === normQ || (strippedQ && entry.strippedLabel === strippedQ)) {
+      tier = 3;
+    } else if (
+      entry.normLabel.startsWith(normQ) ||
+      (strippedQ && entry.strippedLabel.startsWith(strippedQ))
+    ) {
+      tier = 2;
+    } else if (
+      entry.normLabel.includes(normQ) ||
+      (strippedQ && entry.strippedLabel.includes(strippedQ))
+    ) {
+      tier = 1;
+    }
+
+    matches.push({ entry, tier });
+  }
+
+  matches.sort((a, b) => {
+    if (b.tier !== a.tier) return b.tier - a.tier;
+    if (b.entry.count !== a.entry.count) return b.entry.count - a.entry.count;
+    return a.entry.label < b.entry.label ? -1 : a.entry.label > b.entry.label ? 1 : 0;
+  });
+
+  return matches.slice(0, maxItems).map((m) => m.entry);
+}
+
+function sliceCardBatch(items, offset = 0, limit = LOAD_MORE_CARD_BATCH) {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  const start = Math.max(0, Number(offset) || 0);
+  const count = Math.max(0, Number(limit) || 0);
+  if (start >= items.length || count === 0) return [];
+  return items.slice(start, start + count);
+}
+
 function filterAdsList(
   ads,
   filters,
@@ -279,7 +721,12 @@ function filterAdsList(
   const searchNorm = normalizeSearchText(searchRaw);
   const { extractedUrlPageId, extractedUrlAdId, extractedPureId, isDirectIdOrUrlLookup } =
     parseDirectSearchIdentifiers(searchRaw);
-  const searchTokens = searchNorm ? searchNorm.split(/\s+/).filter(Boolean) : [];
+  const searchTokenPairs = searchNorm
+    ? searchNorm
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((raw) => ({ raw, stripped: stripNormalizedPunctuation(raw) }))
+    : [];
 
   const list = (Array.isArray(ads) ? ads : []).filter((ad) => {
     if (!ignoreStatus && !isDirectIdOrUrlLookup) {
@@ -301,69 +748,55 @@ function filterAdsList(
 
     if (searchNorm) {
       if (isDirectIdOrUrlLookup) {
+        const pageStr = String(ad.page_id ?? '');
+        const adStr = String(ad.ad_archive_id ?? '');
         const matchesPage =
-          (extractedUrlPageId && String(ad.page_id) === extractedUrlPageId) ||
-          (extractedPureId && String(ad.page_id) === extractedPureId);
+          (extractedUrlPageId && pageStr === extractedUrlPageId) ||
+          (extractedPureId && pageStr === extractedPureId);
         const matchesAd =
-          (extractedUrlAdId && String(ad.ad_archive_id) === extractedUrlAdId) ||
-          (extractedPureId && String(ad.ad_archive_id) === extractedPureId);
+          (extractedUrlAdId && adStr === extractedUrlAdId) ||
+          (extractedPureId && adStr === extractedPureId);
         if (!matchesPage && !matchesAd) return false;
       } else {
-        const devStem = deriveDeveloperStem(ad.developer);
-        const compositeAliases = [];
-        if (devStem) {
-          if (ad.project_name) {
-            compositeAliases.push(`${devStem}${ad.project_name}`, `${devStem} ${ad.project_name}`);
-            const projCjkTail = String(ad.project_name).replace(/^[A-Za-z0-9.\s‧．·・\-]+/, '').trim();
-            if (projCjkTail && projCjkTail !== ad.project_name) {
-              compositeAliases.push(`${devStem}${projCjkTail}`, `${devStem} ${projCjkTail}`);
-            }
-          }
-          if (ad.page_name) {
-            compositeAliases.push(`${devStem}${ad.page_name}`, `${devStem} ${ad.page_name}`);
+        const idx = getAdSearchIndex(ad);
+        let allInAd = true;
+        for (let i = 0; i < searchTokenPairs.length; i += 1) {
+          const tok = searchTokenPairs[i];
+          if (
+            !idx.normHaystack.includes(tok.raw) &&
+            !idx.compactHaystack.includes(tok.raw) &&
+            !(tok.stripped.length > 0 && idx.strippedHaystack.includes(tok.stripped))
+          ) {
+            allInAd = false;
+            break;
           }
         }
-        const haystack = [
-          ad.project_name,
-          ad.developer,
-          devStem,
-          ...compositeAliases,
-          ad.page_name,
-          ad.district,
-          ad.zone,
-          ad.primary_appeal,
-          ...(ad.secondary_appeals || []),
-          ad.price_highlight,
-          ad.body,
-          ad.link_title,
-          ad.ai_summary,
-          ad.ad_archive_id,
-          ad.page_id,
-          notes[ad.ad_archive_id] || '',
-        ]
-          .filter(Boolean)
-          .join(' ');
-        const normHaystack = normalizeSearchText(haystack);
-        const compactHaystack = normHaystack.replace(/\s+/g, '');
-        const strippedHaystack = stripSearchPunctuation(normHaystack);
-        if (
-          !searchTokens.every((t) => {
-            const strippedTok = stripSearchPunctuation(t);
-            return (
-              normHaystack.includes(t) ||
-              compactHaystack.includes(t) ||
-              (strippedTok.length > 0 && strippedHaystack.includes(strippedTok))
-            );
-          })
-        ) {
-          return false;
+        if (!allInAd) {
+          const rawNote = notes[ad.ad_archive_id];
+          if (!rawNote) return false;
+          const noteNorm = normalizeSearchText(rawNote);
+          const noteCompact = noteNorm.replace(/\s+/g, '');
+          const noteStripped = stripNormalizedPunctuation(noteNorm);
+          for (let i = 0; i < searchTokenPairs.length; i += 1) {
+            const tok = searchTokenPairs[i];
+            const inAd =
+              idx.normHaystack.includes(tok.raw) ||
+              idx.compactHaystack.includes(tok.raw) ||
+              (tok.stripped.length > 0 && idx.strippedHaystack.includes(tok.stripped));
+            if (inAd) continue;
+            const inNote =
+              noteNorm.includes(tok.raw) ||
+              noteCompact.includes(tok.raw) ||
+              (tok.stripped.length > 0 && noteStripped.includes(tok.stripped));
+            if (!inNote) return false;
+          }
         }
       }
     }
     return true;
   });
 
-  // Sort
+  // Sort using fast string/numeric comparison instead of localeCompare
   list.sort((a, b) => {
     if (f.sort === 'longest') {
       return (Number(b.running_days) || 0) - (Number(a.running_days) || 0);
@@ -372,10 +805,13 @@ function filterAdsList(
       return (Number(b.collation_count) || 1) - (Number(a.collation_count) || 1);
     }
     if (f.sort === 'updated') {
-      return String(b.last_seen_at || '').localeCompare(String(a.last_seen_at || ''));
+      const aSeen = String(a.last_seen_at || '');
+      const bSeen = String(b.last_seen_at || '');
+      return bSeen > aSeen ? 1 : bSeen < aSeen ? -1 : 0;
     }
-    // newest by start_date
-    return String(b.start_date || '').localeCompare(String(a.start_date || ''));
+    const aStart = String(a.start_date || '');
+    const bStart = String(b.start_date || '');
+    return bStart > aStart ? 1 : bStart < aStart ? -1 : 0;
   });
 
   return list;
@@ -402,7 +838,7 @@ function findMatchingPendingPages(rawQuery, pendingPagesList = state.meta?.pendi
   }
 
   const normQ = normalizeSearchText(q);
-  const strippedQ = stripSearchPunctuation(normQ);
+  const strippedQ = stripNormalizedPunctuation(normQ);
   const tokens = normQ.split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return [];
 
@@ -410,10 +846,10 @@ function findMatchingPendingPages(rawQuery, pendingPagesList = state.meta?.pendi
     const nameNorm = normalizeSearchText(
       `${p.page_name || ''} ${p.project_name || ''} ${p.page_id || ''}`,
     );
-    const nameStripped = stripSearchPunctuation(nameNorm);
+    const nameStripped = stripNormalizedPunctuation(nameNorm);
     return (
       tokens.every((t) => {
-        const st = stripSearchPunctuation(t);
+        const st = stripNormalizedPunctuation(t);
         return nameNorm.includes(t) || (st.length > 0 && nameStripped.includes(st));
       }) ||
       (strippedQ.length >= 2 && nameStripped.includes(strippedQ))
@@ -529,43 +965,92 @@ function renderProjectBanner() {
 /* --- Render Overview KPIs --- */
 function renderKpis() {
   const all = getAllAds();
-  const active = all.filter((a) => a.status === 'active');
-  const ended = all.filter((a) => a.status === 'ended');
-  const variants = active.reduce((s, a) => s + Math.max(1, Number(a.collation_count) || 1), 0);
-  const projects = new Set(all.map((a) => `${a.page_id}::${a.project_name || a.page_name}`)).size;
-  const districts = new Set(
-    active.map((a) => a.district).filter((d) => TAICHUNG_DISTRICTS.includes(d)),
-  ).size;
-  const avgDays =
-    active.length > 0
-      ? Math.round(active.reduce((s, a) => s + (Number(a.running_days) || 1), 0) / active.length)
-      : 0;
+  if (state.lastKpiAdsRef === all) return;
+  state.lastKpiAdsRef = all;
 
-  document.getElementById('val-kpi-active').textContent = String(active.length);
+  let activeCount = 0;
+  let endedCount = 0;
+  let variants = 0;
+  let totalActiveDays = 0;
+  const projectKeys = new Set();
+  const activeDistricts = new Set();
+
+  for (const a of all) {
+    projectKeys.add(`${a.page_id}::${a.project_name || a.page_name}`);
+    if (a.status === 'active') {
+      activeCount += 1;
+      variants += Math.max(1, Number(a.collation_count) || 1);
+      totalActiveDays += Number(a.running_days) || 1;
+      if (TAICHUNG_DISTRICTS.includes(a.district)) {
+        activeDistricts.add(a.district);
+      }
+    } else if (a.status === 'ended') {
+      endedCount += 1;
+    }
+  }
+
+  const avgDays = activeCount > 0 ? Math.round(totalActiveDays / activeCount) : 0;
+
+  document.getElementById('val-kpi-active').textContent = String(activeCount);
   document.getElementById('val-kpi-variants').textContent = String(variants);
-  document.getElementById('val-kpi-projects').textContent = String(projects);
-  document.getElementById('val-kpi-districts').textContent = `${districts} / 29`;
-  document.getElementById('val-kpi-ended').textContent = String(ended.length);
+  document.getElementById('val-kpi-projects').textContent = String(projectKeys.size);
+  document.getElementById('val-kpi-districts').textContent = `${activeDistricts.size} / 29`;
+  document.getElementById('val-kpi-ended').textContent = String(endedCount);
   document.getElementById('val-kpi-avg-days').textContent = `${avgDays} 天`;
 }
 
 /* --- Render Interactive Linked Charts --- */
-function renderCharts() {
-  // Base dataset for charts respects status filter (active/all/ended)
-  const baseAds = getAllAds().filter((ad) => {
-    if (state.filters.status === 'active') return ad.status === 'active';
-    if (state.filters.status === 'ended') return ad.status === 'ended';
-    return true;
-  });
+function getChartAggregation(adsRef, status) {
+  if (
+    state.chartCache.adsRef === adsRef &&
+    state.chartCache.status === status &&
+    state.chartCache.data
+  ) {
+    return state.chartCache.data;
+  }
 
-  // 1. Appeals Distribution Chart
+  let baseCount = 0;
   const appealCounts = new Map();
-  for (const ad of baseAds) {
+  const distCounts = new Map();
+  const platCounts = new Map();
+  let totalMentions = 0;
+  const top5 = [];
+
+  for (const ad of adsRef) {
+    if (status === 'active' && ad.status !== 'active') continue;
+    if (status === 'ended' && ad.status !== 'ended') continue;
+    baseCount += 1;
+
     const appeals = new Set([ad.primary_appeal, ...(ad.secondary_appeals || [])].filter(Boolean));
     for (const ap of appeals) {
       appealCounts.set(ap, (appealCounts.get(ap) || 0) + 1);
     }
+
+    if (ad.district) {
+      distCounts.set(ad.district, (distCounts.get(ad.district) || 0) + 1);
+    }
+
+    for (const p of ad.platforms || []) {
+      platCounts.set(p, (platCounts.get(p) || 0) + 1);
+      totalMentions += 1;
+    }
+
+    const days = Number(ad.running_days) || 0;
+    if (top5.length < 5 || days > (Number(top5[top5.length - 1].running_days) || 0)) {
+      top5.push(ad);
+      for (let i = top5.length - 1; i > 0; i -= 1) {
+        if ((Number(top5[i].running_days) || 0) > (Number(top5[i - 1].running_days) || 0)) {
+          const tmp = top5[i];
+          top5[i] = top5[i - 1];
+          top5[i - 1] = tmp;
+        } else {
+          break;
+        }
+      }
+      if (top5.length > 5) top5.pop();
+    }
   }
+
   const appealEntries = Array.from(appealCounts.entries())
     .sort((a, b) => {
       if (b[1] !== a[1]) return b[1] - a[1];
@@ -574,8 +1059,40 @@ function renderCharts() {
       return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
     })
     .slice(0, 11);
+
+  const distEntries = Array.from(distCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8);
+
+  const platEntries = Array.from(platCounts.entries()).sort((a, b) => b[1] - a[1]);
+
+  const data = {
+    baseCount,
+    appealEntries,
+    distEntries,
+    districtCount: distCounts.size,
+    platEntries,
+    totalMentions,
+    top5,
+  };
+  state.chartCache = { adsRef, status, data };
+  return data;
+}
+
+function renderCharts() {
+  const {
+    baseCount,
+    appealEntries,
+    distEntries,
+    districtCount,
+    platEntries,
+    totalMentions,
+    top5,
+  } = getChartAggregation(getAllAds(), state.filters.status);
+
+  // 1. Appeals Distribution Chart
   const maxAppeal = appealEntries[0]?.[1] || 1;
-  document.getElementById('badge-appeal-total').textContent = `${baseAds.length} 筆`;
+  document.getElementById('badge-appeal-total').textContent = `${baseCount} 筆`;
   const appealEl = document.getElementById('chart-appeals');
 
   if (appealEntries.length === 0) {
@@ -597,17 +1114,8 @@ function renderCharts() {
   }
 
   // 2. Taichung District Distribution Chart
-  const distCounts = new Map();
-  for (const ad of baseAds) {
-    if (ad.district) {
-      distCounts.set(ad.district, (distCounts.get(ad.district) || 0) + 1);
-    }
-  }
-  const distEntries = Array.from(distCounts.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 8);
   const maxDist = distEntries[0]?.[1] || 1;
-  document.getElementById('badge-district-total').textContent = `${distCounts.size} 區`;
+  document.getElementById('badge-district-total').textContent = `${districtCount} 區`;
   const distEl = document.getElementById('chart-districts');
 
   if (distEntries.length === 0) {
@@ -629,15 +1137,6 @@ function renderCharts() {
   }
 
   // 3. Platform Distribution
-  const platCounts = new Map();
-  let totalMentions = 0;
-  for (const ad of baseAds) {
-    for (const p of ad.platforms || []) {
-      platCounts.set(p, (platCounts.get(p) || 0) + 1);
-      totalMentions += 1;
-    }
-  }
-  const platEntries = Array.from(platCounts.entries()).sort((a, b) => b[1] - a[1]);
   const platEl = document.getElementById('chart-platforms');
 
   if (platEntries.length === 0) {
@@ -674,9 +1173,6 @@ function renderCharts() {
   }
 
   // 4. Evergreen Top 5
-  const top5 = [...baseAds]
-    .sort((a, b) => (Number(b.running_days) || 0) - (Number(a.running_days) || 0))
-    .slice(0, 5);
   const topEl = document.getElementById('chart-evergreen');
 
   if (top5.length === 0) {
@@ -731,29 +1227,126 @@ function renderFilterChips(filteredCount) {
     .join('');
 }
 
-function renderProjectSuggestions() {
-  const datalist = document.getElementById('project-search-suggestions');
-  if (!datalist) return;
-  const suggestions = new Set();
-  for (const ad of getAllAds()) {
-    const proj = String(ad.project_name || '').trim();
-    const dev = String(ad.developer || '').trim();
-    const stem = deriveDeveloperStem(dev);
-    const page = String(ad.page_name || '').trim();
-    if (proj) {
-      suggestions.add(proj);
-      if (stem && !proj.includes(stem)) {
-        suggestions.add(`${stem} ${proj}`);
-      }
-    }
-    if (page && page !== proj) suggestions.add(page);
-    if (dev) suggestions.add(dev);
-    if (suggestions.size >= 600) break;
+let searchController = null;
+let loadMoreObserver = null;
+
+function hideSearchSuggestions() {
+  state.activeSuggestIndex = -1;
+  state.currentSuggestions = [];
+  const menu = document.getElementById('search-suggest-menu');
+  const input = document.getElementById('filter-search');
+  if (menu) {
+    menu.classList.add('hidden');
+    menu.classList.remove('is-above');
+    menu.style.maxHeight = '';
+    menu.innerHTML = '';
   }
-  datalist.innerHTML = Array.from(suggestions)
-    .slice(0, 600)
-    .map((val) => `<option value="${escapeHtml(val)}"></option>`)
+  if (input) {
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  }
+}
+
+function updateActiveSuggestionHighlight(nextIdx) {
+  const menu = document.getElementById('search-suggest-menu');
+  const input = document.getElementById('filter-search');
+  const total = state.currentSuggestions.length;
+  if (!menu || !input || total === 0) return;
+
+  const wrapped = ((nextIdx % total) + total) % total;
+  state.activeSuggestIndex = wrapped;
+
+  const items = menu.querySelectorAll('.search-suggest__item');
+  items.forEach((el, i) => {
+    const active = i === wrapped;
+    el.classList.toggle('is-active', active);
+    el.setAttribute('aria-selected', active ? 'true' : 'false');
+    if (active) {
+      input.setAttribute('aria-activedescendant', el.id);
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  });
+}
+
+function renderSearchSuggestionPopover(queryOverride) {
+  const menu = document.getElementById('search-suggest-menu');
+  const input = document.getElementById('filter-search');
+  if (!menu || !input) return;
+
+  if (!state.isSearchFocused || searchController?.isComposing()) {
+    hideSearchSuggestions();
+    return;
+  }
+
+  const rawQuery = queryOverride !== undefined ? queryOverride : input.value;
+  const items = getSearchSuggestions(state.suggestionCatalog, rawQuery, 8);
+  state.currentSuggestions = items;
+  state.activeSuggestIndex = -1;
+
+  if (items.length === 0) {
+    menu.classList.add('hidden');
+    menu.classList.remove('is-above');
+    menu.style.maxHeight = '';
+    menu.innerHTML = '';
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+    return;
+  }
+
+  menu.innerHTML = items
+    .map((item, idx) => {
+      const badgeText = item.kind === 'developer' ? '建商' : '建案';
+      const badgeClass =
+        item.kind === 'project'
+          ? 'search-suggest__badge search-suggest__badge--project'
+          : 'search-suggest__badge';
+      const subText = item.subtitle ? `${item.subtitle} · ${item.count} 筆` : `${item.count} 筆`;
+      return `
+        <button
+          type="button"
+          role="option"
+          id="search-suggest-opt-${idx}"
+          aria-selected="false"
+          class="search-suggest__item"
+          data-suggest-idx="${idx}"
+        >
+          <span class="search-suggest__main">
+            <span class="search-suggest__label">${escapeHtml(item.label)}</span>
+            <span class="${badgeClass}">${escapeHtml(badgeText)}</span>
+          </span>
+          <span class="search-suggest__sub">${escapeHtml(subText)}</span>
+        </button>
+      `;
+    })
     .join('');
+
+  if (typeof input.getBoundingClientRect === 'function' && typeof window !== 'undefined') {
+    const rect = input.getBoundingClientRect();
+    const spaceBelow = Math.max(0, window.innerHeight - rect.bottom - 12);
+    const spaceAbove = Math.max(0, rect.top - 12);
+    const openAbove = spaceBelow < 180 && spaceAbove > spaceBelow;
+    const avail = openAbove ? spaceAbove : spaceBelow;
+    menu.classList.toggle('is-above', openAbove);
+    menu.style.maxHeight = `${Math.max(120, Math.min(280, Math.floor(avail)))}px`;
+  }
+
+  menu.classList.remove('hidden');
+  input.setAttribute('aria-expanded', 'true');
+  input.removeAttribute('aria-activedescendant');
+}
+
+function selectSearchSuggestion(idx) {
+  const entry = state.currentSuggestions[idx];
+  const input = document.getElementById('filter-search');
+  if (!entry || !input) return;
+  input.value = entry.label;
+  hideSearchSuggestions();
+  if (searchController) {
+    searchController.commitNow(entry.label, { force: true });
+  } else {
+    state.filters.search = entry.label;
+    renderCards();
+  }
 }
 
 function renderSearchProjectHits(filtered) {
@@ -809,7 +1402,262 @@ function renderSearchProjectHits(filtered) {
   box.classList.remove('hidden');
 }
 
-/* --- Render Creative Cards Grid --- */
+/* --- Render Creative Cards Grid (Progressive Batching + Single-Card Patchers) --- */
+function hasActiveNonSearchFiltersOrStatus(f = state.filters) {
+  return Boolean(
+    f.status !== 'all' ||
+      f.project ||
+      f.pageId ||
+      f.district ||
+      f.platform ||
+      f.appeal ||
+      f.favoritesOnly,
+  );
+}
+
+function renderSingleCardHtml(ad) {
+  const id = ad.ad_archive_id;
+  const projName = ad.project_name || ad.page_name || '未命名建案';
+  const projUrl = buildProjectShareUrl(projName, ad.page_id);
+  const isFav = Boolean(state.userState.favorites[id]);
+  const note = state.userState.notes[id] || '';
+  const images = Array.isArray(ad.images) ? ad.images : [];
+  const slideIdx = Math.min(state.cardSlides.get(id) || 0, Math.max(0, images.length - 1));
+  const collation = Math.max(1, Number(ad.collation_count) || 1);
+
+  let mediaHtml = '';
+  if (ad.media_type === 'video' || ad.video_url || ad.video_poster_url) {
+    const poster = ad.video_poster_url || images[0] || '';
+    mediaHtml = `
+      ${
+        poster
+          ? `<img class="media-img" src="${escapeHtml(poster)}" alt="${escapeHtml(projName)} 影片封面" loading="lazy" decoding="async" />`
+          : `<div class="media-placeholder">影片素材</div>`
+      }
+      <button
+        type="button"
+        class="video-lazy-overlay js-play-lazy-video"
+        data-ad-id="${escapeHtml(id)}"
+        data-video-url="${escapeHtml(ad.video_url || '')}"
+        data-poster-url="${escapeHtml(poster)}"
+        aria-label="點擊載入並播放影片"
+      >
+        <span class="video-play-circle">▶</span>
+        <span class="video-lazy-label">${ad.video_url ? '點擊載入影片（滑頁 0 流量）' : '點擊檢視影片詳情'}</span>
+      </button>
+    `;
+  } else if (images.length > 0) {
+    mediaHtml = `
+      <img
+        class="media-img js-open-modal"
+        data-ad-id="${escapeHtml(id)}"
+        src="${escapeHtml(images[slideIdx])}"
+        alt="${escapeHtml(projName)} 廣告素材"
+        loading="lazy"
+        decoding="async"
+      />
+      ${
+        images.length > 1
+          ? `<div class="carousel-controls">
+              <button type="button" class="carousel-btn js-card-slide" data-ad-id="${escapeHtml(id)}" data-dir="-1" aria-label="上一張">‹</button>
+              <span>${slideIdx + 1}/${images.length}</span>
+              <button type="button" class="carousel-btn js-card-slide" data-ad-id="${escapeHtml(id)}" data-dir="1" aria-label="下一張">›</button>
+            </div>`
+          : ''
+      }
+    `;
+  } else {
+    mediaHtml = `<div class="media-placeholder js-open-modal" data-ad-id="${escapeHtml(id)}">無圖片預覽 · 點擊查看完整文案</div>`;
+  }
+
+  const statusBadge =
+    ad.status === 'ended'
+      ? '<span class="status-badge-float status-badge-float--ended">已下架</span>'
+      : '<span class="status-badge-float status-badge-float--active">投放中</span>';
+
+  const platformText = (ad.platforms || [])
+    .map((p) => PLATFORM_META[p]?.label || p)
+    .join(' / ');
+
+  return `
+    <article class="ad-card" data-card-id="${escapeHtml(id)}">
+      <div class="ad-card__head">
+        <div>
+          <a
+            href="${escapeHtml(projUrl)}"
+            class="ad-card__project js-project-link"
+            data-project="${escapeHtml(projName)}"
+            data-page-id="${escapeHtml(ad.page_id || '')}"
+          >${escapeHtml(projName)}</a>
+          <p class="ad-card__sub">${escapeHtml(ad.developer || ad.page_name || '')}${ad.zone ? ` · ${escapeHtml(ad.zone)}` : ''}</p>
+        </div>
+        <button
+          type="button"
+          class="fav-icon-btn js-toggle-fav${isFav ? ' is-fav' : ''}"
+          data-ad-id="${escapeHtml(id)}"
+          title="${isFav ? '取消收藏' : '加入收藏'}"
+          aria-label="${isFav ? '取消收藏' : '加入收藏'}"
+        >${isFav ? '★' : '☆'}</button>
+      </div>
+
+      <div class="ad-card__media">
+        ${mediaHtml}
+        ${statusBadge}
+        ${collation > 1 ? `<span class="variant-badge-float">多版本 ×${collation}</span>` : ''}
+      </div>
+
+      <div class="ad-card__body">
+        <div class="tag-row">
+          ${ad.district ? `<span class="tag tag--district">${escapeHtml(ad.district)}</span>` : ''}
+          ${ad.primary_appeal ? `<span class="tag tag--appeal">${escapeHtml(ad.primary_appeal)}</span>` : ''}
+          ${(ad.secondary_appeals || []).map((ap) => `<span class="tag">${escapeHtml(ap)}</span>`).join('')}
+          ${(ad.room_types || []).map((r) => `<span class="tag">${escapeHtml(r)}</span>`).join('')}
+          ${ad.price_highlight ? `<span class="tag tag--price">${escapeHtml(ad.price_highlight)}</span>` : ''}
+        </div>
+
+        ${(() => {
+          const bodyText = String(ad.body || '').trim();
+          const titleText = String(ad.link_title || '').trim();
+          if (!bodyText && !titleText) return '';
+          const isExpanded = state.expandedCopyIds.has(id);
+          const lineCount = bodyText ? bodyText.split(/\r?\n/).length : 0;
+          const needsToggle =
+            bodyText.length > 60 || lineCount > 2 || (Boolean(titleText) && Boolean(bodyText));
+          return `
+            <div class="ad-card__copy-wrap">
+              ${titleText && (isExpanded || !bodyText) ? `<p class="ad-card__copy-headline">${escapeHtml(titleText)}</p>` : ''}
+              ${bodyText ? `<p class="ad-card__copy${isExpanded ? ' is-expanded' : ''}">${escapeHtml(bodyText)}</p>` : ''}
+              ${
+                needsToggle
+                  ? `<button
+                      type="button"
+                      class="copy-toggle-btn js-toggle-copy"
+                      data-ad-id="${escapeHtml(id)}"
+                      aria-expanded="${isExpanded ? 'true' : 'false'}"
+                    >${isExpanded ? '收合內文 ▴' : '展開完整內文 ▾'}</button>`
+                  : ''
+              }
+            </div>
+          `;
+        })()}
+        ${note ? `<div class="ad-card__note-preview">筆記：${escapeHtml(note)}</div>` : ''}
+
+        <div class="ad-card__foot">
+          <span class="ad-card__metrics">${escapeHtml(ad.start_date || '—')} · ${Number(ad.running_days) || 1} 天 · ${escapeHtml(platformText || 'Meta')}</span>
+          <div class="ad-card__actions">
+            <button type="button" class="btn btn--outline btn--sm js-open-modal" data-ad-id="${escapeHtml(id)}">詳情</button>
+          </div>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function updateLoadMoreControls() {
+  const bar = document.getElementById('cards-load-more');
+  const statusEl = document.getElementById('cards-load-more-status');
+  const btnEl = document.getElementById('btn-load-more-cards');
+  if (!bar) return;
+
+  const total = state.filteredAds.length;
+  const rendered = state.renderedCardCount;
+  const remaining = Math.max(0, total - rendered);
+
+  if (total === 0 || remaining === 0) {
+    bar.classList.add('hidden');
+    loadMoreObserver?.unobserve(bar);
+    return;
+  }
+
+  if (statusEl) {
+    statusEl.textContent = `已顯示 ${rendered} / ${total} 組素材（向下捲動自動載入）`;
+  }
+  if (btnEl) {
+    btnEl.textContent = `載入更多（剩餘 ${remaining} 組）`;
+  }
+  bar.classList.remove('hidden');
+
+  if (loadMoreObserver) {
+    loadMoreObserver.unobserve(bar);
+    loadMoreObserver.observe(bar);
+  }
+}
+
+function appendNextCardBatch(batchSize = LOAD_MORE_CARD_BATCH) {
+  const grid = document.getElementById('cards-grid');
+  if (!grid) return;
+  const batch = sliceCardBatch(state.filteredAds, state.renderedCardCount, batchSize);
+  if (batch.length > 0) {
+    grid.insertAdjacentHTML('beforeend', batch.map(renderSingleCardHtml).join(''));
+    state.renderedCardCount += batch.length;
+  }
+  updateLoadMoreControls();
+}
+
+function findCardElementByAdId(adId) {
+  const grid = document.getElementById('cards-grid');
+  if (!grid || !adId) return null;
+  const targetId = String(adId);
+  for (const el of grid.children) {
+    if (el.dataset?.cardId === targetId) {
+      return el;
+    }
+  }
+  return null;
+}
+
+function updateCardFavInDom(adId) {
+  const card = findCardElementByAdId(adId);
+  if (!card) return;
+  const favBtn = card.querySelector('.js-toggle-fav');
+  if (!favBtn) return;
+  const isFav = Boolean(state.userState.favorites[adId]);
+  favBtn.classList.toggle('is-fav', isFav);
+  favBtn.textContent = isFav ? '★' : '☆';
+  const label = isFav ? '取消收藏' : '加入收藏';
+  favBtn.title = label;
+  favBtn.setAttribute('aria-label', label);
+}
+
+function updateCardSlideInDom(adId) {
+  const card = findCardElementByAdId(adId);
+  if (!card) return;
+  const ad = getAdById(adId);
+  const images = Array.isArray(ad?.images) ? ad.images : [];
+  if (images.length === 0) return;
+  const slideIdx = Math.min(state.cardSlides.get(adId) || 0, images.length - 1);
+  const img = card.querySelector('.media-img');
+  if (img) img.src = images[slideIdx];
+  const counter = card.querySelector('.carousel-controls span');
+  if (counter) counter.textContent = `${slideIdx + 1}/${images.length}`;
+}
+
+function updateCardNoteInDom(adId) {
+  const card = findCardElementByAdId(adId);
+  if (!card) return;
+  const bodyEl = card.querySelector('.ad-card__body');
+  if (!bodyEl) return;
+  const existingNoteEl = bodyEl.querySelector('.ad-card__note-preview');
+  const note = state.userState.notes[adId] || '';
+  if (note) {
+    if (existingNoteEl) {
+      existingNoteEl.textContent = `筆記：${note}`;
+    } else {
+      const noteEl = document.createElement('div');
+      noteEl.className = 'ad-card__note-preview';
+      noteEl.textContent = `筆記：${note}`;
+      const footEl = bodyEl.querySelector('.ad-card__foot');
+      if (footEl) {
+        bodyEl.insertBefore(noteEl, footEl);
+      } else {
+        bodyEl.appendChild(noteEl);
+      }
+    }
+  } else if (existingNoteEl) {
+    existingNoteEl.remove();
+  }
+}
+
 function renderCards() {
   const filtered = getFilteredAds();
   renderFilterChips(filtered.length);
@@ -834,7 +1682,10 @@ function renderCards() {
   }
 
   if (filtered.length === 0) {
+    state.filteredAds = [];
+    state.renderedCardCount = 0;
     grid.innerHTML = '';
+    updateLoadMoreControls();
     emptyEl.classList.remove('hidden');
 
     const hasRealData = getAllAds().length > 0;
@@ -847,9 +1698,10 @@ function renderCards() {
       btnEmptyReset.classList.add('hidden');
     } else {
       const rawSearch = state.filters.search.trim();
-      const relaxedMatches = rawSearch
-        ? getFilteredAds({ ignoreStatus: true, ignoreNonSearchFilters: true })
-        : [];
+      const relaxedMatches =
+        rawSearch && hasActiveNonSearchFiltersOrStatus()
+          ? getFilteredAds({ ignoreStatus: true, ignoreNonSearchFilters: true })
+          : [];
       const pendingHits = rawSearch ? findMatchingPendingPages(rawSearch) : [];
 
       emptyTitle.textContent = '找不到符合目前篩選條件的廣告素材';
@@ -895,150 +1747,15 @@ function renderCards() {
   }
 
   emptyEl.classList.add('hidden');
-
-  grid.innerHTML = filtered
-    .map((ad) => {
-      const id = ad.ad_archive_id;
-      const projName = ad.project_name || ad.page_name || '未命名建案';
-      const projUrl = buildProjectShareUrl(projName, ad.page_id);
-      const isFav = Boolean(state.userState.favorites[id]);
-      const note = state.userState.notes[id] || '';
-      const images = Array.isArray(ad.images) ? ad.images : [];
-      const slideIdx = Math.min(state.cardSlides.get(id) || 0, Math.max(0, images.length - 1));
-      const collation = Math.max(1, Number(ad.collation_count) || 1);
-
-      let mediaHtml = '';
-      if (ad.media_type === 'video' || ad.video_url || ad.video_poster_url) {
-        const poster = ad.video_poster_url || images[0] || '';
-        mediaHtml = `
-          ${
-            poster
-              ? `<img class="media-img" src="${escapeHtml(poster)}" alt="${escapeHtml(projName)} 影片封面" loading="lazy" />`
-              : `<div class="media-placeholder">影片素材</div>`
-          }
-          <button
-            type="button"
-            class="video-lazy-overlay js-play-lazy-video"
-            data-ad-id="${escapeHtml(id)}"
-            data-video-url="${escapeHtml(ad.video_url || '')}"
-            data-poster-url="${escapeHtml(poster)}"
-            aria-label="點擊載入並播放影片"
-          >
-            <span class="video-play-circle">▶</span>
-            <span class="video-lazy-label">${ad.video_url ? '點擊載入影片（滑頁 0 流量）' : '點擊檢視影片詳情'}</span>
-          </button>
-        `;
-      } else if (images.length > 0) {
-        mediaHtml = `
-          <img
-            class="media-img js-open-modal"
-            data-ad-id="${escapeHtml(id)}"
-            src="${escapeHtml(images[slideIdx])}"
-            alt="${escapeHtml(projName)} 廣告素材"
-            loading="lazy"
-          />
-          ${
-            images.length > 1
-              ? `<div class="carousel-controls">
-                  <button type="button" class="carousel-btn js-card-slide" data-ad-id="${escapeHtml(id)}" data-dir="-1" aria-label="上一張">‹</button>
-                  <span>${slideIdx + 1}/${images.length}</span>
-                  <button type="button" class="carousel-btn js-card-slide" data-ad-id="${escapeHtml(id)}" data-dir="1" aria-label="下一張">›</button>
-                </div>`
-              : ''
-          }
-        `;
-      } else {
-        mediaHtml = `<div class="media-placeholder js-open-modal" data-ad-id="${escapeHtml(id)}">無圖片預覽 · 點擊查看完整文案</div>`;
-      }
-
-      const statusBadge =
-        ad.status === 'ended'
-          ? '<span class="status-badge-float status-badge-float--ended">已下架</span>'
-          : '<span class="status-badge-float status-badge-float--active">投放中</span>';
-
-      const platformText = (ad.platforms || [])
-        .map((p) => PLATFORM_META[p]?.label || p)
-        .join(' / ');
-
-      return `
-        <article class="ad-card" data-card-id="${escapeHtml(id)}">
-          <div class="ad-card__head">
-            <div>
-              <a
-                href="${escapeHtml(projUrl)}"
-                class="ad-card__project js-project-link"
-                data-project="${escapeHtml(projName)}"
-                data-page-id="${escapeHtml(ad.page_id || '')}"
-              >${escapeHtml(projName)}</a>
-              <p class="ad-card__sub">${escapeHtml(ad.developer || ad.page_name || '')}${ad.zone ? ` · ${escapeHtml(ad.zone)}` : ''}</p>
-            </div>
-            <button
-              type="button"
-              class="fav-icon-btn js-toggle-fav${isFav ? ' is-fav' : ''}"
-              data-ad-id="${escapeHtml(id)}"
-              title="${isFav ? '取消收藏' : '加入收藏'}"
-              aria-label="${isFav ? '取消收藏' : '加入收藏'}"
-            >${isFav ? '★' : '☆'}</button>
-          </div>
-
-          <div class="ad-card__media">
-            ${mediaHtml}
-            ${statusBadge}
-            ${collation > 1 ? `<span class="variant-badge-float">多版本 ×${collation}</span>` : ''}
-          </div>
-
-          <div class="ad-card__body">
-            <div class="tag-row">
-              ${ad.district ? `<span class="tag tag--district">${escapeHtml(ad.district)}</span>` : ''}
-              ${ad.primary_appeal ? `<span class="tag tag--appeal">${escapeHtml(ad.primary_appeal)}</span>` : ''}
-              ${(ad.secondary_appeals || []).map((ap) => `<span class="tag">${escapeHtml(ap)}</span>`).join('')}
-              ${(ad.room_types || []).map((r) => `<span class="tag">${escapeHtml(r)}</span>`).join('')}
-              ${ad.price_highlight ? `<span class="tag tag--price">${escapeHtml(ad.price_highlight)}</span>` : ''}
-            </div>
-
-            ${(() => {
-              const bodyText = String(ad.body || '').trim();
-              const titleText = String(ad.link_title || '').trim();
-              if (!bodyText && !titleText) return '';
-              const isExpanded = state.expandedCopyIds.has(id);
-              const lineCount = bodyText ? bodyText.split(/\r?\n/).length : 0;
-              const needsToggle =
-                bodyText.length > 60 || lineCount > 2 || (Boolean(titleText) && Boolean(bodyText));
-              return `
-                <div class="ad-card__copy-wrap">
-                  ${titleText && (isExpanded || !bodyText) ? `<p class="ad-card__copy-headline">${escapeHtml(titleText)}</p>` : ''}
-                  ${bodyText ? `<p class="ad-card__copy${isExpanded ? ' is-expanded' : ''}">${escapeHtml(bodyText)}</p>` : ''}
-                  ${
-                    needsToggle
-                      ? `<button
-                          type="button"
-                          class="copy-toggle-btn js-toggle-copy"
-                          data-ad-id="${escapeHtml(id)}"
-                          aria-expanded="${isExpanded ? 'true' : 'false'}"
-                        >${isExpanded ? '收合內文 ▴' : '展開完整內文 ▾'}</button>`
-                      : ''
-                  }
-                </div>
-              `;
-            })()}
-            ${note ? `<div class="ad-card__note-preview">筆記：${escapeHtml(note)}</div>` : ''}
-
-            <div class="ad-card__foot">
-              <span class="ad-card__metrics">${escapeHtml(ad.start_date || '—')} · ${Number(ad.running_days) || 1} 天 · ${escapeHtml(platformText || 'Meta')}</span>
-              <div class="ad-card__actions">
-                <button type="button" class="btn btn--outline btn--sm js-open-modal" data-ad-id="${escapeHtml(id)}">詳情</button>
-              </div>
-            </div>
-          </div>
-        </article>
-      `;
-    })
-    .join('');
+  state.filteredAds = filtered;
+  state.renderedCardCount = 0;
+  grid.innerHTML = '';
+  appendNextCardBatch(INITIAL_CARD_BATCH);
 }
 
 /* --- Detail Modal --- */
 function openDetailModal(adId) {
-  const ad = getAllAds().find((a) => a.ad_archive_id === adId);
+  const ad = getAdById(adId);
   if (!ad) return;
   state.modalAdId = adId;
   state.modalSlideIndex = state.cardSlides.get(adId) || 0;
@@ -1047,7 +1764,25 @@ function openDetailModal(adId) {
   document.body.style.overflow = 'hidden';
 }
 
+let noteSaveTimer = null;
+function scheduleSaveUserState(delayMs = 150) {
+  if (noteSaveTimer !== null) clearTimeout(noteSaveTimer);
+  noteSaveTimer = setTimeout(() => {
+    noteSaveTimer = null;
+    saveUserState();
+  }, delayMs);
+}
+
+function flushPendingUserStateSave() {
+  if (noteSaveTimer !== null) {
+    clearTimeout(noteSaveTimer);
+    noteSaveTimer = null;
+    saveUserState();
+  }
+}
+
 function closeDetailModal() {
+  flushPendingUserStateSave();
   state.modalAdId = null;
   document.getElementById('detail-modal').classList.add('hidden');
   document.getElementById('modal-stage').innerHTML = '';
@@ -1240,30 +1975,41 @@ function exportFilteredCsv() {
 }
 
 /* --- Render Zero-Dropdown Pill Chips Filter Rows --- */
-function getScopeAdsForPills() {
+function getScopePillsData() {
+  const adsRef = getAllAds();
   const f = state.filters;
-  return getAllAds().filter((ad) => {
-    if (f.status === 'active' && ad.status !== 'active') return false;
-    if (f.status === 'ended' && ad.status !== 'ended') return false;
-    if ((f.project || f.pageId) && !matchesProjectScope(ad, f.project, f.pageId)) {
-      return false;
-    }
-    return true;
-  });
-}
+  const key = `${f.status}::${f.project}::${f.pageId}`;
+  if (state.pillScopeCache.adsRef === adsRef && state.pillScopeCache.key === key && state.pillScopeCache.data) {
+    return state.pillScopeCache.data;
+  }
 
-function renderPillFilters() {
-  const scopeAds = getScopeAdsForPills();
-  const f = state.filters;
-
-  // 1. Core Appeals Pill Chips (sorted descending by count, tie-break by canonical 11 order; 0-count faded at end)
+  let scopeCount = 0;
   const appealCounts = new Map(APPEAL_CATEGORIES.map((ap) => [ap, 0]));
-  for (const ad of scopeAds) {
+  const distCounts = new Map();
+  const platCounts = new Map(CORE_PLATFORM_KEYS.map((k) => [k, 0]));
+
+  for (const ad of adsRef) {
+    if (f.status === 'active' && ad.status !== 'active') continue;
+    if (f.status === 'ended' && ad.status !== 'ended') continue;
+    if ((f.project || f.pageId) && !matchesProjectScope(ad, f.project, f.pageId)) {
+      continue;
+    }
+    scopeCount += 1;
+
     const uniqueAppeals = new Set([ad.primary_appeal, ...(ad.secondary_appeals || [])].filter(Boolean));
     for (const ap of uniqueAppeals) {
       appealCounts.set(ap, (appealCounts.get(ap) || 0) + 1);
     }
+
+    if (ad.district) {
+      distCounts.set(ad.district, (distCounts.get(ad.district) || 0) + 1);
+    }
+
+    for (const p of ad.platforms || []) {
+      platCounts.set(p, (platCounts.get(p) || 0) + 1);
+    }
   }
+
   const sortedAppeals = Array.from(appealCounts.entries()).sort((a, b) => {
     if (b[1] !== a[1]) return b[1] - a[1];
     const idxA = APPEAL_CATEGORIES.indexOf(a[0]);
@@ -1271,11 +2017,31 @@ function renderPillFilters() {
     return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
   });
 
+  const sortedDistricts = Array.from(distCounts.entries()).sort((a, b) => {
+    if (b[1] !== a[1]) return b[1] - a[1];
+    return TAICHUNG_DISTRICTS.indexOf(a[0]) - TAICHUNG_DISTRICTS.indexOf(b[0]);
+  });
+
+  const data = {
+    scopeCount,
+    sortedAppeals,
+    distCounts,
+    sortedDistricts,
+    platCounts,
+  };
+  state.pillScopeCache = { adsRef, key, data };
+  return data;
+}
+
+function renderPillFilters() {
+  const { scopeCount, sortedAppeals, distCounts, sortedDistricts, platCounts } = getScopePillsData();
+  const f = state.filters;
+
   const appealsEl = document.getElementById('pill-group-appeals');
   if (appealsEl) {
     const allBtn = `
       <button type="button" class="pill-chip${!f.appeal ? ' is-selected' : ''}" data-pill-appeal="">
-        全部 <span class="pill-chip__count">(${scopeAds.length})</span>
+        全部 <span class="pill-chip__count">(${scopeCount})</span>
       </button>
     `;
     const itemBtns = sortedAppeals
@@ -1293,28 +2059,19 @@ function renderPillFilters() {
   }
 
   // 2. Taichung Districts Pill Chips (only active districts with count > 0, plus currently selected district if any)
-  const distCounts = new Map();
-  for (const ad of scopeAds) {
-    if (ad.district) {
-      distCounts.set(ad.district, (distCounts.get(ad.district) || 0) + 1);
-    }
-  }
-  if (f.district && !distCounts.has(f.district)) {
-    distCounts.set(f.district, 0);
-  }
-  const sortedDistricts = Array.from(distCounts.entries()).sort((a, b) => {
-    if (b[1] !== a[1]) return b[1] - a[1];
-    return TAICHUNG_DISTRICTS.indexOf(a[0]) - TAICHUNG_DISTRICTS.indexOf(b[0]);
-  });
+  const districtRows =
+    f.district && !distCounts.has(f.district)
+      ? [...sortedDistricts, [f.district, 0]]
+      : sortedDistricts;
 
   const districtsEl = document.getElementById('pill-group-districts');
   if (districtsEl) {
     const allDistBtn = `
       <button type="button" class="pill-chip pill-chip--teal${!f.district ? ' is-selected' : ''}" data-pill-district="">
-        全部 <span class="pill-chip__count">(${scopeAds.length})</span>
+        全部 <span class="pill-chip__count">(${scopeCount})</span>
       </button>
     `;
-    const distBtns = sortedDistricts
+    const distBtns = districtRows
       .map(([name, count]) => {
         const selected = f.district === name ? ' is-selected' : '';
         const zeroClass = count === 0 ? ' is-zero' : '';
@@ -1329,12 +2086,6 @@ function renderPillFilters() {
   }
 
   // 3. Platforms Pill Chips (全部 + Facebook, Instagram, Threads + any additional platforms present)
-  const platCounts = new Map(CORE_PLATFORM_KEYS.map((k) => [k, 0]));
-  for (const ad of scopeAds) {
-    for (const p of ad.platforms || []) {
-      platCounts.set(p, (platCounts.get(p) || 0) + 1);
-    }
-  }
   const platEntries = Array.from(platCounts.entries()).filter(
     ([key, count]) => CORE_PLATFORM_KEYS.includes(key) || count > 0 || f.platform === key,
   );
@@ -1343,7 +2094,7 @@ function renderPillFilters() {
   if (platformsEl) {
     const allPlatBtn = `
       <button type="button" class="pill-chip pill-chip--ink${!f.platform ? ' is-selected' : ''}" data-pill-platform="">
-        全部 <span class="pill-chip__count">(${scopeAds.length})</span>
+        全部 <span class="pill-chip__count">(${scopeCount})</span>
       </button>
     `;
     const platBtns = platEntries
@@ -1364,7 +2115,11 @@ function renderPillFilters() {
 
 /* --- Sync Controls & Render All --- */
 function syncControlValues() {
-  document.getElementById('filter-search').value = state.filters.search;
+  const input = document.getElementById('filter-search');
+  if (input) {
+    input.value = state.filters.search;
+  }
+  searchController?.syncExternal(state.filters.search);
 
   for (const btn of document.querySelectorAll('.segmented__btn[data-status]')) {
     btn.classList.toggle('is-active', btn.dataset.status === state.filters.status);
@@ -1381,16 +2136,129 @@ function renderAll() {
   renderKpis();
   renderCharts();
   renderPillFilters();
-  renderProjectSuggestions();
   renderCards();
 }
 
 function bindEvents() {
-  // Search input
-  document.getElementById('filter-search').addEventListener('input', (e) => {
-    state.filters.search = e.target.value;
-    renderCards();
+  const searchInput = document.getElementById('filter-search');
+  const suggestMenu = document.getElementById('search-suggest-menu');
+  const searchWrap = document.getElementById('search-wrap');
+
+  // IME-safe debounced search input
+  searchController = createSearchInputController({
+    debounceMs: 120,
+    clearDebounceMs: 50,
+    onComposingChange: (composing) => {
+      if (composing) {
+        hideSearchSuggestions();
+      }
+    },
+    onPreviewQuery: (val) => {
+      renderSearchSuggestionPopover(val);
+    },
+    onSearch: (val) => {
+      state.filters.search = val;
+      renderCards();
+    },
   });
+
+  searchInput.addEventListener('focus', () => {
+    state.isSearchFocused = true;
+    renderSearchSuggestionPopover(searchInput.value);
+  });
+
+  searchInput.addEventListener('blur', () => {
+    state.isSearchFocused = false;
+    setTimeout(() => {
+      if (!state.isSearchFocused) {
+        hideSearchSuggestions();
+      }
+    }, 120);
+  });
+
+  searchInput.addEventListener('compositionstart', () => {
+    searchController.handleCompositionStart();
+  });
+
+  searchInput.addEventListener('compositionend', (e) => {
+    searchController.handleCompositionEnd(e.target.value);
+  });
+
+  searchInput.addEventListener('input', (e) => {
+    searchController.handleInput(e.target.value, { isComposing: Boolean(e.isComposing) });
+  });
+
+  searchInput.addEventListener('keydown', (e) => {
+    const total = state.currentSuggestions.length;
+    if (e.key === 'ArrowDown' && total > 0) {
+      e.preventDefault();
+      const nextIdx = state.activeSuggestIndex < 0 ? 0 : state.activeSuggestIndex + 1;
+      updateActiveSuggestionHighlight(nextIdx);
+      return;
+    }
+    if (e.key === 'ArrowUp' && total > 0) {
+      e.preventDefault();
+      const nextIdx = state.activeSuggestIndex <= 0 ? total - 1 : state.activeSuggestIndex - 1;
+      updateActiveSuggestionHighlight(nextIdx);
+      return;
+    }
+    if (e.key === 'Enter') {
+      if (searchController.isComposing() || e.isComposing) return;
+      if (state.activeSuggestIndex >= 0 && state.currentSuggestions[state.activeSuggestIndex]) {
+        e.preventDefault();
+        selectSearchSuggestion(state.activeSuggestIndex);
+        return;
+      }
+      hideSearchSuggestions();
+      searchController.commitNow(searchInput.value);
+      return;
+    }
+    if (e.key === 'Escape' && total > 0) {
+      e.stopPropagation();
+      hideSearchSuggestions();
+    }
+  });
+
+  suggestMenu?.addEventListener('mousedown', (e) => {
+    if (e.target.closest('[data-suggest-idx]')) {
+      e.preventDefault();
+    }
+  });
+
+  suggestMenu?.addEventListener('click', (e) => {
+    const itemBtn = e.target.closest('[data-suggest-idx]');
+    if (!itemBtn) return;
+    const idx = Number(itemBtn.dataset.suggestIdx);
+    if (!Number.isNaN(idx)) {
+      selectSearchSuggestion(idx);
+    }
+  });
+
+  document.addEventListener('mousedown', (e) => {
+    if (searchWrap && !searchWrap.contains(e.target)) {
+      state.isSearchFocused = false;
+      hideSearchSuggestions();
+    }
+  });
+
+  // Progressive batch loading & IntersectionObserver infinite scroll
+  const loadMoreBtn = document.getElementById('btn-load-more-cards');
+  const loadMoreBar = document.getElementById('cards-load-more');
+  loadMoreBtn?.addEventListener('click', () => {
+    appendNextCardBatch(LOAD_MORE_CARD_BATCH);
+  });
+  if (loadMoreBar && typeof IntersectionObserver !== 'undefined') {
+    loadMoreObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && state.renderedCardCount < state.filteredAds.length) {
+            appendNextCardBatch(LOAD_MORE_CARD_BATCH);
+          }
+        }
+      },
+      { rootMargin: '800px 0px' },
+    );
+  }
 
   // Status segmented buttons
   document.querySelectorAll('.segmented__btn[data-status]').forEach((btn) => {
@@ -1437,6 +2305,7 @@ function bindEvents() {
       project: '',
       pageId: '',
     };
+    hideSearchSuggestions();
     pushProjectUrl('', '');
     renderAll();
   };
@@ -1465,12 +2334,16 @@ function bindEvents() {
   document.getElementById('btn-load-preview').addEventListener('click', () => {
     state.previewMode = true;
     state.filters.status = 'all';
+    rebuildDatasetCaches();
     renderAll();
+    scheduleSearchIndexWarmup(getAllAds());
     showToast('已載入離線範例資料預覽完整儀表板介面');
   });
   document.getElementById('btn-exit-preview').addEventListener('click', () => {
     state.previewMode = false;
+    rebuildDatasetCaches();
     resetAllFilters();
+    scheduleSearchIndexWarmup(getAllAds());
   });
 
   // Project banner actions
@@ -1572,6 +2445,7 @@ function bindEvents() {
       state.filters.project = projLink.dataset.project || '';
       state.filters.pageId = projLink.dataset.pageId || '';
       state.filters.status = 'all';
+      hideSearchSuggestions();
       pushProjectUrl(state.filters.project, state.filters.pageId);
       renderAll();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1582,7 +2456,7 @@ function bindEvents() {
     const copyToggleBtn = e.target.closest('.js-toggle-copy');
     if (copyToggleBtn) {
       const id = copyToggleBtn.dataset.adId;
-      const ad = getAllAds().find((a) => a.ad_archive_id === id);
+      const ad = getAdById(id);
       const wrap = copyToggleBtn.closest('.ad-card__copy-wrap');
       const willExpand = !state.expandedCopyIds.has(id);
       if (willExpand) {
@@ -1609,7 +2483,7 @@ function bindEvents() {
       return;
     }
 
-    // Card favorite toggle
+    // Card favorite toggle (in-place DOM update)
     const favBtn = e.target.closest('.js-toggle-fav');
     if (favBtn) {
       const id = favBtn.dataset.adId;
@@ -1620,20 +2494,24 @@ function bindEvents() {
       }
       saveUserState();
       renderStatusBar();
-      renderCards();
+      if (state.filters.favoritesOnly) {
+        renderCards();
+      } else {
+        updateCardFavInDom(id);
+      }
       return;
     }
 
-    // Card carousel slide switcher
+    // Card carousel slide switcher (in-place DOM update)
     const slideBtn = e.target.closest('.js-card-slide');
     if (slideBtn) {
       const id = slideBtn.dataset.adId;
       const dir = Number(slideBtn.dataset.dir) || 1;
-      const ad = getAllAds().find((a) => a.ad_archive_id === id);
+      const ad = getAdById(id);
       const len = ad?.images?.length || 1;
       const cur = state.cardSlides.get(id) || 0;
       state.cardSlides.set(id, (cur + dir + len) % len);
-      renderCards();
+      updateCardSlideInDom(id);
       return;
     }
 
@@ -1674,7 +2552,7 @@ function bindEvents() {
     const modalSlide = e.target.closest('.js-modal-slide');
     if (modalSlide && state.modalAdId) {
       state.modalSlideIndex = Number(modalSlide.dataset.idx) || 0;
-      const ad = getAllAds().find((a) => a.ad_archive_id === state.modalAdId);
+      const ad = getAdById(state.modalAdId);
       if (ad) renderModalContent(ad);
     }
   });
@@ -1687,29 +2565,35 @@ function bindEvents() {
 
   document.getElementById('modal-fav-btn').addEventListener('click', () => {
     if (!state.modalAdId) return;
-    if (state.userState.favorites[state.modalAdId]) {
-      delete state.userState.favorites[state.modalAdId];
+    const id = state.modalAdId;
+    if (state.userState.favorites[id]) {
+      delete state.userState.favorites[id];
     } else {
-      state.userState.favorites[state.modalAdId] = true;
+      state.userState.favorites[id] = true;
     }
     saveUserState();
-    const ad = getAllAds().find((a) => a.ad_archive_id === state.modalAdId);
+    const ad = getAdById(id);
     if (ad) renderModalContent(ad);
     renderStatusBar();
-    renderCards();
+    if (state.filters.favoritesOnly) {
+      renderCards();
+    } else {
+      updateCardFavInDom(id);
+    }
   });
 
   document.getElementById('modal-note-input').addEventListener('input', (e) => {
     if (!state.modalAdId) return;
+    const id = state.modalAdId;
     const text = e.target.value.trim();
     if (text) {
-      state.userState.notes[state.modalAdId] = e.target.value;
+      state.userState.notes[id] = e.target.value;
     } else {
-      delete state.userState.notes[state.modalAdId];
+      delete state.userState.notes[id];
     }
-    saveUserState();
+    scheduleSaveUserState(150);
     document.getElementById('modal-save-indicator').textContent = '✓ 已自動儲存';
-    renderCards();
+    updateCardNoteInDom(id);
   });
 
   document.getElementById('modal-project-link').addEventListener('click', (e) => {
@@ -1749,6 +2633,7 @@ function bindEvents() {
   // Keyboard Escape + browser back/forward
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      hideSearchSuggestions();
       closeDetailModal();
       document.getElementById('audit-modal').classList.add('hidden');
     }
@@ -1779,7 +2664,9 @@ async function init() {
     console.warn('Failed to load static JSON files:', err);
   }
 
+  rebuildDatasetCaches();
   renderAll();
+  scheduleSearchIndexWarmup(getAllAds());
 }
 
 export {
@@ -1789,6 +2676,10 @@ export {
   parseDirectSearchIdentifiers,
   filterAdsList,
   findMatchingPendingPages,
+  createSearchInputController,
+  buildSearchSuggestionCatalog,
+  getSearchSuggestions,
+  sliceCardBatch,
 };
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
