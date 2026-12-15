@@ -1,7 +1,7 @@
 {
   "version": "3.0.0",
   "timezone": "Asia/Taipei",
-  "last_updated": "2026-12-14T23:17:03+08:00",
+  "last_updated": "2026-12-15T16:35:38+08:00",
   "media_storage_mode": "r2",
   "fb_auth_mode": "gated_only",
   "gemini_models": {
@@ -9,54 +9,56 @@
     "fallback": "gemini-3.1-flash-lite"
   },
   "counts": {
-    "total_ads": 2386,
-    "active_ads": 1856,
-    "ended_ads": 530,
-    "active_variants": 5011,
-    "unique_projects": 496,
+    "total_ads": 2446,
+    "active_ads": 1878,
+    "ended_ads": 568,
+    "active_variants": 5080,
+    "unique_projects": 500,
     "pending_queue": 0,
-    "rejected_ads_forever": 8782,
+    "rejected_ads_forever": 8893,
     "pages": {
-      "taichung_project": 374,
+      "taichung_project": 376,
       "multi_city_developer": 11,
       "manual_watchlist": 0,
       "rejected": 4,
       "requires_auth": 0,
-      "total_tracked": 385
+      "total_tracked": 387
     }
   },
   "pending_pages": [],
   "last_run": {
-    "started_at": "2026-12-14T20:04:03+08:00",
-    "finished_at": "2026-12-14T20:04:03+08:00",
-    "pages_crawled": 0,
-    "pages_skipped_dormant": 0,
-    "pages_reached_end": 0,
-    "discovery_queries_run": 0,
-    "candidates_found": 0,
-    "prefilter_rejected": 0,
-    "queued_for_gemini": 0,
-    "ads_marked_ended": 0,
+    "started_at": "2026-12-15T11:00:02+08:00",
+    "finished_at": "2026-12-15T16:35:36+08:00",
+    "pages_crawled": 362,
+    "pages_skipped_dormant": 23,
+    "pages_reached_end": 116,
+    "discovery_queries_run": 32,
+    "candidates_found": 1966,
+    "prefilter_rejected": 305,
+    "queued_for_gemini": 63,
+    "ads_marked_ended": 39,
     "fb_auth": {
       "mode": "gated_only",
       "session_valid": true,
-      "auth_pages_crawled": 0,
+      "auth_pages_crawled": 4,
       "auto_detected_gated_pages": 0,
       "auth_expired": false
     },
     "gemini_audit": {
-      "attempted": 0,
-      "approved": 0,
-      "rejected": 0,
+      "attempted": 86,
+      "approved": 60,
+      "rejected": 3,
       "prefilterCleaned": 0,
       "spamPageSkipped": 0,
       "deferredQuota": 0,
-      "errors": 0,
-      "quotaHit": false
+      "errors": 23,
+      "quotaHit": false,
+      "loops": 2,
+      "remaining": 0
     }
   },
   "audit_summary": {
-    "audited_at": "2026-12-14T23:17:02+08:00",
+    "audited_at": "2026-12-15T16:35:38+08:00",
     "moi_bound": 37,
     "moi_total": 74,
     "moi_coverage_pct": 50,
