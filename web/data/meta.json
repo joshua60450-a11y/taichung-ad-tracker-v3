@@ -1,7 +1,7 @@
 {
   "version": "3.0.0",
   "timezone": "Asia/Taipei",
-  "last_updated": "2026-12-16T16:17:10+08:00",
+  "last_updated": "2026-12-16T18:05:42+08:00",
   "media_storage_mode": "r2",
   "fb_auth_mode": "gated_only",
   "gemini_models": {
@@ -9,13 +9,13 @@
     "fallback": "gemini-3.1-flash-lite"
   },
   "counts": {
-    "total_ads": 2905,
-    "active_ads": 1856,
-    "ended_ads": 1049,
-    "active_variants": 4865,
-    "unique_projects": 526,
+    "total_ads": 2957,
+    "active_ads": 1864,
+    "ended_ads": 1093,
+    "active_variants": 4884,
+    "unique_projects": 529,
     "pending_queue": 0,
-    "rejected_ads_forever": 9216,
+    "rejected_ads_forever": 9300,
     "pages": {
       "taichung_project": 384,
       "multi_city_developer": 11,
@@ -27,27 +27,27 @@
   },
   "pending_pages": [],
   "last_run": {
-    "started_at": "2026-12-16T15:50:26+08:00",
-    "finished_at": "2026-12-16T16:17:08+08:00",
-    "pages_crawled": 360,
-    "pages_skipped_dormant": 32,
-    "pages_reached_end": 360,
+    "started_at": "2026-12-16T17:30:01+08:00",
+    "finished_at": "2026-12-16T18:05:39+08:00",
+    "pages_crawled": 359,
+    "pages_skipped_dormant": 37,
+    "pages_reached_end": 359,
     "discovery_queries_run": 32,
-    "candidates_found": 3273,
-    "prefilter_rejected": 170,
-    "queued_for_gemini": 63,
-    "ads_marked_ended": 129,
+    "candidates_found": 3075,
+    "prefilter_rejected": 177,
+    "queued_for_gemini": 58,
+    "ads_marked_ended": 44,
     "fb_auth": {
       "mode": "gated_only",
       "session_valid": true,
-      "auth_pages_crawled": 5,
+      "auth_pages_crawled": 4,
       "auto_detected_gated_pages": 0,
       "auth_expired": false
     },
     "gemini_audit": {
-      "attempted": 63,
-      "approved": 59,
-      "rejected": 4,
+      "attempted": 58,
+      "approved": 52,
+      "rejected": 6,
       "prefilterCleaned": 0,
       "spamPageSkipped": 0,
       "deferredQuota": 0,
@@ -58,7 +58,7 @@
     }
   },
   "audit_summary": {
-    "audited_at": "2026-12-16T16:17:10+08:00",
+    "audited_at": "2026-12-16T18:05:41+08:00",
     "moi_bound": 37,
     "moi_total": 74,
     "moi_coverage_pct": 50,

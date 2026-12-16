@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-16T16:10:23+08:00",
+  "updated_at": "2026-12-16T17:52:40+08:00",
   "rejected": {
     "2678894099238746": {
       "ad_archive_id": "2678894099238746",
@@ -82945,6 +82945,762 @@
       "details": "本廣告為中古屋仲介銷售物件，屬於「國雄馥花園」16年中古屋釋出，非台中市新建案，故予以排除。",
       "source": "gemini:gemini-3.5-flash-lite",
       "rejected_at": "2026-12-16T16:10:23+08:00"
+    },
+    "1428377569111240": {
+      "ad_archive_id": "1428377569111240",
+      "page_id": "100605338848141",
+      "page_name": "樂居Daniel",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"竹北\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:39:27+08:00"
+    },
+    "1502509007940156": {
+      "ad_archive_id": "1502509007940156",
+      "page_id": "100605338848141",
+      "page_name": "樂居Daniel",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"竹北\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:39:27+08:00"
+    },
+    "1869530097581108": {
+      "ad_archive_id": "1869530097581108",
+      "page_id": "927560810444644",
+      "page_name": "承煥不動產筆記｜台中房仲・不動產買賣",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"永慶不動產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:01+08:00"
+    },
+    "2297423977667445": {
+      "ad_archive_id": "2297423977667445",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:28+08:00"
+    },
+    "1606179450940776": {
+      "ad_archive_id": "1606179450940776",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:29+08:00"
+    },
+    "1658223146007805": {
+      "ad_archive_id": "1658223146007805",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:29+08:00"
+    },
+    "1067372038983559": {
+      "ad_archive_id": "1067372038983559",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:29+08:00"
+    },
+    "1101050545768935": {
+      "ad_archive_id": "1101050545768935",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:29+08:00"
+    },
+    "2299640057442643": {
+      "ad_archive_id": "2299640057442643",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:29+08:00"
+    },
+    "2695247054205509": {
+      "ad_archive_id": "2695247054205509",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:30+08:00"
+    },
+    "4526140144372400": {
+      "ad_archive_id": "4526140144372400",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:30+08:00"
+    },
+    "1428465722785679": {
+      "ad_archive_id": "1428465722785679",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:30+08:00"
+    },
+    "3647958968693160": {
+      "ad_archive_id": "3647958968693160",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:30+08:00"
+    },
+    "1833506187917304": {
+      "ad_archive_id": "1833506187917304",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:30+08:00"
+    },
+    "2614528962300422": {
+      "ad_archive_id": "2614528962300422",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:30+08:00"
+    },
+    "1017285657793071": {
+      "ad_archive_id": "1017285657793071",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:31+08:00"
+    },
+    "1577209180807475": {
+      "ad_archive_id": "1577209180807475",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:31+08:00"
+    },
+    "1692704735768441": {
+      "ad_archive_id": "1692704735768441",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:31+08:00"
+    },
+    "2200192930525459": {
+      "ad_archive_id": "2200192930525459",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:31+08:00"
+    },
+    "2008171156562024": {
+      "ad_archive_id": "2008171156562024",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:31+08:00"
+    },
+    "942140011627558": {
+      "ad_archive_id": "942140011627558",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:32+08:00"
+    },
+    "1107345685133605": {
+      "ad_archive_id": "1107345685133605",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:32+08:00"
+    },
+    "2107731206534332": {
+      "ad_archive_id": "2107731206534332",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:32+08:00"
+    },
+    "2167453170525515": {
+      "ad_archive_id": "2167453170525515",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:32+08:00"
+    },
+    "1483565310357986": {
+      "ad_archive_id": "1483565310357986",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:32+08:00"
+    },
+    "1843574573645208": {
+      "ad_archive_id": "1843574573645208",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:32+08:00"
+    },
+    "1852006825996023": {
+      "ad_archive_id": "1852006825996023",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:33+08:00"
+    },
+    "1097536239479233": {
+      "ad_archive_id": "1097536239479233",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:33+08:00"
+    },
+    "2213583559592943": {
+      "ad_archive_id": "2213583559592943",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:33+08:00"
+    },
+    "1043745908451865": {
+      "ad_archive_id": "1043745908451865",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:33+08:00"
+    },
+    "2637726926672205": {
+      "ad_archive_id": "2637726926672205",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:33+08:00"
+    },
+    "29033585722965821": {
+      "ad_archive_id": "29033585722965821",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:33+08:00"
+    },
+    "1672451473721974": {
+      "ad_archive_id": "1672451473721974",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:34+08:00"
+    },
+    "1009094111626062": {
+      "ad_archive_id": "1009094111626062",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:34+08:00"
+    },
+    "1427316302097827": {
+      "ad_archive_id": "1427316302097827",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:34+08:00"
+    },
+    "28662882866698033": {
+      "ad_archive_id": "28662882866698033",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:34+08:00"
+    },
+    "1704382397775808": {
+      "ad_archive_id": "1704382397775808",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:34+08:00"
+    },
+    "1941410736829600": {
+      "ad_archive_id": "1941410736829600",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:34+08:00"
+    },
+    "1649768260200479": {
+      "ad_archive_id": "1649768260200479",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:34+08:00"
+    },
+    "2186508502210402": {
+      "ad_archive_id": "2186508502210402",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:34+08:00"
+    },
+    "1114523758248301": {
+      "ad_archive_id": "1114523758248301",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:35+08:00"
+    },
+    "1436609578641601": {
+      "ad_archive_id": "1436609578641601",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:35+08:00"
+    },
+    "2514258609065143": {
+      "ad_archive_id": "2514258609065143",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:35+08:00"
+    },
+    "983816834341157": {
+      "ad_archive_id": "983816834341157",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:35+08:00"
+    },
+    "2732971230472719": {
+      "ad_archive_id": "2732971230472719",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:35+08:00"
+    },
+    "30047326704859027": {
+      "ad_archive_id": "30047326704859027",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:35+08:00"
+    },
+    "29072370025789845": {
+      "ad_archive_id": "29072370025789845",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:35+08:00"
+    },
+    "1467482082121579": {
+      "ad_archive_id": "1467482082121579",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:35+08:00"
+    },
+    "1450231799866406": {
+      "ad_archive_id": "1450231799866406",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:36+08:00"
+    },
+    "1832677444699597": {
+      "ad_archive_id": "1832677444699597",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:36+08:00"
+    },
+    "3239367032934673": {
+      "ad_archive_id": "3239367032934673",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:36+08:00"
+    },
+    "2667643910348075": {
+      "ad_archive_id": "2667643910348075",
+      "page_id": "2217150225178044",
+      "page_name": "台光 魚丸",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2857-4926) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:36+08:00"
+    },
+    "2532182400639697": {
+      "ad_archive_id": "2532182400639697",
+      "page_id": "1315568191641891",
+      "page_name": "富來首席",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (03-439-1888) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:42+08:00"
+    },
+    "2192456444684658": {
+      "ad_archive_id": "2192456444684658",
+      "page_id": "1375869915606015",
+      "page_name": "富來建築美學",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (竹北)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:42+08:00"
+    },
+    "1459562679498934": {
+      "ad_archive_id": "1459562679498934",
+      "page_id": "1375869915606015",
+      "page_name": "富來建築美學",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (竹北)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:42+08:00"
+    },
+    "1522252796456766": {
+      "ad_archive_id": "1522252796456766",
+      "page_id": "1375869915606015",
+      "page_name": "富來建築美學",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (竹北)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:43+08:00"
+    },
+    "1979284746384780": {
+      "ad_archive_id": "1979284746384780",
+      "page_id": "1297996133398007",
+      "page_name": "少校李桑找好房",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"永慶不動產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:45+08:00"
+    },
+    "1553335953296423": {
+      "ad_archive_id": "1553335953296423",
+      "page_id": "1558210067368236",
+      "page_name": "好房嵐得｜非看不可",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"永慶不動產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:45+08:00"
+    },
+    "1731800158361075": {
+      "ad_archive_id": "1731800158361075",
+      "page_id": "104201768372267",
+      "page_name": "國美機構",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((02) 2835-5588) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:59+08:00"
+    },
+    "1002477209213531": {
+      "ad_archive_id": "1002477209213531",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:59+08:00"
+    },
+    "2605183626615030": {
+      "ad_archive_id": "2605183626615030",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:43:59+08:00"
+    },
+    "4428011957415846": {
+      "ad_archive_id": "4428011957415846",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:00+08:00"
+    },
+    "1159896366787289": {
+      "ad_archive_id": "1159896366787289",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:00+08:00"
+    },
+    "2152765072267855": {
+      "ad_archive_id": "2152765072267855",
+      "page_id": "599985069858964",
+      "page_name": "寬心豐匯",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (草屯)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:00+08:00"
+    },
+    "1687809549657730": {
+      "ad_archive_id": "1687809549657730",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:00+08:00"
+    },
+    "29609618585354937": {
+      "ad_archive_id": "29609618585354937",
+      "page_id": "599985069858964",
+      "page_name": "寬心豐匯",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (草屯)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:00+08:00"
+    },
+    "1476432607893459": {
+      "ad_archive_id": "1476432607893459",
+      "page_id": "599985069858964",
+      "page_name": "寬心豐匯",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (草屯)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:00+08:00"
+    },
+    "3341783006006852": {
+      "ad_archive_id": "3341783006006852",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:01+08:00"
+    },
+    "1467941992072219": {
+      "ad_archive_id": "1467941992072219",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:01+08:00"
+    },
+    "1495008659364384": {
+      "ad_archive_id": "1495008659364384",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:01+08:00"
+    },
+    "2790923284639011": {
+      "ad_archive_id": "2790923284639011",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:01+08:00"
+    },
+    "40622363427410974": {
+      "ad_archive_id": "40622363427410974",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:01+08:00"
+    },
+    "1120711474290568": {
+      "ad_archive_id": "1120711474290568",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:01+08:00"
+    },
+    "2117696755600148": {
+      "ad_archive_id": "2117696755600148",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:02+08:00"
+    },
+    "1712148680623357": {
+      "ad_archive_id": "1712148680623357",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:02+08:00"
+    },
+    "1734175391752839": {
+      "ad_archive_id": "1734175391752839",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:02+08:00"
+    },
+    "955399764206243": {
+      "ad_archive_id": "955399764206243",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:02+08:00"
+    },
+    "1230073312926474": {
+      "ad_archive_id": "1230073312926474",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-16T17:44:02+08:00"
+    },
+    "1153072710849450": {
+      "ad_archive_id": "1153072710849450",
+      "page_id": "104669688759510",
+      "page_name": "左上角企劃",
+      "reason": "non_real_estate",
+      "details": "本則廣告為「左上角企劃」團隊內部訪談與員工成長故事，屬於非房地產建案產業的企業形象與幕後花絮宣傳，不符合台中市新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-16T17:44:18+08:00"
+    },
+    "1868985187589311": {
+      "ad_archive_id": "1868985187589311",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "reason": "outside_taichung",
+      "details": "本廣告為瓏山林上城苑建案，實體基地位於新北市三重區而非台中市，因此不符合台中新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-16T17:47:08+08:00"
+    },
+    "1388348406619697": {
+      "ad_archive_id": "1388348406619697",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告推案為位於台南市中西區的預售新建案「遠雄蘊合」，訴求運河親水生活與千坪大基地綠覆美學，鎖定換屋與置產族群，因基地位於外縣市故不符合台中新建案資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-16T17:48:10+08:00"
+    },
+    "2748089485607414": {
+      "ad_archive_id": "2748089485607414",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "reason": "outside_taichung",
+      "details": "本廣告建案「上城苑」實體基地位於新北市三重區，屬於外縣市建案，因不符合台中市轄區範圍規定故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-16T17:49:34+08:00"
+    },
+    "4476794602541084": {
+      "ad_archive_id": "4476794602541084",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告推案為位於台南市中西區的遠雄蘊合新案，主打星鑽特區水岸生活、27層凌空視野與2-3房高坪效格局，因基地位於台南市故不符合台中新建案資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-16T17:50:36+08:00"
+    },
+    "1173598878964677": {
+      "ad_archive_id": "1173598878964677",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本則廣告推案位於台南市中西區星鑽特區，主打運河水岸親水生活與27層地標建築，因基地位於外縣市，不符合台中市新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-16T17:52:40+08:00"
     }
   }
 }
