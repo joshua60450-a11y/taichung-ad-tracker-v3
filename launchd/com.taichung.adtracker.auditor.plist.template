@@ -35,14 +35,14 @@
     <string>__EXTRA_PATHS__:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
   </dict>
 
-  <!-- 每日台灣時間 08:00, 14:00, 20:00, 23:30 輕量排空待審佇列 (pending.json) -->
+  <!-- 每日台灣時間 10:30, 14:00, 17:00, 20:00 輕量排空待審佇列 (pending.json) -->
   <key>StartCalendarInterval</key>
   <array>
     <dict>
       <key>Hour</key>
-      <integer>8</integer>
+      <integer>10</integer>
       <key>Minute</key>
-      <integer>0</integer>
+      <integer>30</integer>
     </dict>
     <dict>
       <key>Hour</key>
@@ -52,15 +52,15 @@
     </dict>
     <dict>
       <key>Hour</key>
-      <integer>20</integer>
+      <integer>17</integer>
       <key>Minute</key>
       <integer>0</integer>
     </dict>
     <dict>
       <key>Hour</key>
-      <integer>23</integer>
+      <integer>20</integer>
       <key>Minute</key>
-      <integer>30</integer>
+      <integer>0</integer>
     </dict>
   </array>
 

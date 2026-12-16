@@ -77,7 +77,7 @@ npm run migrate-appeals
 npm run preview
 ```
 
-### 3. 一鍵設定自動推送＋安裝 macOS `launchd` 雙定時排程（爬蟲 11:00/17:30 ＋ 審核清倉 08:00/14:00/20:00/23:30）
+### 3. 一鍵設定自動推送＋安裝 macOS `launchd` 雙定時排程（爬蟲 11:00/17:30 ＋ 審核清倉 10:30/14:00/17:00/20:00）
 
 ```bash
 # 一鍵開啟 AUTO_GIT_PUSH=true、檢測背景 Git/Playwright 憑證權限、安裝雙排程並立即背景啟動一次
@@ -91,7 +91,7 @@ npm run schedule:logs
 ```
 
 排程腳本 `scripts/run-scheduled.sh` 內建：
-- **雙排程互斥鎖**：`com.taichung.adtracker`（`.cache/crawler.pid`，每日 11:00 / 17:30 全抓＋自動清倉）與 `com.taichung.adtracker.auditor`（`.cache/auditor.pid`，每日 08:00 / 14:00 / 20:00 / 23:30 專責清空待審佇列），彼此安全互斥、絕不重複撞檔
+- **雙排程互斥鎖**：`com.taichung.adtracker`（`.cache/crawler.pid`，每日 11:00 / 17:30 全抓＋自動清倉）與 `com.taichung.adtracker.auditor`（`.cache/auditor.pid`，每日 10:30 / 14:00 / 17:00 / 20:00 專責清空待審佇列），彼此安全互斥、絕不重複撞檔
 - **安全 `.env` 讀取與完整背景環境變數**（自動補齊 `HOME`、`PATH`、`SSH Keychain`、`gh` Git 憑證與 `GIT_TERMINAL_PROMPT=0`）
 - **Log 自動輪替**（超過 5 MB 自動切檔，保留最近 14 份）
 - **強制台灣時間 `Asia/Taipei`**
