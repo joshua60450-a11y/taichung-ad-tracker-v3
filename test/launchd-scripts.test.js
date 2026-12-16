@@ -71,20 +71,26 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
     const envExample = fs.readFileSync(path.join(ROOT_DIR, '.env.example'), 'utf8');
     assert.match(envExample, /^AUTO_GIT_PUSH=true$/m);
     assert.match(envExample, /^GIT_BRANCH=main$/m);
+    assert.match(envExample, /^AUTO_SYNC_MOI=true$/m);
+    assert.match(envExample, /^MOI_SYNC_INTERVAL_DAYS=7$/m);
     assert.match(envExample, /^CRAWLER_CONCURRENCY=2$/m);
-    assert.match(envExample, /^CRAWLER_DORMANT_INTERVAL_HOURS=36$/m);
+    assert.match(envExample, /^CRAWLER_DORMANT_INTERVAL_HOURS=24$/m);
+    assert.match(envExample, /^DISCOVERY_TRACK_B_BATCH=24$/m);
+    assert.match(envExample, /^DISCOVERY_TRACK_C_BATCH=24$/m);
     assert.match(envExample, /^GEMINI_DRAIN_ALL_ON_SCHEDULE=true$/m);
     assert.match(envExample, /^GEMINI_DRAIN_MAX_LOOPS=15$/m);
     assert.match(envExample, /^GEMINI_QUOTA_COOLDOWN_MS=65000$/m);
-    assert.match(envExample, /^DISCOVERY_AUTH_PROBE_MOI=false$/m);
+    assert.match(envExample, /^DISCOVERY_AUTH_PROBE_MOI=true$/m);
 
     const defCfg = getConfig({});
     assert.equal(defCfg.crawler.concurrency, 2);
-    assert.equal(defCfg.crawler.dormantIntervalHours, 36);
+    assert.equal(defCfg.crawler.dormantIntervalHours, 24);
     assert.equal(defCfg.gemini.drainAllOnSchedule, true);
     assert.equal(defCfg.gemini.drainMaxLoops, 15);
     assert.equal(defCfg.gemini.quotaCooldownMs, 65000);
-    assert.equal(defCfg.discovery.authProbeMoi, false);
+    assert.equal(defCfg.discovery.trackBBatch, 24);
+    assert.equal(defCfg.discovery.trackCBatch, 24);
+    assert.equal(defCfg.discovery.authProbeMoi, true);
 
     // Clamping & overrides
     assert.equal(getConfig({ CRAWLER_CONCURRENCY: '0' }).crawler.concurrency, 1);
@@ -96,7 +102,7 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
         GEMINI_DRAIN_ALL_ON_SCHEDULE: 'false',
         GEMINI_DRAIN_MAX_LOOPS: '25',
         GEMINI_QUOTA_COOLDOWN_MS: '0',
-        DISCOVERY_AUTH_PROBE_MOI: 'true',
+        DISCOVERY_AUTH_PROBE_MOI: 'false',
       }).crawler.dormantIntervalHours,
       0,
     );
@@ -104,12 +110,12 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
       GEMINI_DRAIN_ALL_ON_SCHEDULE: 'false',
       GEMINI_DRAIN_MAX_LOOPS: '25',
       GEMINI_QUOTA_COOLDOWN_MS: '0',
-      DISCOVERY_AUTH_PROBE_MOI: 'true',
+      DISCOVERY_AUTH_PROBE_MOI: 'false',
     });
     assert.equal(customCfg.gemini.drainAllOnSchedule, false);
     assert.equal(customCfg.gemini.drainMaxLoops, 25);
     assert.equal(customCfg.gemini.quotaCooldownMs, 0);
-    assert.equal(customCfg.discovery.authProbeMoi, true);
+    assert.equal(customCfg.discovery.authProbeMoi, false);
   });
 
   it('validates all three plist templates as well-formed XML with expected schedules and environment keys', () => {
@@ -139,11 +145,12 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
       assert.equal(plist.includes('__NODE_BIN_DIR__'), false, `${label}: invalid __NODE_BIN_DIR__ placeholder`);
     }
 
-    // Main daily crawl schedule: 11:00 and 17:30
+    // Main daily crawl schedule: 11:00, 17:30, and 21:30
     assert.ok(mainPlist.includes('<string>com.taichung.adtracker</string>'));
-    assert.ok(mainPlist.includes('<integer>11</integer>'));
-    assert.ok(mainPlist.includes('<integer>17</integer>'));
-    assert.ok(mainPlist.includes('<integer>30</integer>'));
+    const mainSlots = Array.from(
+      mainPlist.matchAll(/<key>Hour<\/key>\s*<integer>(\d+)<\/integer>\s*<key>Minute<\/key>\s*<integer>(\d+)<\/integer>/g),
+    ).map((m) => `${m[1].padStart(2, '0')}:${m[2].padStart(2, '0')}`);
+    assert.deepEqual(mainSlots, ['11:00', '17:30', '21:30']);
 
     // Auditor pending drainer schedule: 10:30, 14:00, 17:00, 20:00 with --audit-only
     assert.ok(auditorPlist.includes('<string>com.taichung.adtracker.auditor</string>'));
@@ -340,13 +347,19 @@ describe('Layer 1 Sorting, Dormant Tiering, Worker Pool & Pipeline Drain-All Int
     assert.deepEqual(sorted, ['595175873683310', 'null_crawled', 'older', 'newer']);
   });
 
-  it('isDormantPageEligibleForSkip skips only confirmed 0-ad end-of-results pages within dormantIntervalHours', () => {
+  it('isDormantPageEligibleForSkip skips only confirmed 0-ad end-of-results pages within dormantIntervalHours (default 24h)', () => {
     const now = new Date('2026-12-14T00:00:00+08:00');
     const recentDormant = {
       page_id: 'd1',
       last_active_ad_count: 0,
       last_reached_end: true,
       last_crawled_at: '2026-12-13T12:00:00+08:00', // 12h ago
+    };
+    const over24hDormant = {
+      page_id: 'd_25h',
+      last_active_ad_count: 0,
+      last_reached_end: true,
+      last_crawled_at: '2026-12-12T23:00:00+08:00', // 25h ago
     };
     const staleDormant = {
       page_id: 'd2',
@@ -367,18 +380,21 @@ describe('Layer 1 Sorting, Dormant Tiering, Worker Pool & Pipeline Drain-All Int
       last_crawled_at: '2026-12-13T12:00:00+08:00',
     };
 
-    assert.equal(isDormantPageEligibleForSkip(recentDormant, { now, dormantIntervalHours: 36 }), true);
-    assert.equal(isDormantPageEligibleForSkip(staleDormant, { now, dormantIntervalHours: 36 }), false);
-    assert.equal(isDormantPageEligibleForSkip(incompleteZero, { now, dormantIntervalHours: 36 }), false);
-    assert.equal(isDormantPageEligibleForSkip(activePage, { now, dormantIntervalHours: 36 }), false);
+    assert.equal(isDormantPageEligibleForSkip(recentDormant, { now }), true);
+    assert.equal(isDormantPageEligibleForSkip(over24hDormant, { now }), false);
+    assert.equal(isDormantPageEligibleForSkip(over24hDormant, { now, dormantIntervalHours: 36 }), true);
+    assert.equal(isDormantPageEligibleForSkip(recentDormant, { now, dormantIntervalHours: 24 }), true);
+    assert.equal(isDormantPageEligibleForSkip(staleDormant, { now, dormantIntervalHours: 24 }), false);
+    assert.equal(isDormantPageEligibleForSkip(incompleteZero, { now, dormantIntervalHours: 24 }), false);
+    assert.equal(isDormantPageEligibleForSkip(activePage, { now, dormantIntervalHours: 24 }), false);
     assert.equal(
-      isDormantPageEligibleForSkip(recentDormant, { now, dormantIntervalHours: 36, allPages: true }),
+      isDormantPageEligibleForSkip(recentDormant, { now, dormantIntervalHours: 24, allPages: true }),
       false,
     );
     assert.equal(
       isDormantPageEligibleForSkip(recentDormant, {
         now,
-        dormantIntervalHours: 36,
+        dormantIntervalHours: 24,
         targetPageIds: ['d1'],
       }),
       false,
@@ -617,5 +633,138 @@ describe('Layer 1 Sorting, Dormant Tiering, Worker Pool & Pipeline Drain-All Int
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it('run-scheduled.sh runs weekly non-blocking sync-moi.js --optional gated by AUTO_SYNC_MOI and last-moi-sync-at.txt', () => {
+    const scriptText = fs.readFileSync(path.join(ROOT_DIR, 'scripts/run-scheduled.sh'), 'utf8');
+    assert.ok(scriptText.includes('sync-moi.js --optional'));
+    assert.ok(scriptText.includes('AUTO_SYNC_MOI'));
+    assert.ok(scriptText.includes('MOI_SYNC_INTERVAL_DAYS'));
+    assert.ok(scriptText.includes('last-moi-sync-at.txt'));
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-sched-moi-'));
+    try {
+      const binDir = path.join(tmpDir, 'bin');
+      const scriptsDir = path.join(tmpDir, 'scripts');
+      const cacheDir = path.join(tmpDir, '.cache');
+      const callsLog = path.join(tmpDir, 'calls.log');
+      const stampPath = path.join(cacheDir, 'last-moi-sync-at.txt');
+
+      fs.mkdirSync(binDir, { recursive: true });
+      fs.mkdirSync(scriptsDir, { recursive: true });
+      fs.mkdirSync(cacheDir, { recursive: true });
+
+      fs.copyFileSync(
+        path.join(ROOT_DIR, 'scripts/run-scheduled.sh'),
+        path.join(scriptsDir, 'run-scheduled.sh'),
+      );
+
+      const stubNodePath = path.join(binDir, 'node');
+      fs.writeFileSync(
+        stubNodePath,
+        `#!/usr/bin/env bash
+if [[ "$1" == "-v" ]]; then
+  echo "v22.0.0"
+  exit 0
+fi
+echo "node $*" >> "${callsLog}"
+if [[ "$1" == "src/cli/sync-moi.js" && "\${MOI_FAIL:-0}" == "1" ]]; then
+  exit 1
+fi
+exit 0
+`,
+        'utf8',
+      );
+      fs.chmodSync(stubNodePath, 0o755);
+
+      const stubNpmPath = path.join(binDir, 'npm');
+      fs.writeFileSync(
+        stubNpmPath,
+        `#!/usr/bin/env bash
+echo "npm $*" >> "${callsLog}"
+exit 0
+`,
+        'utf8',
+      );
+      fs.chmodSync(stubNpmPath, 0o755);
+
+      fs.writeFileSync(path.join(tmpDir, '.env'), 'AUTO_GIT_PUSH=false\nMOI_SYNC_INTERVAL_DAYS=7\n', 'utf8');
+
+      const runEnv = {
+        ...process.env,
+        PATH: `${binDir}:${process.env.PATH || ''}`,
+      };
+      delete runEnv.AUTO_SYNC_MOI;
+      delete runEnv.MOI_SYNC_INTERVAL_DAYS;
+      delete runEnv.FORCE_MOI_SYNC;
+
+      // 1. Missing stamp -> runs sync-moi --optional (non-blocking even if it returns 1) and writes epoch stamp
+      const out1 = execFileSync('bash', ['scripts/run-scheduled.sh'], {
+        cwd: tmpDir,
+        env: { ...runEnv, MOI_FAIL: '1' },
+        encoding: 'utf8',
+      });
+      assert.ok(out1.includes('[MOI] 執行每週自動內政部備查清冊同步 (sync-moi --optional)...'));
+      assert.ok(fs.existsSync(stampPath), 'Expected last-moi-sync-at.txt to be created');
+      const stamp1 = Number.parseInt(fs.readFileSync(stampPath, 'utf8').trim(), 10);
+      assert.ok(Number.isFinite(stamp1) && stamp1 > 0);
+
+      let calls = fs.readFileSync(callsLog, 'utf8').trim().split('\n');
+      assert.equal(calls.filter((l) => l.includes('sync-moi.js --optional')).length, 1);
+      assert.ok(calls.some((l) => l.includes('crawl.js --drain-all')));
+
+      // 2. Fresh stamp -> skips sync-moi
+      fs.writeFileSync(callsLog, '', 'utf8');
+      const out2 = execFileSync('bash', ['scripts/run-scheduled.sh'], {
+        cwd: tmpDir,
+        env: runEnv,
+        encoding: 'utf8',
+      });
+      assert.equal(out2.includes('[MOI] 執行每週自動內政部備查清冊同步'), false);
+      calls = fs.readFileSync(callsLog, 'utf8').trim().split('\n');
+      assert.equal(calls.filter((l) => l.includes('sync-moi.js --optional')).length, 0);
+
+      // 3. Stale stamp (>= 7 days) -> runs sync-moi again and updates stamp
+      fs.writeFileSync(stampPath, `${Math.floor(Date.now() / 1000) - 8 * 86400}\n`, 'utf8');
+      fs.writeFileSync(callsLog, '', 'utf8');
+      const out3 = execFileSync('bash', ['scripts/run-scheduled.sh'], {
+        cwd: tmpDir,
+        env: runEnv,
+        encoding: 'utf8',
+      });
+      assert.ok(out3.includes('[MOI] 執行每週自動內政部備查清冊同步'));
+      calls = fs.readFileSync(callsLog, 'utf8').trim().split('\n');
+      assert.equal(calls.filter((l) => l.includes('sync-moi.js --optional')).length, 1);
+
+      // 4. FORCE_MOI_SYNC=true -> runs even with fresh stamp
+      fs.writeFileSync(callsLog, '', 'utf8');
+      execFileSync('bash', ['scripts/run-scheduled.sh'], {
+        cwd: tmpDir,
+        env: { ...runEnv, FORCE_MOI_SYNC: 'true' },
+        encoding: 'utf8',
+      });
+      calls = fs.readFileSync(callsLog, 'utf8').trim().split('\n');
+      assert.equal(calls.filter((l) => l.includes('sync-moi.js --optional')).length, 1);
+
+      // 5. AUTO_SYNC_MOI=false in .env -> skips even when stamp missing
+      fs.unlinkSync(stampPath);
+      fs.writeFileSync(
+        path.join(tmpDir, '.env'),
+        'AUTO_GIT_PUSH=false\nAUTO_SYNC_MOI=false\n',
+        'utf8',
+      );
+      fs.writeFileSync(callsLog, '', 'utf8');
+      execFileSync('bash', ['scripts/run-scheduled.sh'], {
+        cwd: tmpDir,
+        env: runEnv,
+        encoding: 'utf8',
+      });
+      calls = fs.readFileSync(callsLog, 'utf8').trim().split('\n');
+      assert.equal(calls.filter((l) => l.includes('sync-moi.js --optional')).length, 0);
+      assert.equal(fs.existsSync(stampPath), false);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });
+
 

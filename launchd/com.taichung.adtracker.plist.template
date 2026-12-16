@@ -34,7 +34,7 @@
     <string>__EXTRA_PATHS__:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
   </dict>
 
-  <!-- 預設每日台灣時間 11:00 與 17:30 自動執行 -->
+  <!-- 預設每日台灣時間 11:00、17:30 與 21:30 自動執行 -->
   <key>StartCalendarInterval</key>
   <array>
     <dict>
@@ -46,6 +46,12 @@
     <dict>
       <key>Hour</key>
       <integer>17</integer>
+      <key>Minute</key>
+      <integer>30</integer>
+    </dict>
+    <dict>
+      <key>Hour</key>
+      <integer>21</integer>
       <key>Minute</key>
       <integer>30</integer>
     </dict>

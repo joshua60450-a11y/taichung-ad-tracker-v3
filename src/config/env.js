@@ -71,7 +71,7 @@ export function getConfig(env = process.env) {
 
   const parsedDormantHours = Number.parseFloat(String(env.CRAWLER_DORMANT_INTERVAL_HOURS ?? ''));
   const dormantIntervalHours =
-    Number.isFinite(parsedDormantHours) && parsedDormantHours >= 0 ? parsedDormantHours : 36;
+    Number.isFinite(parsedDormantHours) && parsedDormantHours >= 0 ? parsedDormantHours : 24;
 
   const parsedDrainMaxLoops = Number.parseInt(String(env.GEMINI_DRAIN_MAX_LOOPS ?? ''), 10);
   const drainMaxLoops =
@@ -143,9 +143,9 @@ export function getConfig(env = process.env) {
     },
     discovery: {
       trackABatch: Number.parseInt(env.DISCOVERY_TRACK_A_BATCH || '15', 10) || 15,
-      trackBBatch: Number.parseInt(env.DISCOVERY_TRACK_B_BATCH || '16', 10) || 16,
-      trackCBatch: Number.parseInt(env.DISCOVERY_TRACK_C_BATCH || '16', 10) || 16,
-      authProbeMoi: (env.DISCOVERY_AUTH_PROBE_MOI || 'false').trim().toLowerCase() === 'true',
+      trackBBatch: Number.parseInt(env.DISCOVERY_TRACK_B_BATCH || '24', 10) || 24,
+      trackCBatch: Number.parseInt(env.DISCOVERY_TRACK_C_BATCH || '24', 10) || 24,
+      authProbeMoi: (env.DISCOVERY_AUTH_PROBE_MOI || 'true').trim().toLowerCase() !== 'false',
     },
   };
 }

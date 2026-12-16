@@ -13,6 +13,7 @@ import {
 } from '../src/discovery/track-a-moi.js';
 import { buildTrackBQueries } from '../src/discovery/track-b-developers.js';
 import {
+  DEFAULT_RADAR_MAX_SCROLLS,
   EVERY_RUN_RADAR_QUERIES,
   buildFullTrackCPool,
   buildRadarQueries,
@@ -150,17 +151,42 @@ describe('4-Track Discovery & profile.php?id=615... Reverse Lookup', () => {
     assert.equal(escapedJson.pageId, '200099887766');
   });
 
-  it('buildRadarQueries returns 6 shallow-scroll radar queries and deduplicates against current Track C batch', () => {
+  it('buildRadarQueries returns 16 radar queries with DEFAULT_RADAR_MAX_SCROLLS (14), supports custom maxScrolls, and deduplicates against Track C batch', () => {
+    assert.equal(DEFAULT_RADAR_MAX_SCROLLS, 14);
+    assert.equal(EVERY_RUN_RADAR_QUERIES.length, 16);
+
     const radar = buildRadarQueries();
-    assert.equal(radar.length, 6);
+    assert.equal(radar.length, 16);
+    assert.equal(radar.length, EVERY_RUN_RADAR_QUERIES.length);
     assert.deepEqual(
       radar.map((q) => q.query),
       [...EVERY_RUN_RADAR_QUERIES],
     );
-    assert.ok(radar.every((q) => q.track === 'track_c_radar' && q.maxScrolls === 8));
+    assert.ok(radar.every((q) => q.track === 'track_c_radar' && q.maxScrolls === 14));
+    assert.ok(radar.every((q) => q.maxScrolls === DEFAULT_RADAR_MAX_SCROLLS));
+
+    const queries = radar.map((q) => q.query);
+    for (const expected of [
+      '台中 接待會館',
+      '台中 接待中心',
+      '台中 預約鑑賞',
+      '台中 預售',
+      '十四期 預約',
+      '14期 預約',
+      '十三期 預約',
+      '水湳 預約',
+      '機捷 預約',
+      '七期 預約',
+    ]) {
+      assert.ok(queries.includes(expected), `Radar queries missing ${expected}`);
+    }
+
+    const customScrolls = buildRadarQueries({ maxScrolls: 12 });
+    assert.equal(customScrolls.length, EVERY_RUN_RADAR_QUERIES.length);
+    assert.ok(customScrolls.every((q) => q.track === 'track_c_radar' && q.maxScrolls === 12));
 
     const deduped = buildRadarQueries({ excludeQueries: ['04-2 接待會館', '04-2 接待中心'] });
-    assert.equal(deduped.length, 4);
+    assert.equal(deduped.length, EVERY_RUN_RADAR_QUERIES.length - 2);
     assert.ok(!deduped.some((q) => q.query === '04-2 接待會館' || q.query === '04-2 接待中心'));
   });
 

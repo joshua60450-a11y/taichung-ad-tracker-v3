@@ -3,12 +3,19 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  buildFreshnessIndex,
   buildSearchSuggestionCatalog,
+  computeTodayDiscoverySummary,
   createSearchInputController,
   deriveDeveloperStem,
   filterAdsList,
   findMatchingPendingPages,
+  getAdObservedTimestampMs,
+  getAdProjectKey,
   getSearchSuggestions,
+  isAdNewToday,
+  isAdRecent3Days,
+  isDebutProjectAd,
   normalizeSearchText,
   sliceCardBatch,
   stripSearchPunctuation,
@@ -20,6 +27,7 @@ const BASE_FILTERS = {
   district: '',
   platform: '',
   appeal: '',
+  freshness: '',
   sort: 'newest',
   favoritesOnly: false,
   project: '',
@@ -422,3 +430,257 @@ describe('Dashboard Search, Developer-Stem Aliases, URL Lookup & Pending Visibil
     assert.deepEqual(sliceCardBatch(items, 3157, 36), []);
   });
 });
+
+describe('Today New-Launch, Debut Project Freshness & UI Markup', () => {
+  const NOW = new Date('2026-12-16T18:00:00+08:00');
+
+  it('extracts observed timestamps with fallback order and computes project keys cleanly', () => {
+    assert.equal(
+      getAdObservedTimestampMs({
+        first_seen_at: '2026-12-16T12:00:00+08:00',
+        start_date: '2026-12-10',
+        audited_at: '2026-12-11T00:00:00+08:00',
+      }),
+      Date.parse('2026-12-16T12:00:00+08:00'),
+    );
+
+    assert.equal(
+      getAdObservedTimestampMs({
+        first_seen_at: '',
+        start_date: '2026-12-15',
+        audited_at: '2026-12-16T09:00:00+08:00',
+      }),
+      Date.parse('2026-12-15T00:00:00+08:00'),
+    );
+
+    assert.equal(
+      getAdObservedTimestampMs({
+        first_seen_at: 'not-a-date',
+        start_date: '',
+        audited_at: '2026-12-16T09:30:00+08:00',
+      }),
+      Date.parse('2026-12-16T09:30:00+08:00'),
+    );
+
+    assert.ok(Number.isNaN(getAdObservedTimestampMs({})));
+    assert.equal(
+      getAdProjectKey({ page_id: 12345, project_name: '森嶼十四', page_name: '粉專名' }),
+      '12345::森嶼十四',
+    );
+    assert.equal(
+      getAdProjectKey({ page_id: '12345', page_name: '粉專名' }),
+      '12345::粉專名',
+    );
+  });
+
+  it('builds freshness index across active+ended ads, distinguishes debut vs old-project new ads, and computes summary', () => {
+    const fixtureAds = [
+      // Old project with an ended ad 20 days ago + a brand-new active ad 4 hours ago -> NOT debut!
+      {
+        ad_archive_id: 'old_ended',
+        page_id: 'p_old',
+        project_name: '老牌名宅',
+        district: '西屯區',
+        status: 'ended',
+        start_date: '2026-11-20',
+        first_seen_at: '2026-11-26T10:00:00+08:00',
+      },
+      {
+        ad_archive_id: 'old_new_today',
+        page_id: 'p_old',
+        project_name: '老牌名宅',
+        district: '西屯區',
+        status: 'active',
+        start_date: '2026-12-16',
+        first_seen_at: '2026-12-16T14:00:00+08:00', // 4h ago
+      },
+      // Debut project A: two active ads, earliest 5h ago (newest debut project)
+      {
+        ad_archive_id: 'debut_a1',
+        page_id: 'p_debut_a',
+        project_name: '首發新案A',
+        district: '北屯區',
+        status: 'active',
+        start_date: '2026-12-16',
+        first_seen_at: '2026-12-16T13:00:00+08:00', // 5h ago
+      },
+      {
+        ad_archive_id: 'debut_a2',
+        page_id: 'p_debut_a',
+        project_name: '首發新案A',
+        district: '北屯區',
+        status: 'active',
+        start_date: '2026-12-16',
+        first_seen_at: '2026-12-16T16:30:00+08:00', // 1.5h ago
+      },
+      // Debut project B: active ad 40h ago -> within 72h, NOT within 24h
+      {
+        ad_archive_id: 'debut_b1',
+        page_id: 'p_debut_b',
+        project_name: '首發新案B',
+        district: '南屯區',
+        status: 'active',
+        start_date: '2026-12-15',
+        first_seen_at: '2026-12-15T02:00:00+08:00', // 40h ago
+      },
+      // Ended-only debut project should NOT appear in active discovery summary
+      {
+        ad_archive_id: 'debut_ended_only',
+        page_id: 'p_debut_ended',
+        project_name: '秒下架案',
+        district: '東區',
+        status: 'ended',
+        start_date: '2026-12-16',
+        first_seen_at: '2026-12-16T15:00:00+08:00', // 3h ago
+      },
+      // Active stale ad (10 days ago)
+      {
+        ad_archive_id: 'stale_active',
+        page_id: '999000111',
+        project_name: '長青舊案',
+        district: '烏日區',
+        status: 'active',
+        start_date: '2026-12-01',
+        first_seen_at: '2026-12-06T12:00:00+08:00',
+      },
+    ];
+
+    const { projectEarliestMs } = buildFreshnessIndex(fixtureAds, NOW);
+    assert.equal(
+      projectEarliestMs.get('p_old::老牌名宅'),
+      Date.parse('2026-11-26T10:00:00+08:00'),
+    );
+
+    assert.equal(isAdNewToday(fixtureAds[1], NOW), true);
+    assert.equal(isAdRecent3Days(fixtureAds[1], NOW), true);
+    assert.equal(isDebutProjectAd(fixtureAds[1], projectEarliestMs, NOW), false);
+
+    assert.equal(isAdNewToday(fixtureAds[4], NOW), false);
+    assert.equal(isAdRecent3Days(fixtureAds[4], NOW), true);
+    assert.equal(isDebutProjectAd(fixtureAds[4], projectEarliestMs, NOW), true);
+
+    const summary = computeTodayDiscoverySummary(fixtureAds, NOW);
+    assert.equal(summary.today24hCount, 3); // old_new_today + debut_a1 + debut_a2
+    assert.equal(summary.recent3dCount, 4); // + debut_b1
+    assert.equal(summary.debutAdsCount, 3); // debut_a1 + debut_a2 + debut_b1 (excludes old_new_today & ended)
+    assert.equal(summary.debutProjects.length, 2);
+    assert.deepEqual(summary.debutProjects[0], {
+      projectName: '首發新案A',
+      pageId: 'p_debut_a',
+      district: '北屯區',
+      adCount: 2,
+      earliestMs: Date.parse('2026-12-16T13:00:00+08:00'),
+    });
+    assert.deepEqual(summary.debutProjects[1], {
+      projectName: '首發新案B',
+      pageId: 'p_debut_b',
+      district: '南屯區',
+      adCount: 1,
+      earliestMs: Date.parse('2026-12-15T02:00:00+08:00'),
+    });
+
+    // filterAdsList freshness modes: old project adding a new ad today matches today_24h & recent_3d, NOT debut_project
+    const todayHits = filterAdsList(
+      fixtureAds,
+      { ...BASE_FILTERS, freshness: 'today_24h' },
+      { now: NOW },
+    ).map((a) => a.ad_archive_id);
+    assert.ok(todayHits.includes('old_new_today'));
+    assert.ok(todayHits.includes('debut_a1'));
+    assert.ok(todayHits.includes('debut_a2'));
+    assert.equal(todayHits.length, 3);
+
+    const recent3dHits = filterAdsList(
+      fixtureAds,
+      { ...BASE_FILTERS, freshness: 'recent_3d' },
+      { now: NOW },
+    ).map((a) => a.ad_archive_id);
+    assert.ok(recent3dHits.includes('old_new_today'));
+    assert.ok(recent3dHits.includes('debut_b1'));
+    assert.equal(recent3dHits.length, 4);
+
+    const debutHits = filterAdsList(
+      fixtureAds,
+      { ...BASE_FILTERS, freshness: 'debut_project' },
+      { now: NOW },
+    ).map((a) => a.ad_archive_id);
+    assert.ok(!debutHits.includes('old_new_today'));
+    assert.deepEqual(debutHits.sort(), ['debut_a1', 'debut_a2', 'debut_b1']);
+
+    // Direct Meta URL lookup ignores freshness filter
+    const urlHits = filterAdsList(
+      fixtureAds,
+      {
+        ...BASE_FILTERS,
+        freshness: 'debut_project',
+        search: 'https://www.facebook.com/ads/library/?view_all_page_id=999000111',
+      },
+      { now: NOW },
+    );
+    assert.deepEqual(urlHits.map((a) => a.ad_archive_id), ['stale_active']);
+  });
+
+  it('breaks newest sort start_date ties using first_seen_at descending', () => {
+    const ads = [
+      {
+        ad_archive_id: 'same_day_early',
+        status: 'active',
+        start_date: '2026-12-16',
+        first_seen_at: '2026-12-16T09:00:00+08:00',
+      },
+      {
+        ad_archive_id: 'prev_day_late',
+        status: 'active',
+        start_date: '2026-12-15',
+        first_seen_at: '2026-12-16T22:00:00+08:00',
+      },
+      {
+        ad_archive_id: 'same_day_latest_utc',
+        status: 'active',
+        start_date: '2026-12-16',
+        first_seen_at: '2026-12-16T11:30:00Z', // 19:30+08:00
+      },
+      {
+        ad_archive_id: 'same_day_mid',
+        status: 'active',
+        start_date: '2026-12-16',
+        first_seen_at: '2026-12-16T15:00:00+08:00',
+      },
+      {
+        ad_archive_id: 'same_day_no_ts',
+        status: 'active',
+        start_date: '2026-12-16',
+      },
+    ];
+
+    const sortedIds = filterAdsList(ads, { ...BASE_FILTERS, sort: 'newest' }).map(
+      (a) => a.ad_archive_id,
+    );
+    assert.deepEqual(sortedIds, [
+      'same_day_latest_utc',
+      'same_day_mid',
+      'same_day_early',
+      'same_day_no_ts',
+      'prev_day_late',
+    ]);
+  });
+
+  it('includes #fresh-banner, #pill-group-freshness, CLI track hint, and non-overlapping badge CSS', () => {
+    const html = fs.readFileSync(path.resolve('web/index.html'), 'utf8');
+    const css = fs.readFileSync(path.resolve('web/styles.css'), 'utf8');
+
+    assert.ok(html.includes('id="fresh-banner"'));
+    assert.ok(html.includes('id="pill-group-freshness"'));
+    assert.ok(html.includes('npm run track --'));
+    assert.ok(
+      html.indexOf('id="project-banner"') < html.indexOf('id="fresh-banner"') &&
+        html.indexOf('id="fresh-banner"') < html.indexOf('class="kpi-grid"'),
+      'Expected #fresh-banner between #project-banner and .kpi-grid',
+    );
+    assert.ok(css.includes('.card-float-left'));
+    assert.ok(css.includes('.card-float-left .status-badge-float'));
+    assert.ok(css.includes('.fresh-badge-float--debut'));
+    assert.ok(css.includes('.fresh-badge-float--today'));
+  });
+});
+
