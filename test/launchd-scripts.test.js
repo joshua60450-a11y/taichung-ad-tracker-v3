@@ -145,14 +145,13 @@ describe('macOS launchd Schedule Scripts & Background Environment Hardening', ()
     assert.ok(mainPlist.includes('<integer>17</integer>'));
     assert.ok(mainPlist.includes('<integer>30</integer>'));
 
-    // Auditor pending drainer schedule: 08:00, 14:00, 20:00, 23:30 with --audit-only
+    // Auditor pending drainer schedule: 10:30, 14:00, 17:00, 20:00 with --audit-only
     assert.ok(auditorPlist.includes('<string>com.taichung.adtracker.auditor</string>'));
     assert.ok(auditorPlist.includes('<string>--audit-only</string>'));
-    assert.ok(auditorPlist.includes('<integer>8</integer>'));
-    assert.ok(auditorPlist.includes('<integer>14</integer>'));
-    assert.ok(auditorPlist.includes('<integer>20</integer>'));
-    assert.ok(auditorPlist.includes('<integer>23</integer>'));
-    assert.ok(auditorPlist.includes('<integer>30</integer>'));
+    const auditorSlots = Array.from(
+      auditorPlist.matchAll(/<key>Hour<\/key>\s*<integer>(\d+)<\/integer>\s*<key>Minute<\/key>\s*<integer>(\d+)<\/integer>/g),
+    ).map((m) => `${m[1].padStart(2, '0')}:${m[2].padStart(2, '0')}`);
+    assert.deepEqual(auditorSlots, ['10:30', '14:00', '17:00', '20:00']);
     assert.ok(auditorPlist.includes('auditor.stdout.log'));
     assert.ok(auditorPlist.includes('auditor.stderr.log'));
 

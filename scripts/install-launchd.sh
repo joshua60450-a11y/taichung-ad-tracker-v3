@@ -187,7 +187,7 @@ install_agent_plist \
 install_agent_plist \
   "${AUDITOR_LABEL}" \
   "${PROJECT_DIR}/launchd/com.taichung.adtracker.auditor.plist.template" \
-  "每日台灣時間 08:00、14:00、20:00 與 23:30（輕量 --audit-only --drain-all）"
+  "每日台灣時間 10:30、14:00、17:00 與 20:00（輕量 --audit-only --drain-all）"
 
 install_agent_plist \
   "${HEALER_LABEL}" \
