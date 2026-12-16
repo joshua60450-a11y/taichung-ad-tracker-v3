@@ -208,6 +208,45 @@ else
   DRAIN_ALL_ON_SCHEDULE="$(read_env_var GEMINI_DRAIN_ALL_ON_SCHEDULE true)"
   DRAIN_ALL_LOWER="$(printf '%s' "${DRAIN_ALL_ON_SCHEDULE}" | tr '[:upper:]' '[:lower:]')"
   log "=== 排程開始執行 [full, drain_all=${DRAIN_ALL_LOWER}] (PID=$$, Node=$(node -v 2>/dev/null || echo 'missing')) ==="
+
+  if [[ -z "${AUTO_SYNC_MOI:-}" ]]; then
+    AUTO_SYNC_MOI="$(read_env_var AUTO_SYNC_MOI true)"
+  fi
+  AUTO_SYNC_MOI_LOWER="$(printf '%s' "${AUTO_SYNC_MOI}" | tr '[:upper:]' '[:lower:]')"
+  if [[ -z "${MOI_SYNC_INTERVAL_DAYS:-}" ]]; then
+    MOI_SYNC_INTERVAL_DAYS="$(read_env_var MOI_SYNC_INTERVAL_DAYS 7)"
+  fi
+  if ! [[ "${MOI_SYNC_INTERVAL_DAYS}" =~ ^[1-9][0-9]*$ ]]; then
+    MOI_SYNC_INTERVAL_DAYS=7
+  fi
+  FORCE_MOI_SYNC_LOWER="$(printf '%s' "${FORCE_MOI_SYNC:-$(read_env_var FORCE_MOI_SYNC false)}" | tr '[:upper:]' '[:lower:]')"
+  MOI_STAMP_FILE="${CACHE_DIR}/last-moi-sync-at.txt"
+  if [[ "${AUTO_SYNC_MOI_LOWER}" != "false" ]]; then
+    SHOULD_SYNC_MOI=false
+    NOW_EPOCH="$(date +%s)"
+    if [[ "${FORCE_MOI_SYNC_LOWER}" == "true" ]]; then
+      SHOULD_SYNC_MOI=true
+    elif [[ ! -f "${MOI_STAMP_FILE}" ]]; then
+      SHOULD_SYNC_MOI=true
+    else
+      LAST_MOI_EPOCH="$(tr -d '[:space:]' < "${MOI_STAMP_FILE}" 2>/dev/null || true)"
+      if ! [[ "${LAST_MOI_EPOCH}" =~ ^[0-9]+$ ]]; then
+        SHOULD_SYNC_MOI=true
+      else
+        MOI_INTERVAL_SEC=$((MOI_SYNC_INTERVAL_DAYS * 86400))
+        if (( NOW_EPOCH - 10#${LAST_MOI_EPOCH} >= MOI_INTERVAL_SEC )); then
+          SHOULD_SYNC_MOI=true
+        fi
+      fi
+    fi
+
+    if [[ "${SHOULD_SYNC_MOI}" == "true" ]]; then
+      log "[MOI] 執行每週自動內政部備查清冊同步 (sync-moi --optional)..."
+      node src/cli/sync-moi.js --optional >> "${MAIN_LOG}" 2>&1 || true
+      date +%s > "${MOI_STAMP_FILE}"
+    fi
+  fi
+
   if [[ "${DRAIN_ALL_LOWER}" != "false" ]]; then
     if node src/cli/crawl.js --drain-all >> "${MAIN_LOG}" 2>&1; then
       log "✓ node src/cli/crawl.js --drain-all 執行成功"

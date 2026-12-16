@@ -31,7 +31,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 export function isDormantPageEligibleForSkip(
   pageRec,
-  { now = new Date(), dormantIntervalHours = 36, allPages = false, targetPageIds = null } = {},
+  { now = new Date(), dormantIntervalHours = 24, allPages = false, targetPageIds = null } = {},
 ) {
   if (!pageRec || allPages) return false;
   if (Array.isArray(targetPageIds) && targetPageIds.length > 0) return false;
@@ -906,7 +906,7 @@ export async function runPipeline(config, options = {}) {
 
         const sortedPages = sortLayer1Pages(activePages);
         const nowForTiering = new Date();
-        const dormantIntervalHours = config.crawler?.dormantIntervalHours ?? 36;
+        const dormantIntervalHours = config.crawler?.dormantIntervalHours ?? 24;
         const pagesToCrawl = [];
         let skippedDormantCount = 0;
 
@@ -1189,7 +1189,7 @@ export async function runPipeline(config, options = {}) {
             })
           : { queries: [], nextCursor: discoveryState.track_c_cursor };
 
-        // On normal scheduled runs, prepend the 6 high-hit real-time radar queries (shallow scroll = 8)
+        // On normal scheduled runs, prepend the expanded 16 high-hit real-time radar queries (scroll = 14)
         // excluding any keyword already scheduled in this run's deep Track C rotation batch.
         const radarQueries = !fullSweep
           ? buildRadarQueries({ excludeQueries: trackC.queries.map((q) => q.query) })
@@ -1214,6 +1214,8 @@ export async function runPipeline(config, options = {}) {
         let curB = discoveryState.track_b_cursor;
         let curC = discoveryState.track_c_cursor;
         const unboundACount = Math.max(1, trackA.totalUnbound || 1);
+        let discoveryAuthProbesUsed = 0;
+        const MAX_DISCOVERY_AUTH_PROBES = 15;
 
         for (let qIdx = 0; qIdx < allQueries.length; qIdx += 1) {
           const qItem = allQueries[qIdx];
@@ -1259,13 +1261,17 @@ export async function runPipeline(config, options = {}) {
 
             if (
               config.discovery?.authProbeMoi &&
-              qItem.track === 'track_a_moi' &&
               fbAuthCfg.mode === 'gated_only' &&
               authAvailable &&
               !authSessionExpired &&
+              discoveryAuthProbesUsed < MAX_DISCOVERY_AUTH_PROBES &&
               res.ads.length === 0 &&
-              !res.error
+              !res.error &&
+              (qItem.track === 'track_a_moi' ||
+                (qItem.track === 'track_b_developers' &&
+                  qItem.hint?.suggestedCategory === 'multi_city_developer'))
             ) {
+              discoveryAuthProbesUsed += 1;
               const authProbeRes = await crawlAuthSerialized({
                 query: qItem.query,
                 activeStatus: 'active',

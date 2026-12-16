@@ -191,10 +191,13 @@ export function buildFullTrackCPool() {
   return pool;
 }
 
+export const DEFAULT_RADAR_MAX_SCROLLS = 14;
+
 /**
- * High-hit, low-noise Taichung new-housing radar queries executed on EVERY scheduled run
- * (shallow scroll depth = 8) so newly launched Taichung projects are discovered within 12 hours
- * instead of waiting 4–5 days for the full Track C pool to rotate back around.
+ * 16 high-hit, low-noise Taichung new-housing radar queries (landline/0800 prefixes plus
+ * Taichung citywide and key redevelopment-zone terms) executed on EVERY scheduled run
+ * (default scroll depth = 14) so newly launched Taichung projects are discovered same-day
+ * instead of waiting days for the full Track C pool to rotate back around.
  */
 export const EVERY_RUN_RADAR_QUERIES = Object.freeze([
   '04-2 接待會館',
@@ -203,15 +206,28 @@ export const EVERY_RUN_RADAR_QUERIES = Object.freeze([
   '04-2 貴賓專線',
   '(04)2 預約',
   '0800 台中 預約',
+  '台中 接待會館',
+  '台中 接待中心',
+  '台中 預約鑑賞',
+  '台中 預售',
+  '十四期 預約',
+  '14期 預約',
+  '十三期 預約',
+  '水湳 預約',
+  '機捷 預約',
+  '七期 預約',
 ]);
 
-export function buildRadarQueries({ excludeQueries = [] } = {}) {
+export function buildRadarQueries({
+  excludeQueries = [],
+  maxScrolls = DEFAULT_RADAR_MAX_SCROLLS,
+} = {}) {
   const excluded = new Set(excludeQueries);
   return EVERY_RUN_RADAR_QUERIES.filter((q) => !excluded.has(q)).map((q) => ({
     track: 'track_c_radar',
     subtype: 'radar',
     query: q,
-    maxScrolls: 8,
+    maxScrolls,
     hint: {},
   }));
 }

@@ -16,6 +16,7 @@
     "sync-moi": "node src/cli/sync-moi.js",
     "catchup": "bash scripts/run-catchup.sh",
     "add-page": "node src/cli/add-page.js",
+    "track": "node src/cli/track.js",
     "fb-login": "node src/cli/fb-login.js",
     "audit": "node src/cli/audit.js",
     "migrate-r2": "node src/cli/migrate-r2.js",

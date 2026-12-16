@@ -182,7 +182,7 @@ install_agent_plist() {
 install_agent_plist \
   "${LABEL}" \
   "${PROJECT_DIR}/launchd/com.taichung.adtracker.plist.template" \
-  "每日台灣時間 11:00 與 17:30（全量抓取＋排空待審佇列）"
+  "每日台灣時間 11:00、17:30 與 21:30（全量抓取＋排空待審佇列）"
 
 install_agent_plist \
   "${AUDITOR_LABEL}" \

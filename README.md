@@ -37,7 +37,11 @@ cp .env.example .env
 # 執行完整單元測試（node:test）
 npm test
 
-# Track D：手動新增粉專（支援 view_all_page_id、Meta 檔案庫網址、FB 粉專網址或 profile.php?id=615...）
+# Track D（一鍵追蹤）：自動解析 Page ID、寫入 pages.json、學習建商並立即執行爬蟲＋Gemini 審核（支援 --push / --no-crawl）
+npm run track -- "https://www.facebook.com/profile.php?id=61551234567890" \
+  --project "惠宇MY PARK" --developer "惠宇建設" --district "南屯區"
+
+# Track D（僅登錄不立即爬蟲）：手動新增粉專（支援 view_all_page_id、Meta 檔案庫網址、FB 粉專網址或 profile.php?id=615...）
 npm run add-page -- "https://www.facebook.com/profile.php?id=61551234567890" \
   --category taichung_project --project "惠宇MY PARK" --district "南屯區"
 
@@ -51,7 +55,7 @@ npm run crawl -- --page 595175873683310
 # 執行完整三層爬蟲 + 四軌 Discovery + Gemini 多模態審核（加 --drain-all 可持續循環清空 pending.json）
 npm run crawl -- --drain-all
 
-# 同步內政部臺中市預售屋備查清冊（自動擴充種子與建商名單，支援 --csv <path>）
+# 同步內政部臺中市預售屋備查清冊（自動擴充種子與建商名單，支援 --csv <path>；排程預設每 7 天自動執行一次 --optional）
 npm run sync-moi -- --optional
 
 # 全台中深度掃描（一次掃完全部 302 家建商/代銷 + 全 29 區與透天/別墅組合 + MOI，建議加 --drain-all）
@@ -77,7 +81,7 @@ npm run migrate-appeals
 npm run preview
 ```
 
-### 3. 一鍵設定自動推送＋安裝 macOS `launchd` 雙定時排程（爬蟲 11:00/17:30 ＋ 審核清倉 10:30/14:00/17:00/20:00）
+### 3. 一鍵設定自動推送＋安裝 macOS `launchd` 雙定時排程（爬蟲 11:00/17:30/21:30 ＋ 審核清倉 10:30/14:00/17:00/20:00）
 
 ```bash
 # 一鍵開啟 AUTO_GIT_PUSH=true、檢測背景 Git/Playwright 憑證權限、安裝雙排程並立即背景啟動一次
@@ -91,7 +95,8 @@ npm run schedule:logs
 ```
 
 排程腳本 `scripts/run-scheduled.sh` 內建：
-- **雙排程互斥鎖**：`com.taichung.adtracker`（`.cache/crawler.pid`，每日 11:00 / 17:30 全抓＋自動清倉）與 `com.taichung.adtracker.auditor`（`.cache/auditor.pid`，每日 10:30 / 14:00 / 17:00 / 20:00 專責清空待審佇列），彼此安全互斥、絕不重複撞檔
+- **雙排程互斥鎖**：`com.taichung.adtracker`（`.cache/crawler.pid`，每日 11:00 / 17:30 / 21:30 全抓＋自動清倉）與 `com.taichung.adtracker.auditor`（`.cache/auditor.pid`，每日 10:30 / 14:00 / 17:00 / 20:00 專責清空待審佇列），彼此安全互斥、絕不重複撞檔
+- **每週自動 MOI 同步**：全量爬蟲排程每 7 天自動執行一次非阻塞 `node src/cli/sync-moi.js --optional`（可由 `.env` 的 `AUTO_SYNC_MOI` 與 `MOI_SYNC_INTERVAL_DAYS` 控制，並記錄於 `.cache/last-moi-sync-at.txt`）
 - **安全 `.env` 讀取與完整背景環境變數**（自動補齊 `HOME`、`PATH`、`SSH Keychain`、`gh` Git 憑證與 `GIT_TERMINAL_PROMPT=0`）
 - **Log 自動輪替**（超過 5 MB 自動切檔，保留最近 14 份）
 - **強制台灣時間 `Asia/Taipei`**

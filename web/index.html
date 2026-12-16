@@ -130,6 +130,9 @@
       </div>
     </section>
 
+    <!-- Today New-Launch / Debut Discovery Summary Strip -->
+    <section class="fresh-banner hidden" id="fresh-banner" aria-label="今日新發現建案摘要"></section>
+
     <!-- Overview KPI Strip -->
     <section class="kpi-grid" aria-label="總覽核心指標">
       <button type="button" class="kpi-card" data-kpi-action="active" id="kpi-active">
@@ -255,6 +258,11 @@
         </div>
 
         <div class="pill-filters">
+          <div class="pill-row pill-row--fresh">
+            <span class="pill-row__label">新案快篩</span>
+            <div class="pill-group" id="pill-group-freshness" role="group" aria-label="新上線與首發建案快篩"></div>
+          </div>
+
           <div class="pill-row">
             <span class="pill-row__label">核心訴求</span>
             <div class="pill-group" id="pill-group-appeals" role="group" aria-label="核心訴求篩選"></div>
@@ -423,7 +431,10 @@ npm run audit             # 檢視覆蓋率與資料完整性報告</code></pre>
           <div class="cli-card__head">
             <span>常用營運指令速查</span>
           </div>
-          <pre><code># Track D 手動新增粉專（自動反查 profile.php?id=615...）
+          <pre><code># 一鍵新增粉專並立即抓取＋Gemini 審核入庫（支援 Meta 網址、FB 網址、粉專 ID）
+npm run track -- "&lt;Meta網址或粉專ID&gt;"
+
+# Track D 手動新增粉專（自動反查 profile.php?id=615...）
 npm run add-page -- "https://www.facebook.com/profile.php?id=615..." --category taichung_project --district "北屯區"
 
 # 429 額度恢復後優先補審待審佇列

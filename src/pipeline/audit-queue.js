@@ -1,4 +1,5 @@
 import { QuotaExhaustedError } from '../ai/errors.js';
+import { learnDeveloperToRoster } from '../discovery/track-b-developers.js';
 import {
   ALLOWED_SALES_AGENCIES_RE,
   STRONG_HOUSING_SIGNAL_RE,
@@ -454,6 +455,24 @@ export async function processPendingQueue({
         delete pendingState.items[adId];
         mediaStore.cleanupAdCache(adId);
         stats.approved += 1;
+
+        if (finalAd.developer && stateStore.paths?.seedsDir) {
+          try {
+            const learned = learnDeveloperToRoster(stateStore.paths.seedsDir, finalAd.developer, {
+              strictSuffix: true,
+              requireExistingFile: true,
+            });
+            if (learned.added) {
+              logger.log?.(
+                `  [Auto-Learn] Learned new developer "${learned.developer}" -> ${learned.bucket}`,
+              );
+            }
+          } catch (learnErr) {
+            logger.warn?.(
+              `[pending] Auto-learn developer failed for "${finalAd.developer}": ${learnErr.message}`,
+            );
+          }
+        }
 
         // Auto-register newly discovered page in Layer 1 pages.json, or backfill concrete district/zone
         if (item.page_id && !pagesState.pages[String(item.page_id)]) {

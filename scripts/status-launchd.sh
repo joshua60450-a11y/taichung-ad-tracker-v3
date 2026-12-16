@@ -60,7 +60,7 @@ check_agent_status() {
     echo "    （目前非 macOS 系統，略過 launchctl 查詢）"
   fi
 }
-check_agent_status "${LABEL}" "${PLIST_DEST}" "11:00 / 17:30 全量抓取＋排空"
+check_agent_status "${LABEL}" "${PLIST_DEST}" "11:00 / 17:30 / 21:30 全量抓取＋排空"
 check_agent_status "${AUDITOR_LABEL}" "${AUDITOR_PLIST_DEST}" "10:30 / 14:00 / 17:00 / 20:00 佇列排空"
 check_agent_status "${HEALER_LABEL}" "${HEALER_PLIST_DEST}" "每 2 小時 00:15～22:15 缺圖巡邏"
 
@@ -86,7 +86,7 @@ check_pid_lock "crawler (${LABEL})" "${PID_FILE}"
 check_pid_lock "auditor (${AUDITOR_LABEL})" "${AUDITOR_PID_FILE}"
 check_pid_lock "healer (${HEALER_LABEL})" "${HEALER_PID_FILE}"
 if [[ "${ANY_RUNNING}" != "true" ]] && [[ ! -f "${PID_FILE}" ]] && [[ ! -f "${AUDITOR_PID_FILE}" ]] && [[ ! -f "${HEALER_PID_FILE}" ]]; then
-  echo "  目前未在執行（等待 11:00/17:30 全量、10:30/14:00/17:00/20:00 排空或每 2 小時缺圖巡邏，或執行 npm run schedule:run-now）"
+  echo "  目前未在執行（等待 11:00/17:30/21:30 全量、10:30/14:00/17:00/20:00 排空或每 2 小時缺圖巡邏，或執行 npm run schedule:run-now）"
 fi
 
 echo ""

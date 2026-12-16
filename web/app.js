@@ -108,6 +108,14 @@ const STORAGE_KEY = 'taichung_ad_tracker_v3_user_state';
 const INITIAL_CARD_BATCH = 36;
 const LOAD_MORE_CARD_BATCH = 36;
 const AD_SEARCH_INDEX_CACHE = new WeakMap();
+const AD_TS_CACHE = new WeakMap();
+
+const VALID_FRESHNESS_FILTERS = new Set(['today_24h', 'recent_3d', 'debut_project']);
+const FRESHNESS_LABELS = {
+  today_24h: '今日新上線 (24h)',
+  recent_3d: '近 3 天新案',
+  debut_project: '全新首發建案',
+};
 
 const state = {
   realAds: [],
@@ -119,7 +127,8 @@ const state = {
   renderedCardCount: 0,
   lastKpiAdsRef: null,
   chartCache: { adsRef: null, status: null, data: null },
-  pillScopeCache: { adsRef: null, key: '', data: null },
+  pillScopeCache: { adsRef: null, key: '', data: null, computedAtMs: 0 },
+  freshnessCache: { adsRef: null, index: null, summary: null, computedAtMs: 0 },
   activeSuggestIndex: -1,
   currentSuggestions: [],
   isSearchFocused: false,
@@ -129,6 +138,7 @@ const state = {
     district: '',
     platform: '',
     appeal: '',
+    freshness: '',
     sort: 'newest',
     favoritesOnly: false,
     project: '',
@@ -184,7 +194,15 @@ function rebuildDatasetCaches() {
   state.suggestionCatalog = buildSearchSuggestionCatalog(ads);
   state.lastKpiAdsRef = null;
   state.chartCache = { adsRef: null, status: null, data: null };
-  state.pillScopeCache = { adsRef: null, key: '', data: null };
+  state.pillScopeCache = { adsRef: null, key: '', data: null, computedAtMs: 0 };
+  const now = new Date();
+  const freshnessIndex = buildFreshnessIndex(ads, now);
+  state.freshnessCache = {
+    adsRef: ads,
+    index: freshnessIndex,
+    summary: computeTodayDiscoverySummary(ads, now, freshnessIndex),
+    computedAtMs: now.getTime(),
+  };
 }
 
 let idleWarmupCancel = null;
@@ -287,11 +305,22 @@ function syncFiltersFromUrl() {
   const params = new URLSearchParams(window.location.search);
   const project = params.get('project') || '';
   const pageId = params.get('page_id') || '';
+  const freshness = params.get('freshness') || '';
   state.filters.project = project;
   state.filters.pageId = pageId;
+  state.filters.freshness = VALID_FRESHNESS_FILTERS.has(freshness) ? freshness : '';
   // When opening a shared project link directly, show all statuses by default so ended counts are inspectable
   if (project || pageId) {
     state.filters.status = params.get('status') || 'all';
+  }
+}
+
+function clearFreshnessUrlParam() {
+  if (typeof window === 'undefined' || !window.location) return;
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('freshness')) {
+    url.searchParams.delete('freshness');
+    window.history.replaceState({}, '', url);
   }
 }
 
@@ -711,10 +740,218 @@ function sliceCardBatch(items, offset = 0, limit = LOAD_MORE_CARD_BATCH) {
   return items.slice(start, start + count);
 }
 
+const HOUR_MS = 3600 * 1000;
+const TODAY_WINDOW_MS = 24 * HOUR_MS;
+const RECENT_3D_WINDOW_MS = 72 * HOUR_MS;
+const FUTURE_TOLERANCE_MS = 6 * HOUR_MS;
+
+function parseTimestampMs(raw) {
+  if (raw === null || raw === undefined) return NaN;
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : NaN;
+  const str = String(raw).trim();
+  if (!str) return NaN;
+  const ms = Date.parse(str);
+  return Number.isFinite(ms) ? ms : NaN;
+}
+
+function toNowMs(now = new Date()) {
+  if (now instanceof Date) return now.getTime();
+  if (typeof now === 'number') return now;
+  if (typeof now === 'string') return Date.parse(now);
+  return Date.now();
+}
+
+function getCachedAdTimestamps(ad) {
+  if (!ad || typeof ad !== 'object') {
+    return { firstSeenMs: NaN, firstSeenStr: '', observedMs: NaN };
+  }
+  const rawFirst = ad.first_seen_at || '';
+  const rawStart = ad.start_date || '';
+  const rawAudited = ad.audited_at || '';
+  const cached = AD_TS_CACHE.get(ad);
+  if (
+    cached &&
+    cached.rawFirst === rawFirst &&
+    cached.rawStart === rawStart &&
+    cached.rawAudited === rawAudited
+  ) {
+    return cached;
+  }
+  const firstSeenMs = parseTimestampMs(rawFirst);
+  const firstSeenStr = typeof rawFirst === 'string' ? rawFirst : '';
+  let observedMs = firstSeenMs;
+  if (!Number.isFinite(observedMs)) {
+    const startStr = typeof rawStart === 'string' ? rawStart.trim() : '';
+    if (startStr) {
+      const startIso = startStr.includes('T') ? startStr : `${startStr}T00:00:00+08:00`;
+      observedMs = parseTimestampMs(startIso);
+    }
+    if (!Number.isFinite(observedMs)) {
+      observedMs = parseTimestampMs(rawAudited);
+    }
+  }
+  const entry = {
+    rawFirst,
+    rawStart,
+    rawAudited,
+    firstSeenMs,
+    firstSeenStr,
+    observedMs,
+  };
+  AD_TS_CACHE.set(ad, entry);
+  return entry;
+}
+
+function getAdObservedTimestampMs(ad) {
+  return getCachedAdTimestamps(ad).observedMs;
+}
+
+function getAdProjectKey(ad) {
+  if (!ad || typeof ad !== 'object') return '::';
+  return `${String(ad.page_id || '')}::${ad.project_name || ad.page_name || ''}`;
+}
+
+function buildFreshnessIndex(ads, now = new Date()) {
+  void now;
+  const projectEarliestMs = new Map();
+  if (!Array.isArray(ads)) {
+    return { projectEarliestMs };
+  }
+  for (const ad of ads) {
+    if (!ad || typeof ad !== 'object') continue;
+    const tsMs = getAdObservedTimestampMs(ad);
+    if (!Number.isFinite(tsMs)) continue;
+    const key = getAdProjectKey(ad);
+    const prev = projectEarliestMs.get(key);
+    if (prev === undefined || tsMs < prev) {
+      projectEarliestMs.set(key, tsMs);
+    }
+  }
+  return { projectEarliestMs };
+}
+
+function isWithinFreshWindow(tsMs, nowMs, maxAgeMs) {
+  if (!Number.isFinite(tsMs) || !Number.isFinite(nowMs)) return false;
+  const diff = nowMs - tsMs;
+  return diff <= maxAgeMs && diff >= -FUTURE_TOLERANCE_MS;
+}
+
+function isAdNewToday(ad, now = new Date()) {
+  const tsMs = getAdObservedTimestampMs(ad);
+  const nowMs = toNowMs(now);
+  return isWithinFreshWindow(tsMs, nowMs, TODAY_WINDOW_MS);
+}
+
+function isAdRecent3Days(ad, now = new Date()) {
+  const tsMs = getAdObservedTimestampMs(ad);
+  const nowMs = toNowMs(now);
+  return isWithinFreshWindow(tsMs, nowMs, RECENT_3D_WINDOW_MS);
+}
+
+function isDebutProjectAd(ad, projectEarliestMs, now = new Date()) {
+  if (!ad || typeof ad !== 'object') return false;
+  const earliestMap =
+    typeof projectEarliestMs?.get === 'function'
+      ? projectEarliestMs
+      : projectEarliestMs?.projectEarliestMs;
+  const earliestMs = earliestMap?.get(getAdProjectKey(ad));
+  const nowMs = toNowMs(now);
+  return isWithinFreshWindow(earliestMs, nowMs, RECENT_3D_WINDOW_MS);
+}
+
+function computeTodayDiscoverySummary(ads, now = new Date(), freshnessIndex = null) {
+  const { projectEarliestMs } = freshnessIndex || buildFreshnessIndex(ads, now);
+  const nowMs = toNowMs(now);
+  let today24hCount = 0;
+  let recent3dCount = 0;
+  let debutAdsCount = 0;
+  const debutProjectMap = new Map();
+
+  if (Array.isArray(ads)) {
+    for (const ad of ads) {
+      if (!ad || ad.status !== 'active') continue;
+      const tsMs = getAdObservedTimestampMs(ad);
+      if (isWithinFreshWindow(tsMs, nowMs, TODAY_WINDOW_MS)) {
+        today24hCount += 1;
+      }
+      if (isWithinFreshWindow(tsMs, nowMs, RECENT_3D_WINDOW_MS)) {
+        recent3dCount += 1;
+      }
+      const key = getAdProjectKey(ad);
+      const earliestMs = projectEarliestMs.get(key);
+      if (isWithinFreshWindow(earliestMs, nowMs, RECENT_3D_WINDOW_MS)) {
+        debutAdsCount += 1;
+        const existing = debutProjectMap.get(key);
+        if (existing) {
+          existing.adCount += 1;
+          if (!existing.district && ad.district) {
+            existing.district = ad.district;
+          }
+        } else {
+          debutProjectMap.set(key, {
+            projectName: ad.project_name || ad.page_name || '未命名建案',
+            pageId: String(ad.page_id || ''),
+            district: ad.district || '',
+            adCount: 1,
+            earliestMs,
+          });
+        }
+      }
+    }
+  }
+
+  const debutProjects = Array.from(debutProjectMap.values()).sort((a, b) => {
+    if (b.earliestMs !== a.earliestMs) return b.earliestMs - a.earliestMs;
+    if (b.adCount !== a.adCount) return b.adCount - a.adCount;
+    return a.projectName < b.projectName ? -1 : a.projectName > b.projectName ? 1 : 0;
+  });
+
+  return {
+    today24hCount,
+    recent3dCount,
+    debutAdsCount,
+    debutProjects,
+  };
+}
+
+function getFreshnessData(now = new Date()) {
+  const adsRef = getAllAds();
+  const nowMs = toNowMs(now);
+  const cached = state.freshnessCache;
+  if (
+    cached &&
+    cached.adsRef === adsRef &&
+    cached.index &&
+    cached.summary &&
+    Math.abs(nowMs - cached.computedAtMs) < 30_000
+  ) {
+    return cached;
+  }
+  const index =
+    cached && cached.adsRef === adsRef && cached.index
+      ? cached.index
+      : buildFreshnessIndex(adsRef, now);
+  const summary = computeTodayDiscoverySummary(adsRef, now, index);
+  state.freshnessCache = {
+    adsRef,
+    index,
+    summary,
+    computedAtMs: nowMs,
+  };
+  return state.freshnessCache;
+}
+
 function filterAdsList(
   ads,
   filters,
-  { notes = {}, favorites = {}, ignoreStatus = false, ignoreNonSearchFilters = false } = {},
+  {
+    notes = {},
+    favorites = {},
+    ignoreStatus = false,
+    ignoreNonSearchFilters = false,
+    now = new Date(),
+    projectEarliestMs = null,
+  } = {},
 ) {
   const f = filters || {};
   const searchRaw = String(f.search || '').trim();
@@ -727,6 +964,16 @@ function filterAdsList(
         .filter(Boolean)
         .map((raw) => ({ raw, stripped: stripNormalizedPunctuation(raw) }))
     : [];
+
+  let resolvedEarliestMs = projectEarliestMs;
+  if (
+    !ignoreNonSearchFilters &&
+    !isDirectIdOrUrlLookup &&
+    f.freshness === 'debut_project' &&
+    !resolvedEarliestMs
+  ) {
+    resolvedEarliestMs = buildFreshnessIndex(ads, now).projectEarliestMs;
+  }
 
   const list = (Array.isArray(ads) ? ads : []).filter((ad) => {
     if (!ignoreStatus && !isDirectIdOrUrlLookup) {
@@ -742,6 +989,13 @@ function filterAdsList(
       if (f.appeal) {
         const appeals = [ad.primary_appeal, ...(ad.secondary_appeals || [])];
         if (!appeals.includes(f.appeal)) return false;
+      }
+      if (f.freshness) {
+        if (f.freshness === 'today_24h' && !isAdNewToday(ad, now)) return false;
+        else if (f.freshness === 'recent_3d' && !isAdRecent3Days(ad, now)) return false;
+        else if (f.freshness === 'debut_project' && !isDebutProjectAd(ad, resolvedEarliestMs, now)) {
+          return false;
+        }
       }
       if (f.favoritesOnly && !favorites[ad.ad_archive_id]) return false;
     }
@@ -811,18 +1065,30 @@ function filterAdsList(
     }
     const aStart = String(a.start_date || '');
     const bStart = String(b.start_date || '');
-    return bStart > aStart ? 1 : bStart < aStart ? -1 : 0;
+    if (bStart !== aStart) return bStart > aStart ? 1 : -1;
+    const aTs = getCachedAdTimestamps(a);
+    const bTs = getCachedAdTimestamps(b);
+    const aHasMs = Number.isFinite(aTs.firstSeenMs);
+    const bHasMs = Number.isFinite(bTs.firstSeenMs);
+    if (aHasMs && bHasMs) {
+      if (bTs.firstSeenMs !== aTs.firstSeenMs) return bTs.firstSeenMs - aTs.firstSeenMs;
+    } else if (aHasMs !== bHasMs) {
+      return bHasMs ? 1 : -1;
+    }
+    return bTs.firstSeenStr > aTs.firstSeenStr ? 1 : bTs.firstSeenStr < aTs.firstSeenStr ? -1 : 0;
   });
 
   return list;
 }
 
 function getFilteredAds({ ignoreStatus = false, ignoreNonSearchFilters = false } = {}) {
+  const { index } = getFreshnessData();
   return filterAdsList(getAllAds(), state.filters, {
     notes: state.userState.notes,
     favorites: state.userState.favorites,
     ignoreStatus,
     ignoreNonSearchFilters,
+    projectEarliestMs: index?.projectEarliestMs || null,
   });
 }
 
@@ -959,6 +1225,103 @@ function renderProjectBanner() {
   document.getElementById('project-stat-longest').textContent = `${longest} 天`;
   document.getElementById('project-banner-meta-link').href = metaLibUrl;
 
+  banner.classList.remove('hidden');
+}
+
+/* --- Render Today New-Launch / Debut Discovery Summary Strip --- */
+function renderFreshBanner() {
+  const banner = document.getElementById('fresh-banner');
+  if (!banner) return;
+
+  const { project, pageId, freshness } = state.filters;
+  if (project || pageId) {
+    banner.classList.add('hidden');
+    banner.innerHTML = '';
+    return;
+  }
+
+  const { summary } = getFreshnessData();
+  const { today24hCount, recent3dCount, debutAdsCount, debutProjects } = summary;
+  if (today24hCount === 0 && recent3dCount === 0 && debutAdsCount === 0) {
+    banner.classList.add('hidden');
+    banner.innerHTML = '';
+    return;
+  }
+
+  const topDebuts = debutProjects.slice(0, 6);
+  const debutsHtml =
+    topDebuts.length > 0
+      ? `
+        <div class="fresh-banner__debuts">
+          <span class="fresh-banner__debuts-label">近 3 天首發建案：</span>
+          <div class="fresh-banner__debut-pills">
+            ${topDebuts
+              .map((p) => {
+                const projUrl = buildProjectShareUrl(p.projectName, p.pageId);
+                const metaParts = [];
+                if (p.district) metaParts.push(escapeHtml(p.district));
+                metaParts.push(`${p.adCount} 組`);
+                return `
+                  <a
+                    href="${escapeHtml(projUrl)}"
+                    class="fresh-debut-pill js-project-link"
+                    data-project="${escapeHtml(p.projectName)}"
+                    data-page-id="${escapeHtml(p.pageId)}"
+                  >
+                    <span>${escapeHtml(p.projectName)}</span>
+                    <span class="fresh-debut-pill__meta">${metaParts.join(' · ')}</span>
+                  </a>
+                `;
+              })
+              .join('')}
+            ${
+              debutProjects.length > topDebuts.length
+                ? `<span class="fresh-debut-more">…等共 ${debutProjects.length} 案</span>`
+                : ''
+            }
+          </div>
+        </div>
+      `
+      : '';
+
+  banner.innerHTML = `
+    <div class="fresh-banner__head">
+      <div class="fresh-banner__title-wrap">
+        <span class="fresh-banner__kicker">TODAY DISCOVERY · 即時新案脈動</span>
+        <h2 class="fresh-banner__title">今日新上線與全新首發建案摘要</h2>
+      </div>
+      <div class="fresh-banner__stats">
+        <button
+          type="button"
+          class="fresh-stat-btn${freshness === 'today_24h' ? ' is-active' : ''}${today24hCount === 0 ? ' is-zero' : ''}"
+          data-fresh-stat="today_24h"
+          aria-pressed="${freshness === 'today_24h' ? 'true' : 'false'}"
+        >
+          <span class="fresh-stat-btn__label">今日新上線 (24h)</span>
+          <strong class="fresh-stat-btn__val">${today24hCount} 組</strong>
+        </button>
+        <button
+          type="button"
+          class="fresh-stat-btn${freshness === 'recent_3d' ? ' is-active' : ''}${recent3dCount === 0 ? ' is-zero' : ''}"
+          data-fresh-stat="recent_3d"
+          aria-pressed="${freshness === 'recent_3d' ? 'true' : 'false'}"
+        >
+          <span class="fresh-stat-btn__label">近 3 天新案</span>
+          <strong class="fresh-stat-btn__val">${recent3dCount} 組</strong>
+        </button>
+        <button
+          type="button"
+          class="fresh-stat-btn fresh-stat-btn--debut${freshness === 'debut_project' ? ' is-active' : ''}${debutAdsCount === 0 ? ' is-zero' : ''}"
+          data-fresh-stat="debut_project"
+          aria-pressed="${freshness === 'debut_project' ? 'true' : 'false'}"
+        >
+          <span class="fresh-stat-btn__label">🆕 全新首發建案</span>
+          <strong class="fresh-stat-btn__val">${debutProjects.length} 案 · ${debutAdsCount} 組</strong>
+        </button>
+      </div>
+    </div>
+    ${debutsHtml}
+  `;
   banner.classList.remove('hidden');
 }
 
@@ -1213,6 +1576,9 @@ function renderFilterChips(filteredCount) {
   const chips = [];
   const f = state.filters;
   if (f.project || f.pageId) chips.push({ key: 'project', label: `建案：${f.project || f.pageId}` });
+  if (f.freshness) {
+    chips.push({ key: 'freshness', label: `新案：${FRESHNESS_LABELS[f.freshness] || f.freshness}` });
+  }
   if (f.district) chips.push({ key: 'district', label: `行政區：${f.district}` });
   if (f.platform) chips.push({ key: 'platform', label: `平台：${PLATFORM_META[f.platform]?.label || f.platform}` });
   if (f.appeal) chips.push({ key: 'appeal', label: `訴求：${f.appeal}` });
@@ -1411,6 +1777,7 @@ function hasActiveNonSearchFiltersOrStatus(f = state.filters) {
       f.district ||
       f.platform ||
       f.appeal ||
+      f.freshness ||
       f.favoritesOnly,
   );
 }
@@ -1475,6 +1842,17 @@ function renderSingleCardHtml(ad) {
       ? '<span class="status-badge-float status-badge-float--ended">已下架</span>'
       : '<span class="status-badge-float status-badge-float--active">投放中</span>';
 
+  const { index: freshnessIndex } = getFreshnessData();
+  const projectEarliestMs = freshnessIndex?.projectEarliestMs;
+  let freshBadge = '';
+  if (ad.status === 'active') {
+    if (isDebutProjectAd(ad, projectEarliestMs)) {
+      freshBadge = '<span class="fresh-badge-float fresh-badge-float--debut">NEW 新案</span>';
+    } else if (isAdNewToday(ad)) {
+      freshBadge = '<span class="fresh-badge-float fresh-badge-float--today">今日上線</span>';
+    }
+  }
+
   const platformText = (ad.platforms || [])
     .map((p) => PLATFORM_META[p]?.label || p)
     .join(' / ');
@@ -1502,7 +1880,10 @@ function renderSingleCardHtml(ad) {
 
       <div class="ad-card__media">
         ${mediaHtml}
-        ${statusBadge}
+        <div class="card-float-left">
+          ${statusBadge}
+          ${freshBadge}
+        </div>
         ${collation > 1 ? `<span class="variant-badge-float">多版本 ×${collation}</span>` : ''}
       </div>
 
@@ -1978,12 +2359,25 @@ function exportFilteredCsv() {
 function getScopePillsData() {
   const adsRef = getAllAds();
   const f = state.filters;
+  const now = new Date();
+  const nowMs = now.getTime();
   const key = `${f.status}::${f.project}::${f.pageId}`;
-  if (state.pillScopeCache.adsRef === adsRef && state.pillScopeCache.key === key && state.pillScopeCache.data) {
+  if (
+    state.pillScopeCache.adsRef === adsRef &&
+    state.pillScopeCache.key === key &&
+    state.pillScopeCache.data &&
+    Math.abs(nowMs - (state.pillScopeCache.computedAtMs || 0)) < 30_000
+  ) {
     return state.pillScopeCache.data;
   }
 
+  const { index: freshnessIndex } = getFreshnessData(now);
+  const projectEarliestMs = freshnessIndex?.projectEarliestMs;
+
   let scopeCount = 0;
+  let today24hCount = 0;
+  let recent3dCount = 0;
+  let debutProjectCount = 0;
   const appealCounts = new Map(APPEAL_CATEGORIES.map((ap) => [ap, 0]));
   const distCounts = new Map();
   const platCounts = new Map(CORE_PLATFORM_KEYS.map((k) => [k, 0]));
@@ -1995,6 +2389,10 @@ function getScopePillsData() {
       continue;
     }
     scopeCount += 1;
+
+    if (isAdNewToday(ad, now)) today24hCount += 1;
+    if (isAdRecent3Days(ad, now)) recent3dCount += 1;
+    if (isDebutProjectAd(ad, projectEarliestMs, now)) debutProjectCount += 1;
 
     const uniqueAppeals = new Set([ad.primary_appeal, ...(ad.secondary_appeals || [])].filter(Boolean));
     for (const ap of uniqueAppeals) {
@@ -2024,18 +2422,50 @@ function getScopePillsData() {
 
   const data = {
     scopeCount,
+    freshCounts: {
+      today_24h: today24hCount,
+      recent_3d: recent3dCount,
+      debut_project: debutProjectCount,
+    },
     sortedAppeals,
     distCounts,
     sortedDistricts,
     platCounts,
   };
-  state.pillScopeCache = { adsRef, key, data };
+  state.pillScopeCache = { adsRef, key, data, computedAtMs: nowMs };
   return data;
 }
 
 function renderPillFilters() {
-  const { scopeCount, sortedAppeals, distCounts, sortedDistricts, platCounts } = getScopePillsData();
+  const { scopeCount, freshCounts, sortedAppeals, distCounts, sortedDistricts, platCounts } =
+    getScopePillsData();
   const f = state.filters;
+
+  const freshEl = document.getElementById('pill-group-freshness');
+  if (freshEl) {
+    const freshOptions = [
+      ['today_24h', FRESHNESS_LABELS.today_24h, freshCounts.today_24h],
+      ['recent_3d', FRESHNESS_LABELS.recent_3d, freshCounts.recent_3d],
+      ['debut_project', FRESHNESS_LABELS.debut_project, freshCounts.debut_project],
+    ];
+    const allFreshBtn = `
+      <button type="button" class="pill-chip pill-chip--fresh${!f.freshness ? ' is-selected' : ''}" data-pill-freshness="">
+        全部 <span class="pill-chip__count">(${scopeCount})</span>
+      </button>
+    `;
+    const freshBtns = freshOptions
+      .map(([key, label, count]) => {
+        const selected = f.freshness === key ? ' is-selected' : '';
+        const zeroClass = count === 0 ? ' is-zero' : '';
+        return `
+          <button type="button" class="pill-chip pill-chip--fresh${selected}${zeroClass}" data-pill-freshness="${escapeHtml(key)}">
+            ${escapeHtml(label)} <span class="pill-chip__count">(${count})</span>
+          </button>
+        `;
+      })
+      .join('');
+    freshEl.innerHTML = allFreshBtn + freshBtns;
+  }
 
   const appealsEl = document.getElementById('pill-group-appeals');
   if (appealsEl) {
@@ -2133,6 +2563,7 @@ function renderAll() {
   syncControlValues();
   renderStatusBar();
   renderProjectBanner();
+  renderFreshBanner();
   renderKpis();
   renderCharts();
   renderPillFilters();
@@ -2300,12 +2731,14 @@ function bindEvents() {
       district: '',
       platform: '',
       appeal: '',
+      freshness: '',
       sort: 'newest',
       favoritesOnly: false,
       project: '',
       pageId: '',
     };
     hideSearchSuggestions();
+    clearFreshnessUrlParam();
     pushProjectUrl('', '');
     renderAll();
   };
@@ -2316,9 +2749,11 @@ function bindEvents() {
     state.filters.district = '';
     state.filters.platform = '';
     state.filters.appeal = '';
+    state.filters.freshness = '';
     state.filters.favoritesOnly = false;
     state.filters.project = '';
     state.filters.pageId = '';
+    clearFreshnessUrlParam();
     pushProjectUrl('', '');
     renderAll();
   });
@@ -2364,6 +2799,33 @@ function bindEvents() {
 
   // Delegated click handlers across charts, pill chips, active filter chips, and cards
   document.addEventListener('click', (e) => {
+    // Today discovery summary strip buttons
+    const freshStatBtn = e.target.closest('[data-fresh-stat]');
+    if (freshStatBtn) {
+      const val = freshStatBtn.dataset.freshStat || '';
+      const willActivate = Boolean(val && state.filters.freshness !== val);
+      state.filters.freshness = willActivate ? val : '';
+      if (willActivate && state.filters.status === 'ended') {
+        state.filters.status = 'active';
+      }
+      if (!state.filters.freshness) clearFreshnessUrlParam();
+      renderAll();
+      if (willActivate) {
+        document.querySelector('.library-section')?.scrollIntoView({ behavior: 'smooth' });
+      }
+      return;
+    }
+
+    // Pill chip: Freshness (toggleable)
+    const pillFreshness = e.target.closest('[data-pill-freshness]');
+    if (pillFreshness) {
+      const val = pillFreshness.dataset.pillFreshness;
+      state.filters.freshness = val === '' || state.filters.freshness === val ? '' : val;
+      if (!state.filters.freshness) clearFreshnessUrlParam();
+      renderAll();
+      return;
+    }
+
     // Pill chip: Core Appeal (toggleable, synced bidirectionally with Appeals chart)
     const pillAppeal = e.target.closest('[data-pill-appeal]');
     if (pillAppeal) {
@@ -2424,6 +2886,9 @@ function bindEvents() {
         pushProjectUrl('', '');
       } else if (key === 'favoritesOnly') {
         state.filters.favoritesOnly = false;
+      } else if (key === 'freshness') {
+        state.filters.freshness = '';
+        clearFreshnessUrlParam();
       } else {
         state.filters[key] = '';
       }
@@ -2440,7 +2905,12 @@ function bindEvents() {
         state.filters.district = '';
         state.filters.platform = '';
         state.filters.appeal = '';
+        state.filters.freshness = '';
         state.filters.favoritesOnly = false;
+        clearFreshnessUrlParam();
+      } else if (projLink.closest('#fresh-banner')) {
+        state.filters.freshness = '';
+        clearFreshnessUrlParam();
       }
       state.filters.project = projLink.dataset.project || '';
       state.filters.pageId = projLink.dataset.pageId || '';
@@ -2680,6 +3150,13 @@ export {
   buildSearchSuggestionCatalog,
   getSearchSuggestions,
   sliceCardBatch,
+  getAdObservedTimestampMs,
+  getAdProjectKey,
+  buildFreshnessIndex,
+  isAdNewToday,
+  isAdRecent3Days,
+  isDebutProjectAd,
+  computeTodayDiscoverySummary,
 };
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {

@@ -1,5 +1,6 @@
+import fs from 'node:fs';
 import path from 'node:path';
-import { readJsonSafe } from '../utils/fs-atomic.js';
+import { readJsonSafe, writeJsonAtomic } from '../utils/fs-atomic.js';
 import { normalizeForMatch } from '../utils/text.js';
 
 /**
@@ -125,5 +126,116 @@ export function buildTrackBQueries(rosterEntries, { cursor = 0, batchSize = 8 } 
     queries,
     nextCursor: (safeCursor + count) % rosterEntries.length,
     totalEntries: rosterEntries.length,
+  };
+}
+
+const VALID_ROSTER_BUCKETS = new Set([
+  'local_developers',
+  'multi_city_developers',
+  'sales_agencies',
+]);
+
+const ROSTER_NOISE_RE =
+  /^(?:無|未知|不詳|自建|個人|自然人|地主|待查|暫無|無資料|na|n\/a|-+)$/i;
+
+const ROSTER_NON_BUILDER_RE =
+  /(?:銀行|信託|合作金庫|農會|漁會|信用合作社|建築經理|建經|產險|人壽|保險|融資|當舖|仲介|房屋仲介|室內設計|裝潢|廚具|家具|診所|補習班|咖啡)/u;
+
+const ROSTER_STRICT_SUFFIX_RE =
+  /(?:建設|開發|營建|營造|地產|建築|建業|機構|興業|實業|企業|國際|集團|代銷|廣告|行銷|房地產)$/u;
+
+const SALES_AGENCY_SUFFIX_RE = /(?:代銷|廣告|行銷)$/u;
+
+/**
+ * Auto-learns a validated developer or sales agency into `taichung-developers.json`.
+ */
+export function learnDeveloperToRoster(
+  seedsDir,
+  developerName,
+  { bucket = null, strictSuffix = true, requireExistingFile = false } = {},
+) {
+  const developer = normalizeForMatch(
+    typeof developerName === 'string' ? developerName : String(developerName ?? ''),
+  );
+  if (!developer) {
+    return { added: false, reason: 'empty' };
+  }
+  if (ROSTER_NOISE_RE.test(developer)) {
+    return { added: false, reason: 'noise', developer };
+  }
+  if (developer.length < 2 || developer.length > 24) {
+    return { added: false, reason: 'invalid_length', developer };
+  }
+  if (ROSTER_NON_BUILDER_RE.test(developer)) {
+    return { added: false, reason: 'non_builder', developer };
+  }
+  if (strictSuffix && !ROSTER_STRICT_SUFFIX_RE.test(developer)) {
+    return { added: false, reason: 'missing_suffix', developer };
+  }
+
+  if (!seedsDir) {
+    return { added: false, reason: 'roster_missing', developer };
+  }
+
+  const rosterPath = path.join(seedsDir, 'taichung-developers.json');
+  if (requireExistingFile && !fs.existsSync(rosterPath)) {
+    return { added: false, reason: 'roster_missing' };
+  }
+
+  const data = readJsonSafe(rosterPath, {
+    description: '台中建商與代銷母體名錄（供 Track B 定期輪巡 Meta Ad Library）',
+    local_developers: [],
+    multi_city_developers: [],
+    sales_agencies: [],
+  });
+
+  const localDevelopers = Array.isArray(data?.local_developers) ? [...data.local_developers] : [];
+  const multiCityDevelopers = Array.isArray(data?.multi_city_developers)
+    ? [...data.multi_city_developers]
+    : [];
+  const salesAgencies = Array.isArray(data?.sales_agencies) ? [...data.sales_agencies] : [];
+
+  const existingKeys = new Set();
+  for (const raw of [...localDevelopers, ...multiCityDevelopers, ...salesAgencies]) {
+    if (typeof raw !== 'string') continue;
+    const norm = normalizeForMatch(raw);
+    if (norm) existingKeys.add(norm.toLowerCase());
+  }
+
+  if (existingKeys.has(developer.toLowerCase())) {
+    return { added: false, reason: 'duplicate', developer };
+  }
+
+  const targetBucket = VALID_ROSTER_BUCKETS.has(bucket)
+    ? bucket
+    : SALES_AGENCY_SUFFIX_RE.test(developer)
+      ? 'sales_agencies'
+      : 'local_developers';
+
+  const buckets = {
+    local_developers: localDevelopers,
+    multi_city_developers: multiCityDevelopers,
+    sales_agencies: salesAgencies,
+  };
+  buckets[targetBucket].push(developer);
+
+  const updated = {
+    ...(data && typeof data === 'object' ? data : {}),
+    local_developers: buckets.local_developers,
+    multi_city_developers: buckets.multi_city_developers,
+    sales_agencies: buckets.sales_agencies,
+  };
+  writeJsonAtomic(rosterPath, updated);
+
+  const total =
+    buckets.local_developers.length +
+    buckets.multi_city_developers.length +
+    buckets.sales_agencies.length;
+
+  return {
+    added: true,
+    developer,
+    bucket: targetBucket,
+    total,
   };
 }
