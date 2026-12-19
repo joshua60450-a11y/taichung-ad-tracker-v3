@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-19T18:03:53+08:00",
+  "updated_at": "2026-12-19T21:46:09+08:00",
   "rejected": {
     "2678894099238746": {
       "ad_archive_id": "2678894099238746",
@@ -105670,6 +105670,24 @@
       "details": "本廣告提及「中山長春、南京龍江公辦都更案」與「臺北大學BOT」，實際基地位於台北市中山區而非台中市，故判定為外縣市建案。",
       "source": "gemini:gemini-3.5-flash-lite",
       "rejected_at": "2026-12-19T18:03:53+08:00"
+    },
+    "2659821877814580": {
+      "ad_archive_id": "2659821877814580",
+      "page_id": "472361049303961",
+      "page_name": "日常女子開箱",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"內湖\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-19T21:46:09+08:00"
+    },
+    "1465625289065981": {
+      "ad_archive_id": "1465625289065981",
+      "page_id": "472361049303961",
+      "page_name": "日常女子開箱",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"內湖\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-19T21:46:09+08:00"
     }
   }
 }

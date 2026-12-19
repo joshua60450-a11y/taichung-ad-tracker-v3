@@ -1,7 +1,7 @@
 {
   "version": "3.0.0",
   "timezone": "Asia/Taipei",
-  "last_updated": "2026-12-19T18:04:06+08:00",
+  "last_updated": "2026-12-20T00:15:11+08:00",
   "media_storage_mode": "r2",
   "fb_auth_mode": "gated_only",
   "gemini_models": {
@@ -10,12 +10,12 @@
   },
   "counts": {
     "total_ads": 3833,
-    "active_ads": 2108,
-    "ended_ads": 1725,
-    "active_variants": 6006,
+    "active_ads": 2104,
+    "ended_ads": 1729,
+    "active_variants": 6003,
     "unique_projects": 596,
-    "pending_queue": 0,
-    "rejected_ads_forever": 11741,
+    "pending_queue": 16,
+    "rejected_ads_forever": 11743,
     "pages": {
       "taichung_project": 424,
       "multi_city_developer": 11,
@@ -25,7 +25,74 @@
       "total_tracked": 436
     }
   },
-  "pending_pages": [],
+  "pending_pages": [
+    {
+      "page_id": "1551497428043228",
+      "page_name": "兆登櫻3.0",
+      "project_name": "兆登櫻",
+      "count": 3
+    },
+    {
+      "page_id": "379961448531204",
+      "page_name": "富旺敦厚",
+      "project_name": "富旺敦厚",
+      "count": 2
+    },
+    {
+      "page_id": "381119168418775",
+      "page_name": "宏築臻玥",
+      "project_name": "宏築臻玥",
+      "count": 2
+    },
+    {
+      "page_id": "472361049303961",
+      "page_name": "日常女子開箱",
+      "project_name": "合揚錸特莊園",
+      "count": 2
+    },
+    {
+      "page_id": "100481699035850",
+      "page_name": "富宇大地 新光田特區 別墅大造鎮",
+      "project_name": "富宇大地",
+      "count": 1
+    },
+    {
+      "page_id": "1064952933374646",
+      "page_name": "光語卉-文心崇德捷運智能宅",
+      "project_name": "光語卉",
+      "count": 1
+    },
+    {
+      "page_id": "382574484948157",
+      "page_name": "富宇中山匯",
+      "project_name": "富宇中山匯",
+      "count": 1
+    },
+    {
+      "page_id": "528752690911880",
+      "page_name": "鴻邑雲山硯",
+      "project_name": "鴻邑雲山硯",
+      "count": 1
+    },
+    {
+      "page_id": "551630618027181",
+      "page_name": "松承開發．盛承建設",
+      "project_name": "松承一閱",
+      "count": 1
+    },
+    {
+      "page_id": "577262452134408",
+      "page_name": "川平建設",
+      "project_name": "川平蘊川",
+      "count": 1
+    },
+    {
+      "page_id": "688016027737658",
+      "page_name": "謙里",
+      "project_name": "詠砌謙里",
+      "count": 1
+    }
+  ],
   "last_run": {
     "started_at": "2026-12-19T17:30:05+08:00",
     "finished_at": "2026-12-19T18:04:03+08:00",
@@ -58,7 +125,7 @@
     }
   },
   "audit_summary": {
-    "audited_at": "2026-12-19T18:04:05+08:00",
+    "audited_at": "2026-12-20T00:15:11+08:00",
     "moi_bound": 37,
     "moi_total": 74,
     "moi_coverage_pct": 50,
