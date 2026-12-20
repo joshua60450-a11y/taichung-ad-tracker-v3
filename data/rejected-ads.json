@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-19T21:46:09+08:00",
+  "updated_at": "2026-12-20T13:28:47+08:00",
   "rejected": {
     "2678894099238746": {
       "ad_archive_id": "2678894099238746",
@@ -105688,6 +105688,42 @@
       "details": "Matched outer-county location \"內湖\" with no Taichung site evidence",
       "source": "prefilter",
       "rejected_at": "2026-12-19T21:46:09+08:00"
+    },
+    "2403704343816117": {
+      "ad_archive_id": "2403704343816117",
+      "page_id": "381119168418775",
+      "page_name": "宏築臻玥",
+      "reason": "outside_taichung",
+      "details": "本廣告宣傳位於台北市中山區建國北路與民生東路口的建案，因實體基地不在台中市，故依規審核不符合台中新建案資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-20T11:59:46+08:00"
+    },
+    "2142404583046767": {
+      "ad_archive_id": "2142404583046767",
+      "page_id": "472361049303961",
+      "page_name": "日常女子開箱",
+      "reason": "outside_taichung",
+      "details": "本則廣告推案基地位於新北市中和區，非台中市轄區，故不符合台中新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-20T12:00:51+08:00"
+    },
+    "1484602587101205": {
+      "ad_archive_id": "1484602587101205",
+      "page_id": "381119168418775",
+      "page_name": "宏築臻玥",
+      "reason": "outside_taichung",
+      "details": "經查證，本廣告提及之「宏築臻玥」基地位於台北市中山區（建國北路與民生東路口，台北大學校區周邊），屬於外縣市建案，不符合台中市新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-20T12:01:12+08:00"
+    },
+    "1156958417075290": {
+      "ad_archive_id": "1156958417075290",
+      "page_id": "472361049303961",
+      "page_name": "日常女子開箱",
+      "reason": "outside_taichung",
+      "details": "本則廣告宣傳位於新北市中和區的造鎮新案「和御」，強調日系美學規劃、捷運與商場機能，並主打結構工程0付款方案吸引首購族，因基地不在台中市故排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-20T13:28:47+08:00"
     }
   }
 }
