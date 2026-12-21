@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-20T13:28:47+08:00",
+  "updated_at": "2026-12-21T08:55:03+08:00",
   "rejected": {
     "2678894099238746": {
       "ad_archive_id": "2678894099238746",
@@ -105724,6 +105724,861 @@
       "details": "本則廣告宣傳位於新北市中和區的造鎮新案「和御」，強調日系美學規劃、捷運與商場機能，並主打結構工程0付款方案吸引首購族，因基地不在台中市故排除。",
       "source": "gemini:gemini-3.5-flash-lite",
       "rejected_at": "2026-12-20T13:28:47+08:00"
+    },
+    "2690482008048623": {
+      "ad_archive_id": "2690482008048623",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (03-217-1688) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-20T23:15:34+08:00"
+    },
+    "4513450552201022": {
+      "ad_archive_id": "4513450552201022",
+      "page_id": "1824407684500731",
+      "page_name": "土地婆麗娜Lena",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (桃園市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-20T23:20:56+08:00"
+    },
+    "1199308695965189": {
+      "ad_archive_id": "1199308695965189",
+      "page_id": "100605338848141",
+      "page_name": "樂居Daniel",
+      "reason": "outside_taichung_multi_city",
+      "details": "Matched non-Taichung landmark/transit \"華亞科\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T00:10:43+08:00"
+    },
+    "1512902237575749": {
+      "ad_archive_id": "1512902237575749",
+      "page_id": "100605338848141",
+      "page_name": "樂居Daniel",
+      "reason": "outside_taichung_multi_city",
+      "details": "Matched non-Taichung landmark/transit \"A7體育大學站\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T00:10:43+08:00"
+    },
+    "1691677619025367": {
+      "ad_archive_id": "1691677619025367",
+      "page_id": "100605338848141",
+      "page_name": "樂居Daniel",
+      "reason": "outside_taichung_multi_city",
+      "details": "Matched non-Taichung landmark/transit \"A7體育大學站\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T00:10:44+08:00"
+    },
+    "2930044134037506": {
+      "ad_archive_id": "2930044134037506",
+      "page_id": "308530449001186",
+      "page_name": "天竹竹車車-嚴選中古車銷售",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"中古車\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T04:00:16+08:00"
+    },
+    "4253555151609424": {
+      "ad_archive_id": "4253555151609424",
+      "page_id": "308530449001186",
+      "page_name": "天竹竹車車-嚴選中古車銷售",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"中古車\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T04:00:17+08:00"
+    },
+    "1137792515684268": {
+      "ad_archive_id": "1137792515684268",
+      "page_id": "308530449001186",
+      "page_name": "天竹竹車車-嚴選中古車銷售",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"中古車\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T04:00:17+08:00"
+    },
+    "1711000377335361": {
+      "ad_archive_id": "1711000377335361",
+      "page_id": "571953612828455",
+      "page_name": "時尚屋傢俱Style House",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"傢俱\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T05:31:47+08:00"
+    },
+    "1690633159171303": {
+      "ad_archive_id": "1690633159171303",
+      "page_id": "571953612828455",
+      "page_name": "時尚屋傢俱Style House",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"傢俱\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T05:31:47+08:00"
+    },
+    "1172162568534583": {
+      "ad_archive_id": "1172162568534583",
+      "page_id": "1406978092506403",
+      "page_name": "沐動瑜珈健身俱樂部x器械皮拉提斯",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"瑜珈\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T05:48:25+08:00"
+    },
+    "3274244992765939": {
+      "ad_archive_id": "3274244992765939",
+      "page_id": "967456916458900",
+      "page_name": "固祐建設-綻賞富寓",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (花壇)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T05:48:25+08:00"
+    },
+    "28588997590776948": {
+      "ad_archive_id": "28588997590776948",
+      "page_id": "967456916458900",
+      "page_name": "固祐建設-綻賞富寓",
+      "reason": "outside_taichung_commute_bait",
+      "details": "Outer county \"花壇\" using Taichung commute-time marketing",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T05:48:26+08:00"
+    },
+    "1483059666687749": {
+      "ad_archive_id": "1483059666687749",
+      "page_id": "1578211648699774",
+      "page_name": "FMI JAPAN 日本不動產｜台灣銷售團隊",
+      "reason": "overseas_property",
+      "details": "Matched explicit overseas property term: \"日本不動產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T05:48:26+08:00"
+    },
+    "1721584712954346": {
+      "ad_archive_id": "1721584712954346",
+      "page_id": "1016584894866872",
+      "page_name": "東其駿",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2259-0788) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T06:15:24+08:00"
+    },
+    "1007272475400687": {
+      "ad_archive_id": "1007272475400687",
+      "page_id": "1016584894866872",
+      "page_name": "東其駿",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2259-0788) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T06:15:24+08:00"
+    },
+    "2706016693227011": {
+      "ad_archive_id": "2706016693227011",
+      "page_id": "756941190826592",
+      "page_name": "美力時尚診所 忠孝旗艦健康館",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"診所\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T06:22:15+08:00"
+    },
+    "1493308152229062": {
+      "ad_archive_id": "1493308152229062",
+      "page_id": "1032887219911394",
+      "page_name": "元生琢苑",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (桃園市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T06:22:31+08:00"
+    },
+    "3515524578620559": {
+      "ad_archive_id": "3515524578620559",
+      "page_id": "230822870717310",
+      "page_name": "MyGo國際地產",
+      "reason": "overseas_property",
+      "details": "Matched explicit overseas property term: \"泰國房產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T06:22:31+08:00"
+    },
+    "1098161006566207": {
+      "ad_archive_id": "1098161006566207",
+      "page_id": "384940252260141",
+      "page_name": "家泰家悦 A8地王",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"林口\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T06:55:40+08:00"
+    },
+    "29476794408614908": {
+      "ad_archive_id": "29476794408614908",
+      "page_id": "582239905789934",
+      "page_name": "甲山林市政帝寶",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (新北市三重區)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T06:55:40+08:00"
+    },
+    "29672292955738255": {
+      "ad_archive_id": "29672292955738255",
+      "page_id": "108805255540790",
+      "page_name": "亞鈺汽車集團",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"汽車\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T06:55:41+08:00"
+    },
+    "4494587617425758": {
+      "ad_archive_id": "4494587617425758",
+      "page_id": "1470216406169086",
+      "page_name": "台北好漾",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (新北市三重區)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T06:55:41+08:00"
+    },
+    "1176699288454716": {
+      "ad_archive_id": "1176699288454716",
+      "page_id": "1349286421594903",
+      "page_name": "禾傑MAX",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-2457-7788) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T06:55:41+08:00"
+    },
+    "1919537042380291": {
+      "ad_archive_id": "1919537042380291",
+      "page_id": "1061705657024987",
+      "page_name": "吉林汽車 JILIN Auto｜官方旗艦店",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"汽車\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T06:55:41+08:00"
+    },
+    "1489941899294252": {
+      "ad_archive_id": "1489941899294252",
+      "page_id": "909001559307096",
+      "page_name": "新濠漾 4 英倫公園",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (新北市三重區)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T06:55:41+08:00"
+    },
+    "2596832300808222": {
+      "ad_archive_id": "2596832300808222",
+      "page_id": "954270811112709",
+      "page_name": "樸翔豐耘",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"南崁\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T06:55:41+08:00"
+    },
+    "1716531246732429": {
+      "ad_archive_id": "1716531246732429",
+      "page_id": "103441965691693",
+      "page_name": "台中太平寶佳牙醫診所",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"牙醫\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T07:44:21+08:00"
+    },
+    "1156175417132552": {
+      "ad_archive_id": "1156175417132552",
+      "page_id": "101036896354801",
+      "page_name": "台中房產首選 房仲先生-永慶益祥",
+      "reason": "resale_broker_chain",
+      "details": "page_name matched individual broker/resale portal: \"房仲\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T07:44:21+08:00"
+    },
+    "1223130856733203": {
+      "ad_archive_id": "1223130856733203",
+      "page_id": "987257691430145",
+      "page_name": "J Interior Design,NYC / J紐約空間設計",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Design\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T07:55:01+08:00"
+    },
+    "4593390777566644": {
+      "ad_archive_id": "4593390777566644",
+      "page_id": "987257691430145",
+      "page_name": "J Interior Design,NYC / J紐約空間設計",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Design\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T07:55:01+08:00"
+    },
+    "1003613726121992": {
+      "ad_archive_id": "1003613726121992",
+      "page_id": "187774601412102",
+      "page_name": "大輔傢飾 Hästens 海絲騰",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"傢飾\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T07:55:09+08:00"
+    },
+    "2340670250051264": {
+      "ad_archive_id": "2340670250051264",
+      "page_id": "187774601412102",
+      "page_name": "大輔傢飾 Hästens 海絲騰",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"傢飾\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T07:55:09+08:00"
+    },
+    "1732537798588375": {
+      "ad_archive_id": "1732537798588375",
+      "page_id": "187774601412102",
+      "page_name": "大輔傢飾 Hästens 海絲騰",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"傢飾\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T07:55:09+08:00"
+    },
+    "1554092199868249": {
+      "ad_archive_id": "1554092199868249",
+      "page_id": "187774601412102",
+      "page_name": "大輔傢飾 Hästens 海絲騰",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"傢飾\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T07:55:09+08:00"
+    },
+    "2349528058955102": {
+      "ad_archive_id": "2349528058955102",
+      "page_id": "187774601412102",
+      "page_name": "大輔傢飾 Hästens 海絲騰",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"傢飾\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T07:55:09+08:00"
+    },
+    "29643999368568194": {
+      "ad_archive_id": "29643999368568194",
+      "page_id": "187774601412102",
+      "page_name": "大輔傢飾 Hästens 海絲騰",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"傢飾\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T07:55:10+08:00"
+    },
+    "2370152623735361": {
+      "ad_archive_id": "2370152623735361",
+      "page_id": "187774601412102",
+      "page_name": "大輔傢飾 Hästens 海絲騰",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"傢飾\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T07:55:10+08:00"
+    },
+    "1482392644034066": {
+      "ad_archive_id": "1482392644034066",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:20+08:00"
+    },
+    "1177402121441994": {
+      "ad_archive_id": "1177402121441994",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:20+08:00"
+    },
+    "1195916242975577": {
+      "ad_archive_id": "1195916242975577",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:20+08:00"
+    },
+    "1447581710459731": {
+      "ad_archive_id": "1447581710459731",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:21+08:00"
+    },
+    "2071057860199447": {
+      "ad_archive_id": "2071057860199447",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:21+08:00"
+    },
+    "1173092788456198": {
+      "ad_archive_id": "1173092788456198",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:21+08:00"
+    },
+    "1015573261160322": {
+      "ad_archive_id": "1015573261160322",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:21+08:00"
+    },
+    "4292305890906883": {
+      "ad_archive_id": "4292305890906883",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:21+08:00"
+    },
+    "4417161791881329": {
+      "ad_archive_id": "4417161791881329",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:22+08:00"
+    },
+    "3627193970781639": {
+      "ad_archive_id": "3627193970781639",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:22+08:00"
+    },
+    "2660942700997914": {
+      "ad_archive_id": "2660942700997914",
+      "page_id": "472361049303961",
+      "page_name": "日常女子開箱",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:22+08:00"
+    },
+    "2659715761201356": {
+      "ad_archive_id": "2659715761201356",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:22+08:00"
+    },
+    "1205919298784445": {
+      "ad_archive_id": "1205919298784445",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:22+08:00"
+    },
+    "1614343230461850": {
+      "ad_archive_id": "1614343230461850",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:22+08:00"
+    },
+    "1029254500228343": {
+      "ad_archive_id": "1029254500228343",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:23+08:00"
+    },
+    "3096249950708633": {
+      "ad_archive_id": "3096249950708633",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:23+08:00"
+    },
+    "2252932468908664": {
+      "ad_archive_id": "2252932468908664",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:23+08:00"
+    },
+    "4132187023757446": {
+      "ad_archive_id": "4132187023757446",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((07) 335-2888) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:23+08:00"
+    },
+    "1699478835001183": {
+      "ad_archive_id": "1699478835001183",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:23+08:00"
+    },
+    "1978302736485278": {
+      "ad_archive_id": "1978302736485278",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:23+08:00"
+    },
+    "1216103184274934": {
+      "ad_archive_id": "1216103184274934",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:24+08:00"
+    },
+    "4737605716498128": {
+      "ad_archive_id": "4737605716498128",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((07) 335-2888) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:24+08:00"
+    },
+    "2787173488347147": {
+      "ad_archive_id": "2787173488347147",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((07) 335-2888) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:24+08:00"
+    },
+    "1817544257039032": {
+      "ad_archive_id": "1817544257039032",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((07) 335-2888) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:24+08:00"
+    },
+    "1481034923470655": {
+      "ad_archive_id": "1481034923470655",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((07) 335-2888) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:24+08:00"
+    },
+    "1553737096809018": {
+      "ad_archive_id": "1553737096809018",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:24+08:00"
+    },
+    "28997423133265232": {
+      "ad_archive_id": "28997423133265232",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:25+08:00"
+    },
+    "1856134155532326": {
+      "ad_archive_id": "1856134155532326",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:25+08:00"
+    },
+    "1614239090390101": {
+      "ad_archive_id": "1614239090390101",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:25+08:00"
+    },
+    "1591531279400189": {
+      "ad_archive_id": "1591531279400189",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:25+08:00"
+    },
+    "1645390200200749": {
+      "ad_archive_id": "1645390200200749",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:25+08:00"
+    },
+    "2390640798441302": {
+      "ad_archive_id": "2390640798441302",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:25+08:00"
+    },
+    "1397456855672612": {
+      "ad_archive_id": "1397456855672612",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:26+08:00"
+    },
+    "1066374049829340": {
+      "ad_archive_id": "1066374049829340",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:26+08:00"
+    },
+    "1210586704639128": {
+      "ad_archive_id": "1210586704639128",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:26+08:00"
+    },
+    "1167321869615907": {
+      "ad_archive_id": "1167321869615907",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((07) 335-2888) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:26+08:00"
+    },
+    "1198667366019448": {
+      "ad_archive_id": "1198667366019448",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((07) 335-2888) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:26+08:00"
+    },
+    "2211648416118888": {
+      "ad_archive_id": "2211648416118888",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:27+08:00"
+    },
+    "1218264314489167": {
+      "ad_archive_id": "1218264314489167",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((07) 335-2888) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:27+08:00"
+    },
+    "4785310025033054": {
+      "ad_archive_id": "4785310025033054",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:27+08:00"
+    },
+    "1024973430158247": {
+      "ad_archive_id": "1024973430158247",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:27+08:00"
+    },
+    "29783284644616974": {
+      "ad_archive_id": "29783284644616974",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((07) 335-2888) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:27+08:00"
+    },
+    "1180916071568116": {
+      "ad_archive_id": "1180916071568116",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((07) 335-2888) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:27+08:00"
+    },
+    "1162284353079015": {
+      "ad_archive_id": "1162284353079015",
+      "page_id": "472361049303961",
+      "page_name": "日常女子開箱",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:28+08:00"
+    },
+    "1184820497419433": {
+      "ad_archive_id": "1184820497419433",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:28+08:00"
+    },
+    "1019468114087659": {
+      "ad_archive_id": "1019468114087659",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:28+08:00"
+    },
+    "2542219519599629": {
+      "ad_archive_id": "2542219519599629",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:28+08:00"
+    },
+    "995177843398798": {
+      "ad_archive_id": "995177843398798",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:17:28+08:00"
+    },
+    "1870825940736679": {
+      "ad_archive_id": "1870825940736679",
+      "page_id": "104582628682935",
+      "page_name": "Daily Drama",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Drama\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:50:53+08:00"
+    },
+    "1645090520096194": {
+      "ad_archive_id": "1645090520096194",
+      "page_id": "818268031381221",
+      "page_name": "樂原墅-林口市區中庭別墅",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((02)2602-2345) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:54:45+08:00"
+    },
+    "1698389018653959": {
+      "ad_archive_id": "1698389018653959",
+      "page_id": "818268031381221",
+      "page_name": "樂原墅-林口市區中庭別墅",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((02)2602-2345) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:54:45+08:00"
+    },
+    "2399727744198288": {
+      "ad_archive_id": "2399727744198288",
+      "page_id": "1382086638321491",
+      "page_name": "春福安南區新案",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (06-2555588) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:54:45+08:00"
+    },
+    "1196817419526399": {
+      "ad_archive_id": "1196817419526399",
+      "page_id": "177780256100889",
+      "page_name": "東逸電器有限公司",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"桃園市\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:54:45+08:00"
+    },
+    "1003978705739219": {
+      "ad_archive_id": "1003978705739219",
+      "page_id": "909001559307096",
+      "page_name": "新濠漾 4 英倫公園",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"三重重劃區\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:54:46+08:00"
+    },
+    "2167665090789246": {
+      "ad_archive_id": "2167665090789246",
+      "page_id": "1382086638321491",
+      "page_name": "春福安南區新案",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (06-2555588) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:54:46+08:00"
+    },
+    "1891851055567706": {
+      "ad_archive_id": "1891851055567706",
+      "page_id": "103669192108524",
+      "page_name": "Dramavia Reels",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Drama\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:55:03+08:00"
+    },
+    "2204121333557752": {
+      "ad_archive_id": "2204121333557752",
+      "page_id": "103669192108524",
+      "page_name": "Dramavia Reels",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Drama\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-21T08:55:03+08:00"
     }
   }
 }
