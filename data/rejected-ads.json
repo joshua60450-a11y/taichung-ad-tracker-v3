@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-21T08:55:03+08:00",
+  "updated_at": "2026-12-22T08:48:26+08:00",
   "rejected": {
     "2678894099238746": {
       "ad_archive_id": "2678894099238746",
@@ -106579,6 +106579,87 @@
       "details": "page_name matched industry blacklist: \"Drama\"",
       "source": "prefilter",
       "rejected_at": "2026-12-21T08:55:03+08:00"
+    },
+    "1634990618316424": {
+      "ad_archive_id": "1634990618316424",
+      "page_id": "1595335800511424",
+      "page_name": "首緒設計",
+      "reason": "non_real_estate",
+      "details": "本則廣告為室內設計公司的作品案分享，並非台中市新建案或預售屋推銷廣告，故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-21T19:47:31+08:00"
+    },
+    "1101821332877824": {
+      "ad_archive_id": "1101821332877824",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "reason": "outside_taichung",
+      "details": "本則廣告宣傳位於三重市政的瓏山林上城苑建案，主打千坪落成與森級全齡公設，因基地不在台中市故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-21T20:06:32+08:00"
+    },
+    "1652003239990733": {
+      "ad_archive_id": "1652003239990733",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "本廣告建案基地位於高雄市農十六特區，因不符合台中市29行政區之地理條件規定，故審核判定為外縣市建案而排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-21T22:47:35+08:00"
+    },
+    "1017548307635200": {
+      "ad_archive_id": "1017548307635200",
+      "page_id": "205179090154",
+      "page_name": "Legacy 傳 音樂展演空間",
+      "reason": "non_real_estate",
+      "details": "本則廣告為音樂展演空間的演唱會售票資訊，與台中市新建案或房地產銷售無關，屬於非房地產業的娛樂活動推廣。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-21T23:30:19+08:00"
+    },
+    "1739426334442081": {
+      "ad_archive_id": "1739426334442081",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "reason": "outside_taichung",
+      "details": "本則廣告為新北市三重區之建案，基地位於外縣市，不符合台中市新建案之審核標準，故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-21T23:31:28+08:00"
+    },
+    "2233970447524382": {
+      "ad_archive_id": "2233970447524382",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "本廣告建案基地位於高雄市農16特區，主打漢神巨蛋商圈與公園首排優勢，因實體基地不在台中市範圍內，故判定不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-22T01:33:17+08:00"
+    },
+    "1456462977556493": {
+      "ad_archive_id": "1456462977556493",
+      "page_id": "902018756338373",
+      "page_name": "國揚鉑御",
+      "reason": "outside_taichung",
+      "details": "本則廣告為高雄市鼓山區農十六特區之新建案宣傳，主打漢神巨蛋商圈、公園首排與雙捷運站優勢，因基地位於外縣市高雄市，故不符合台中市新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-22T06:39:31+08:00"
+    },
+    "2239600056983700": {
+      "ad_archive_id": "2239600056983700",
+      "page_id": "3059054040991226",
+      "page_name": "K.UNO Taiwan日本最大規模珠寶訂製專門品牌",
+      "reason": "non_real_estate",
+      "details": "本廣告為珠寶品牌之寶可夢聯名訂婚鑽戒快閃活動宣傳，與台中市新建案無關，故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-22T08:48:20+08:00"
+    },
+    "1900177604309984": {
+      "ad_archive_id": "1900177604309984",
+      "page_id": "3059054040991226",
+      "page_name": "K.UNO Taiwan日本最大規模珠寶訂製專門品牌",
+      "reason": "non_real_estate",
+      "details": "本廣告為日本珠寶品牌K.UNO推廣三麗鷗布丁狗主題結婚套戒之期間限定活動，屬於珠寶飾品零售業，非台中市不動產新建案。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-22T08:48:26+08:00"
     }
   }
 }
