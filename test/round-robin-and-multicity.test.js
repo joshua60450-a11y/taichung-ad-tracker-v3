@@ -426,4 +426,107 @@ describe('Optimizations 1+2+3: Round-Robin Queue, Multi-City Classification & Ea
       assert.equal(res.pass, true, `Expected prefilterAd to pass Taichung ad: ${ad.body}`);
     }
   });
+
+  it('processPendingQueue rechecks Track C discoveryTrack noise with 0 Gemini calls and passes multi_city_developers bucket to learnDeveloperToRoster', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-audit-p012-'));
+    const seedsDir = path.join(tmpDir, 'data', 'seeds');
+    fs.mkdirSync(seedsDir, { recursive: true });
+    const rosterPath = path.join(seedsDir, 'taichung-developers.json');
+    fs.writeFileSync(
+      rosterPath,
+      JSON.stringify(
+        {
+          local_developers: ['豐邑機構'],
+          multi_city_developers: [],
+          sales_agencies: [],
+        },
+        null,
+        2,
+      ),
+    );
+
+    const paths = {
+      seedsDir,
+      pagesFile: path.join(tmpDir, 'data', 'pages.json'),
+      pendingFile: path.join(tmpDir, 'data', 'pending.json'),
+      rejectedAdsFile: path.join(tmpDir, 'data', 'rejected-ads.json'),
+      discoveryStateFile: path.join(tmpDir, 'data', 'discovery-state.json'),
+      cacheMediaDir: path.join(tmpDir, '.cache', 'media'),
+      webAdsFile: path.join(tmpDir, 'web', 'data', 'ads.json'),
+      webMetaFile: path.join(tmpDir, 'web', 'data', 'meta.json'),
+      webMediaDir: path.join(tmpDir, 'web', 'media'),
+    };
+    const stateStore = new StateStore(paths);
+    const mediaStore = new MediaStore({ r2: { enabled: false }, paths });
+
+    stateStore.savePending({
+      items: {
+        radar_salon_noise: {
+          ad_archive_id: 'radar_salon_noise',
+          page_id: '555001',
+          page_name: 'Lumi Studio',
+          body: '七期預約享體驗價，私訊立即預約',
+          discovery_track: 'track_c_radar',
+          queued_at: '2026-12-20T09:00:00+08:00',
+        },
+        corp_approval: {
+          ad_archive_id: 'corp_approval',
+          page_id: '555002',
+          page_name: '遠雄房地產',
+          body: '台中北屯區十四期重劃區全新建案 04-2422-1234',
+          discovery_track: 'track_b_developers',
+          discovery_hint: { suggestedCategory: 'multi_city_developer' },
+          queued_at: '2026-12-20T09:01:00+08:00',
+        },
+      },
+    });
+
+    const auditedIds = [];
+    const stats = await processPendingQueue({
+      stateStore,
+      mediaStore,
+      auditor: {
+        auditAd: async (ad) => {
+          auditedIds.push(ad.ad_archive_id);
+          return {
+            is_taichung_new_project: true,
+            reject_reason: '',
+            project_name: '遠雄測試案',
+            developer: '新銳國際建設 / 豐邑建設',
+            district: '北屯區',
+            zone: '十四期重劃區',
+            primary_appeal: '商圈機能',
+            secondary_appeals: [],
+            room_types: ['2房', '3房'],
+            price_highlight: '',
+            cta_type: '預約賞屋',
+            ai_summary: '台中十四期新建案。',
+            gemini_audited: true,
+            gemini_model: 'gemini-3.5-flash-lite',
+          };
+        },
+      },
+      delayMs: 0,
+      logger: { log: () => {}, warn: () => {}, error: () => {} },
+    });
+
+    assert.deepEqual(auditedIds, ['corp_approval']);
+    assert.equal(stats.prefilterCleaned, 1);
+    assert.equal(stats.approved, 1);
+    assert.equal(
+      stateStore.loadRejectedAds().rejected.radar_salon_noise.reason,
+      'non_real_estate_irrelevant',
+    );
+
+    const updatedRoster = JSON.parse(fs.readFileSync(rosterPath, 'utf8'));
+    assert.ok(
+      updatedRoster.multi_city_developers.includes('新銳國際建設'),
+      'Expected isNationalCorporate to route learned developer into multi_city_developers',
+    );
+    assert.ok(!updatedRoster.local_developers.includes('新銳國際建設'));
+    assert.ok(!updatedRoster.local_developers.includes('豐邑建設'));
+    assert.ok(!updatedRoster.multi_city_developers.includes('豐邑建設'));
+
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
 });

@@ -292,4 +292,54 @@ describe('Zero False-Positive Prefilter', () => {
       }
     });
   });
+
+  describe('Track C CONCRETE_HOUSING_RE gating', () => {
+    it('exports CONCRETE_HOUSING_RE without bare zone names and rejects unknown Track C non-housing noise', async () => {
+      const { CONCRETE_HOUSING_RE } = await import('../src/filters/prefilter.js');
+      assert.ok(CONCRETE_HOUSING_RE instanceof RegExp);
+
+      for (const bareZone of ['七期 預約', '水湳 預約', '機捷 預約', '14期 預約', '十四期 預約', '十三期 預約', '八期 預約', '十一期 預約', '十二期 預約', '單元二 預約']) {
+        assert.equal(
+          CONCRETE_HOUSING_RE.test(bareZone),
+          false,
+          `CONCRETE_HOUSING_RE must not match bare zone string "${bareZone}"`,
+        );
+      }
+
+      const noiseAds = [
+        { page_name: 'Lumi Studio', body: '七期預約享體驗價，私訊立即預約' },
+        { page_name: '水湳秘境私廚', body: '水湳預約制私廚空間，歡迎線上預約' },
+        { page_name: 'Aura 皮膚管理', body: '14期預約開放中，免費諮詢體驗' },
+        { page_name: '北屯選物空間', body: '十四期預約來店參觀打卡送禮' },
+        { page_name: '機捷時尚選貨', body: '機捷預約取貨享折扣' },
+        { page_name: '十三期能量場', body: '十三期預約體驗課程' },
+      ];
+      for (const track of ['track_c_radar', 'track_c_geo']) {
+        for (const ad of noiseAds) {
+          const res = prefilterAd(ad, { pageCategory: null, discoveryTrack: track });
+          assert.equal(res.pass, false, `Expected ${track} to reject "${ad.page_name}"`);
+          assert.equal(res.reason, 'non_real_estate_irrelevant');
+        }
+      }
+
+      // Genuine Track C housing candidates pass
+      const housingAds = [
+        { page_name: '七期新案', body: '七期接待會館預約賞屋 04-2255-1234' },
+        { page_name: '北屯14期新作', body: '14期 2-3房 貴賓專線 04-2422-8888' },
+        { page_name: '浩瀚森 PARK 千坪公園首席', body: '千坪公園首席 fb.me' },
+        { page_name: '國雄無双 市府双捷運 台灣大道核心', body: '市府双捷運 fb.me' },
+      ];
+      for (const ad of housingAds) {
+        const res = prefilterAd(ad, { pageCategory: null, discoveryTrack: 'track_c_radar' });
+        assert.equal(res.pass, true, `Expected Track C housing ad "${ad.page_name}" to pass: ${res.details}`);
+      }
+
+      // Known taichung_project zero-text lead-form teaser still passes even under Track C
+      const knownTeaser = prefilterAd(
+        { page_id: '1072643479270116', page_name: '國泰東峰 文心崇德', body: '手機號碼 fb.me' },
+        { pageCategory: 'taichung_project', discoveryTrack: 'track_c_radar' },
+      );
+      assert.equal(knownTeaser.pass, true);
+    });
+  });
 });

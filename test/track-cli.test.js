@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -12,6 +12,8 @@ import { processPendingQueue } from '../src/pipeline/audit-queue.js';
 import { StateStore } from '../src/pipeline/state-store.js';
 import { MediaStore } from '../src/storage/media-store.js';
 import {
+  checkActiveScheduleLocks,
+  defaultGitPush,
   parseTrackCliArgs,
   printTrackHelp,
   runTrackCommand,
@@ -166,11 +168,11 @@ describe('Zero-dep Direction 5: Track B Auto-Learning & One-Command npm run trac
       strictSuffix: false,
     });
     assert.equal(noSuffixRelaxed.added, true);
-    assert.equal(noSuffixRelaxed.bucket, 'local_developers');
+    assert.equal(noSuffixRelaxed.bucket, 'multi_city_developers');
 
     const rosterData = JSON.parse(fs.readFileSync(rosterPath, 'utf8'));
     assert.ok(rosterData.local_developers.includes('新銳建設'));
-    assert.ok(rosterData.local_developers.includes('甲山林'));
+    assert.ok(rosterData.multi_city_developers.includes('甲山林'));
     assert.ok(rosterData.sales_agencies.includes('星辰廣告'));
     assert.ok(rosterData.sales_agencies.includes('晨曦行銷'));
     assert.ok(rosterData.multi_city_developers.includes('遠方建設'));
@@ -351,10 +353,14 @@ describe('Zero-dep Direction 5: Track B Auto-Learning & One-Command npm run trac
     assert.equal(parsedB.push, false);
 
     const defaults = parseTrackCliArgs(['108372615294012']);
-    assert.equal(defaults.category, 'taichung_project');
+    assert.equal(defaults.category, null);
+    assert.equal(defaults.force, false);
     assert.equal(defaults.noCrawl, false);
     assert.equal(defaults.push, undefined);
     assert.equal(defaults.requires_auth, undefined);
+
+    const forced = parseTrackCliArgs(['108372615294012', '--force']);
+    assert.equal(forced.force, true);
   });
 
   it('runTrackCommand runs resolve -> upsert -> auto-learn -> pipeline -> git push with mocked dependencies', async () => {
@@ -549,7 +555,271 @@ describe('Zero-dep Direction 5: Track B Auto-Learning & One-Command npm run trac
     });
     assert.ok(stdout.includes('npm run track'));
     assert.ok(stdout.includes('--no-crawl'));
+    assert.ok(stdout.includes('--force'));
     assert.ok(stdout.includes('--push'));
     assert.ok(stdout.includes('--developer'));
+  });
+
+  it('preserves existing category, converted_from_profile_id, resolved_source, discovered_via and routes multi_city_developer to multi_city_developers bucket', async () => {
+    const { tmpDir, paths, config } = makeTempWorkspace({ withSeeds: true });
+    const stateStore = new StateStore(paths);
+    const logger = { log: () => {}, warn: () => {}, error: () => {} };
+
+    try {
+      stateStore.savePages({
+        pages: {
+          '20001': {
+            page_id: '20001',
+            page_name: '遠方建案',
+            category: 'multi_city_developer',
+            project_name: '遠方一號',
+            developer: '舊建商',
+            district: '西屯區',
+            converted_from_profile_id: '61550001',
+            resolved_source: 'html:delegate_page_id',
+            discovered_via: 'track_b_developers',
+          },
+          '20002': {
+            page_id: '20002',
+            page_name: '誤入咖啡廳',
+            category: 'rejected',
+            discovered_via: 'track_c_geo',
+          },
+        },
+      });
+
+      const multiRes = await runTrackCommand(
+        parseTrackCliArgs(['20001', '--developer', '宏盛建設', '--no-crawl', '--no-push']),
+        {
+          config,
+          logger,
+          resolvePageIdImpl: async () => ({
+            pageId: '20001',
+            pageName: null,
+            convertedFromProfileId: null,
+            source: null,
+          }),
+        },
+      );
+      assert.equal(multiRes.record.category, 'multi_city_developer');
+      assert.equal(multiRes.record.converted_from_profile_id, '61550001');
+      assert.equal(multiRes.record.resolved_source, 'html:delegate_page_id');
+      assert.equal(multiRes.record.discovered_via, 'track_b_developers');
+      assert.equal(multiRes.learnedDeveloper.added, true);
+      assert.equal(multiRes.learnedDeveloper.bucket, 'multi_city_developers');
+
+      const roster = JSON.parse(
+        fs.readFileSync(path.join(paths.seedsDir, 'taichung-developers.json'), 'utf8'),
+      );
+      assert.ok(roster.multi_city_developers.includes('宏盛建設'));
+      assert.equal(roster.local_developers.includes('宏盛建設'), false);
+
+      const rejRes = await runTrackCommand(
+        parseTrackCliArgs(['20002', '--notes', '維持排除', '--no-crawl', '--no-push']),
+        {
+          config,
+          logger,
+          resolvePageIdImpl: async () => ({
+            pageId: '20002',
+            pageName: null,
+            convertedFromProfileId: null,
+            source: 'direct',
+          }),
+        },
+      );
+      assert.equal(rejRes.record.category, 'rejected');
+      assert.equal(rejRes.record.discovered_via, 'track_c_geo');
+      assert.equal(rejRes.record.resolved_source, 'direct');
+
+      const overrideRes = await runTrackCommand(
+        parseTrackCliArgs(['20001', '--category', 'taichung_project', '--no-crawl', '--no-push']),
+        {
+          config,
+          logger,
+          resolvePageIdImpl: async () => ({
+            pageId: '20001',
+            pageName: null,
+            convertedFromProfileId: null,
+            source: null,
+          }),
+        },
+      );
+      assert.equal(overrideRes.record.category, 'taichung_project');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('checkActiveScheduleLocks detects live/EPERM locks, ignores stale ESRCH/invalid PIDs, and blocks runTrackCommand unless --force', async () => {
+    const { tmpDir, paths, config } = makeTempWorkspace({ withSeeds: false });
+    const cacheDir = path.dirname(paths.cacheMediaDir);
+    fs.mkdirSync(cacheDir, { recursive: true });
+    const dummyProc = spawn('sleep', ['15'], { stdio: 'ignore' });
+    const warnings = [];
+    const logger = { log: () => {}, warn: (m) => warnings.push(String(m)), error: () => {} };
+
+    try {
+      // Stale / invalid PIDs are ignored
+      fs.writeFileSync(path.join(cacheDir, 'auditor.pid'), '99999999\n', 'utf8');
+      fs.writeFileSync(path.join(cacheDir, 'healer.pid'), '0\n', 'utf8');
+      assert.deepEqual(checkActiveScheduleLocks(cacheDir), []);
+
+      // EPERM is treated as alive
+      fs.writeFileSync(path.join(cacheDir, 'healer.pid'), '4242\n', 'utf8');
+      const epermLocks = checkActiveScheduleLocks(cacheDir, {
+        killFn: (pid) => {
+          if (pid === 4242) {
+            const err = new Error('operation not permitted');
+            err.code = 'EPERM';
+            throw err;
+          }
+          const err = new Error('no such process');
+          err.code = 'ESRCH';
+          throw err;
+        },
+      });
+      assert.equal(epermLocks.length, 1);
+      assert.equal(epermLocks[0].file, 'healer.pid');
+      assert.equal(epermLocks[0].pid, 4242);
+
+      // Real live crawler.pid blocks runTrackCommand before modifying state or pushing git
+      fs.unlinkSync(path.join(cacheDir, 'healer.pid'));
+      fs.writeFileSync(path.join(cacheDir, 'crawler.pid'), `${dummyProc.pid}\n`, 'utf8');
+      let resolveCalled = false;
+      let pushCalled = false;
+
+      await assert.rejects(
+        () =>
+          runTrackCommand(parseTrackCliArgs(['108372615294088', '--no-crawl', '--push']), {
+            config,
+            logger,
+            resolvePageIdImpl: async () => {
+              resolveCalled = true;
+              return { pageId: '108372615294088', source: 'direct' };
+            },
+            gitPushImpl: async () => {
+              pushCalled = true;
+              return { pushed: true };
+            },
+          }),
+        (err) => err.message.includes('全量爬蟲排程') && err.message.includes('--force'),
+      );
+      assert.equal(resolveCalled, false);
+      assert.equal(pushCalled, false);
+      assert.equal(fs.existsSync(paths.pagesFile), false);
+
+      // --force overrides lock check and logs warning
+      const res = await runTrackCommand(
+        parseTrackCliArgs(['108372615294088', '--no-crawl', '--no-push', '--force']),
+        {
+          config,
+          logger,
+          resolvePageIdImpl: async () => ({ pageId: '108372615294088', source: 'direct' }),
+        },
+      );
+      assert.equal(res.record.page_id, '108372615294088');
+      assert.ok(warnings.some((w) => w.includes('--force')));
+    } finally {
+      dummyProc.kill('SIGKILL');
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('defaultGitPush sets HTTP timeout env, uses git pull --rebase -X theirs, falls back to gh credential helper, and preserves local hunks on rebase conflict', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-track-git-'));
+    const binDir = path.join(tmpDir, 'bin');
+    const repoDir = path.join(tmpDir, 'repo');
+    const bareDir = path.join(tmpDir, 'origin.git');
+    const cloneDir = path.join(tmpDir, 'clone');
+    fs.mkdirSync(binDir, { recursive: true });
+    fs.mkdirSync(path.join(repoDir, 'data'), { recursive: true });
+    fs.writeFileSync(path.join(repoDir, 'data', 'pages.json'), '{}', 'utf8');
+
+    const prevPath = process.env.PATH;
+    const prevBranch = process.env.GIT_BRANCH;
+    const stubGhPath = path.join(binDir, 'gh');
+    fs.writeFileSync(stubGhPath, '#!/usr/bin/env bash\nexit 0\n', 'utf8');
+    fs.chmodSync(stubGhPath, 0o755);
+
+    try {
+      // 1. Verify gitEnv timeouts, -X theirs, and gh credential fallback via execFileSyncImpl
+      process.env.PATH = `${binDir}:${prevPath || ''}`;
+      process.env.GIT_BRANCH = 'main';
+      const calls = [];
+      let plainPushFailed = false;
+
+      const mockRes = await defaultGitPush({
+        config: { rootDir: repoDir },
+        record: { page_id: '12345', project_name: '測試建案' },
+        logger: { log: () => {}, warn: () => {}, error: () => {} },
+        execFileSyncImpl: (cmd, args, options) => {
+          calls.push({ cmd, args, env: options?.env });
+          if (args[0] === 'status') return ' M data/pages.json\n';
+          if (args[0] === 'diff') return 'data/pages.json\n';
+          if (args[0] === 'push' && args[1] === 'origin') {
+            plainPushFailed = true;
+            throw new Error('Authentication failed');
+          }
+          return '';
+        },
+      });
+
+      assert.equal(mockRes.pushed, true);
+      assert.equal(plainPushFailed, true);
+      const pullCall = calls.find((c) => c.args[0] === 'pull');
+      assert.deepEqual(pullCall.args, ['pull', '--rebase', '--autostash', '-X', 'theirs', 'origin', 'main']);
+      assert.equal(pullCall.env.GIT_TERMINAL_PROMPT, '0');
+      assert.equal(pullCall.env.GIT_HTTP_LOW_SPEED_LIMIT, '1000');
+      assert.equal(pullCall.env.GIT_HTTP_LOW_SPEED_TIME, '30');
+
+      const fallbackPush = calls.find((c) => c.args[0] === '-c' && c.args.includes('push'));
+      assert.ok(fallbackPush, 'Expected gh auth git-credential fallback push');
+      assert.equal(fallbackPush.args[1], `credential.helper=!${stubGhPath} auth git-credential`);
+
+      // 2. Real local bare remote rebase conflict: -X theirs must keep local hunk
+      delete process.env.GIT_BRANCH;
+      execFileSync('git', ['init', '--bare', '-b', 'main', bareDir], { stdio: 'pipe' });
+      execFileSync('git', ['init', '-b', 'main', repoDir], { stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.name', 'Test Bot'], { cwd: repoDir, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.email', 'bot@example.test'], { cwd: repoDir, stdio: 'pipe' });
+      execFileSync('git', ['remote', 'add', 'origin', bareDir], { cwd: repoDir, stdio: 'pipe' });
+      fs.writeFileSync(path.join(repoDir, 'data', 'pages.json'), '{\n  "v": "base"\n}\n', 'utf8');
+      execFileSync('git', ['add', 'data/pages.json'], { cwd: repoDir, stdio: 'pipe' });
+      execFileSync('git', ['commit', '-m', 'base'], { cwd: repoDir, stdio: 'pipe' });
+      execFileSync('git', ['push', '-u', 'origin', 'main'], { cwd: repoDir, stdio: 'pipe' });
+
+      // Divergent remote commit edits the same line
+      execFileSync('git', ['clone', bareDir, cloneDir], { stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.name', 'Remote Bot'], { cwd: cloneDir, stdio: 'pipe' });
+      execFileSync('git', ['config', 'user.email', 'remote@example.test'], { cwd: cloneDir, stdio: 'pipe' });
+      fs.writeFileSync(path.join(cloneDir, 'data', 'pages.json'), '{\n  "v": "remote"\n}\n', 'utf8');
+      execFileSync('git', ['add', 'data/pages.json'], { cwd: cloneDir, stdio: 'pipe' });
+      execFileSync('git', ['commit', '-m', 'remote edit'], { cwd: cloneDir, stdio: 'pipe' });
+      execFileSync('git', ['push', 'origin', 'main'], { cwd: cloneDir, stdio: 'pipe' });
+
+      // Local dirty change edits the same line; defaultGitPush must keep local hunk on rebase
+      fs.writeFileSync(path.join(repoDir, 'data', 'pages.json'), '{\n  "v": "local"\n}\n', 'utf8');
+      const realRes = await defaultGitPush({
+        config: { rootDir: repoDir },
+        record: { page_id: '99999', project_name: '衝突測試' },
+        logger: { log: () => {}, warn: () => {}, error: () => {} },
+      });
+      assert.equal(realRes.pushed, true);
+      const mergedContent = fs.readFileSync(path.join(repoDir, 'data', 'pages.json'), 'utf8');
+      assert.equal(mergedContent, '{\n  "v": "local"\n}\n');
+      const remoteContent = execFileSync('git', ['show', 'main:data/pages.json'], {
+        cwd: bareDir,
+        encoding: 'utf8',
+      });
+      assert.equal(remoteContent, '{\n  "v": "local"\n}\n');
+    } finally {
+      process.env.PATH = prevPath;
+      if (prevBranch === undefined) {
+        delete process.env.GIT_BRANCH;
+      } else {
+        process.env.GIT_BRANCH = prevBranch;
+      }
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

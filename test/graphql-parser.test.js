@@ -584,4 +584,231 @@ describe('Meta Ad Library SSR JSON & /api/graphql Parser', () => {
       '【豐禾大哲】大雅正核心 精裝交付 1-2房\n接待會館：中清路三段1208號 預約鑑賞：(04)2238-6060',
     );
   });
+
+  it('extracts ALL distinct video URLs in priority order across cards, snapshot.videos, extra_videos, and resharedVideos', () => {
+    const payload = {
+      data: {
+        ad_library_main: {
+          search_results_connection: {
+            edges: [
+              {
+                node: {
+                  collated_results: [
+                    {
+                      ad_archive_id: '880001',
+                      page_id: '100',
+                      snapshot: {
+                        cards: [
+                          {
+                            title: '卡1',
+                            video_hd_url: 'https://cdn.example/card-hd.mp4',
+                            video_sd_url: 'https://cdn.example/card-sd.mp4',
+                            video_url: 'https://cdn.example/card-url.mp4',
+                            watermarked_video_hd_url: 'https://cdn.example/card-wm-hd.mp4',
+                            watermarked_video_sd_url: 'https://cdn.example/card-wm-sd.mp4',
+                            video_preview_image_url: 'https://cdn.example/card-poster-1.jpg',
+                            poster_url: 'https://cdn.example/card-poster-2.jpg',
+                          },
+                        ],
+                        videos: [
+                          {
+                            videoHdUrl: 'https://cdn.example/vid-hd.mp4',
+                            videoSdUrl: 'https://cdn.example/vid-sd.mp4',
+                            url: 'https://cdn.example/vid-url.mp4',
+                            videoPreviewImageUrl: 'https://cdn.example/vid-poster.jpg',
+                          },
+                        ],
+                        extra_videos: [
+                          {
+                            video_hd_url: 'https://cdn.example/vid-hd.mp4', // duplicate
+                            watermarked_video_sd_url: 'https://cdn.example/extra-wm-sd.mp4',
+                          },
+                        ],
+                      },
+                    },
+                    {
+                      ad_archive_id: '880002',
+                      page_id: '100',
+                      snapshot: {
+                        videos: [],
+                        root_reshared_post: {
+                          videos: [
+                            {
+                              video_hd_url: 'https://cdn.example/rs-hd.mp4',
+                              video_sd_url: 'https://cdn.example/rs-sd.mp4',
+                              watermarked_video_hd_url: 'https://cdn.example/rs-wm-hd.mp4',
+                              watermarked_video_sd_url: 'https://cdn.example/rs-wm-sd.mp4',
+                              preview_image_url: 'https://cdn.example/rs-poster.jpg',
+                            },
+                          ],
+                        },
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      },
+    };
+
+    const ads = parseGraphQLResponseText(JSON.stringify(payload));
+    const main = ads.find((a) => a.ad_archive_id === '880001');
+    assert.deepEqual(main.source_video_urls, [
+      'https://cdn.example/card-hd.mp4',
+      'https://cdn.example/card-sd.mp4',
+      'https://cdn.example/card-url.mp4',
+      'https://cdn.example/card-wm-hd.mp4',
+      'https://cdn.example/card-wm-sd.mp4',
+      'https://cdn.example/vid-hd.mp4',
+      'https://cdn.example/vid-sd.mp4',
+      'https://cdn.example/vid-url.mp4',
+      'https://cdn.example/extra-wm-sd.mp4',
+    ]);
+    assert.equal(main.cards[0].video_url, 'https://cdn.example/card-hd.mp4');
+    assert.deepEqual(main.source_video_poster_urls, [
+      'https://cdn.example/card-poster-1.jpg',
+      'https://cdn.example/card-poster-2.jpg',
+      'https://cdn.example/vid-poster.jpg',
+    ]);
+
+    const reshared = ads.find((a) => a.ad_archive_id === '880002');
+    assert.deepEqual(reshared.source_video_urls, [
+      'https://cdn.example/rs-hd.mp4',
+      'https://cdn.example/rs-sd.mp4',
+      'https://cdn.example/rs-wm-hd.mp4',
+      'https://cdn.example/rs-wm-sd.mp4',
+    ]);
+    assert.deepEqual(reshared.source_video_poster_urls, ['https://cdn.example/rs-poster.jpg']);
+  });
+
+  it('keeps source_image_urls as 1 primary URL per slot with parallel source_image_fallback_urls across cards, images, extra_images, resharedImages, and mergeNormalizedAd', () => {
+    const payload = {
+      data: {
+        ad_library_main: {
+          search_results_connection: {
+            edges: [
+              {
+                node: {
+                  collated_results: [
+                    {
+                      ad_archive_id: '880003',
+                      page_id: '100',
+                      snapshot: {
+                        cards: [
+                          {
+                            title: 'Slide 1',
+                            original_image_url: 'https://cdn.example/c1-orig.jpg',
+                            resized_image_url: 'https://cdn.example/c1-resized.jpg',
+                            watermarked_resized_image_url: 'https://cdn.example/c1-wm.jpg',
+                            link_url: 'https://project.example/should-not-be-image',
+                          },
+                          {
+                            title: 'Slide 1 dup',
+                            original_image_url: 'https://cdn.example/c1-orig.jpg',
+                            image_url: 'https://cdn.example/c1-alt.jpg',
+                          },
+                        ],
+                        images: [
+                          {
+                            original_image_url: 'https://cdn.example/img-orig.jpg',
+                            resized_image_url: 'https://cdn.example/img-resized.jpg',
+                            url: 'https://cdn.example/img-url.jpg',
+                          },
+                        ],
+                        extra_images: [
+                          {
+                            original_image_url: 'https://cdn.example/extra-orig.jpg',
+                            watermarked_resized_image_url: 'https://cdn.example/extra-wm.jpg',
+                          },
+                          'https://cdn.example/plain.jpg',
+                        ],
+                      },
+                    },
+                    {
+                      ad_archive_id: '880004',
+                      page_id: '100',
+                      snapshot: {
+                        images: [],
+                        root_reshared_post: {
+                          images: [
+                            {
+                              original_image_url: 'https://cdn.example/rs-orig.jpg',
+                              resized_image_url: 'https://cdn.example/rs-resized.jpg',
+                            },
+                          ],
+                        },
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      },
+    };
+
+    const ads = parseGraphQLResponseText(JSON.stringify(payload));
+    const ad = ads.find((a) => a.ad_archive_id === '880003');
+    assert.deepEqual(ad.source_image_urls, [
+      'https://cdn.example/c1-orig.jpg',
+      'https://cdn.example/img-orig.jpg',
+      'https://cdn.example/extra-orig.jpg',
+      'https://cdn.example/plain.jpg',
+    ]);
+    assert.deepEqual(ad.source_image_fallback_urls, [
+      [
+        'https://cdn.example/c1-resized.jpg',
+        'https://cdn.example/c1-wm.jpg',
+        'https://cdn.example/c1-alt.jpg',
+      ],
+      ['https://cdn.example/img-resized.jpg', 'https://cdn.example/img-url.jpg'],
+      ['https://cdn.example/extra-wm.jpg'],
+      [],
+    ]);
+
+    const rs = ads.find((a) => a.ad_archive_id === '880004');
+    assert.deepEqual(rs.source_image_urls, ['https://cdn.example/rs-orig.jpg']);
+    assert.deepEqual(rs.source_image_fallback_urls, [['https://cdn.example/rs-resized.jpg']]);
+
+    const merged = mergeNormalizedAd(
+      {
+        ad_archive_id: 'm1',
+        source_image_urls: ['https://cdn.example/a-orig.jpg'],
+        source_image_fallback_urls: [['https://cdn.example/a-resized.jpg']],
+        source_video_urls: ['https://cdn.example/v-hd.mp4'],
+        source_video_poster_urls: [],
+        platforms: [],
+        extra_texts: [],
+        cards: [],
+      },
+      {
+        ad_archive_id: 'm1',
+        source_image_urls: ['https://cdn.example/a-orig.jpg', 'https://cdn.example/b-orig.jpg'],
+        source_image_fallback_urls: [
+          ['https://cdn.example/a-resized.jpg', 'https://cdn.example/a-wm.jpg'],
+          ['https://cdn.example/b-resized.jpg'],
+        ],
+        source_video_urls: ['https://cdn.example/v-hd.mp4', 'https://cdn.example/v-sd.mp4'],
+        source_video_poster_urls: [],
+        platforms: [],
+        extra_texts: [],
+        cards: [],
+      },
+    );
+    assert.deepEqual(merged.source_image_urls, [
+      'https://cdn.example/a-orig.jpg',
+      'https://cdn.example/b-orig.jpg',
+    ]);
+    assert.deepEqual(merged.source_image_fallback_urls, [
+      ['https://cdn.example/a-resized.jpg', 'https://cdn.example/a-wm.jpg'],
+      ['https://cdn.example/b-resized.jpg'],
+    ]);
+    assert.deepEqual(merged.source_video_urls, [
+      'https://cdn.example/v-hd.mp4',
+      'https://cdn.example/v-sd.mp4',
+    ]);
+  });
 });

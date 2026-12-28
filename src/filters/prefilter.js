@@ -285,6 +285,15 @@ export const HOUSING_RELEVANCE_RE =
   /建案|新建案|預售|成屋|新成屋|接待會館|接待中心|永久會館|銷售中心|禮賓會館|賞屋|鑑賞|建商|建設|營建|代銷|置地|開發|地產|建築|重劃區|房型|[1234一二兩三四]\s*[-~～至到]?\s*[234二三四]?房|透天|別墅|電梯宅|電梯大樓|公設|坪數|\d+\s*坪|首付|自備|開案|完銷|交屋|完工|落成|基地|戶數|樓層|平車|平面車位|坡道平面|高鐵特區|捷運|公園首排|水岸|學區|雙衛|邊間|採光|格局|棟距|建坪|地坪|總價|單價|\d字頭|成家|買房|購屋|置產|入住|社區|好宅|豪宅|森宅|公園宅|捷運宅|水岸宅|景觀宅|名宅|輕豪宅|新案|定簽開|工程零付款|制震|耐震|綠建築|宜居建築|七期|八期|十一期|十二期|十三期|十四期|(?<!\d)(?:7|8|11|12|13|14)期|水湳|機捷|單元[二三四五八十二]|烏日高鐵|台中港|貴賓專線|禮賓專線|賞屋專線|鑑賞專線|預約專線|預約資訊填妥送出後/i;
 
 /**
+ * Concrete housing relevance pattern WITHOUT bare zone names (七期/水湳/機捷/14期/十四期/十三期/單元...)
+ * or ambiguous bare words (捷運/水岸/學區). Required for unknown pages arriving from Track C
+ * (`track_c_radar` / `track_c_geo`) so salon/clinic/restaurant ads mentioning "<zone> 預約"
+ * are rejected before entering `pending.json`.
+ */
+export const CONCRETE_HOUSING_RE =
+  /建案|新建案|預售|成屋|新成屋|接待會館|接待中心|永久會館|銷售中心|禮賓會館|賞屋|鑑賞|建商|建設|營建|營造|代銷|置地|開發|地產|建築|重劃區|房型|[1234一二兩三四]\s*[-~～至到]?\s*[234二三四]?房|透天|別墅|電梯宅|電梯大樓|公設|坪數|\d+\s*坪|首付|自備|開案|完銷|交屋|完工|落成|基地|戶數|樓層|平車|平面車位|坡道平面|高鐵特區|捷運宅|雙捷運|双捷運|水岸宅|公園首排|公園首席|公園宅|景觀宅|豪宅|森宅|名宅|輕豪宅|好宅|雙衛|邊間|採光|格局|棟距|建坪|地坪|總價|單價|\d字頭|成家|買房|購屋|置產|入住|社區|新案|定簽開|工程零付款|制震|耐震|綠建築|宜居建築|貴賓專線|禮賓專線|賞屋專線|鑑賞專線|預約專線|預約資訊填妥送出後/i;
+
+/**
  * High-confidence housing signal used by `buildRoundRobinQueue` to prioritize real new Taichung
  * housing pages ahead of ambiguous unknown pages.
  */
@@ -333,10 +342,10 @@ export function hasExplicitTaichungSignal(ad) {
  * @param {object} ad - Normalized ad object ({ ad_archive_id, page_id, page_name, body, link_title, link_caption, link_description, cards, extra_texts })
  * @param {object} [options]
  * @param {string} [options.pageCategory] - Layer 1 page category ('taichung_project' | 'multi_city_developer' | 'manual_watchlist' | 'rejected')
+ * @param {string} [options.discoveryTrack] - Discovery track ('track_c_radar' | 'track_c_geo' | ...)
  * @returns {{ pass: boolean, reason: string | null, details: string | null, signals: object }}
  */
-export function prefilterAd(ad, options = {}) {
-  const pageCategory = options.pageCategory || null;
+export function prefilterAd(ad, { pageCategory = null, discoveryTrack = null } = {}) {
   const pageName = normalizeForMatch(ad?.page_name || '');
   const body = normalizeForMatch(ad?.body || '');
   const linkTitle = normalizeForMatch(ad?.link_title || '');
@@ -356,6 +365,7 @@ export function prefilterAd(ad, options = {}) {
 
   const signals = {
     pageCategory,
+    discoveryTrack,
     isAllowedAgency: ALLOWED_SALES_AGENCIES_RE.test(pageName),
     hasText: allCopyText.length > 0,
   };
@@ -568,17 +578,25 @@ export function prefilterAd(ad, options = {}) {
 
   // 6. Zero-false-positive real-estate relevance gate ONLY for unknown discovery pages
   //    (NEVER applied to known `taichung_project` / `manual_watchlist` pages or allowed developers/agencies!)
+  //    For unknown Track C radar/geo candidates, require CONCRETE_HOUSING_RE (no bare zone names)
+  //    so salon/clinic/restaurant ads mentioning "<zone> 預約" are rejected before entering pending.json.
   const isKnownTrackedPage =
     pageCategory === 'taichung_project' || pageCategory === 'manual_watchlist';
   if (!isKnownTrackedPage && !signals.isAllowedAgency) {
-    const hasHousingSignal = HOUSING_RELEVANCE_RE.test(fullText);
+    const requireConcrete =
+      !pageCategory &&
+      (discoveryTrack === 'track_c_radar' || discoveryTrack === 'track_c_geo');
+    const relevanceRe = requireConcrete ? CONCRETE_HOUSING_RE : HOUSING_RELEVANCE_RE;
+    const hasHousingSignal = relevanceRe.test(fullText);
     if (!hasHousingSignal) {
       return {
         pass: false,
         reason: 'non_real_estate_irrelevant',
-        details: signals.hasText
-          ? 'Unknown discovery page copy has zero real-estate/housing relevance signals'
-          : 'Unknown discovery 0-text page has no housing/developer signal in page_name',
+        details: requireConcrete
+          ? 'Unknown Track C discovery candidate lacks concrete real-estate/housing signals'
+          : signals.hasText
+            ? 'Unknown discovery page copy has zero real-estate/housing relevance signals'
+            : 'Unknown discovery 0-text page has no housing/developer signal in page_name',
         signals,
       };
     }

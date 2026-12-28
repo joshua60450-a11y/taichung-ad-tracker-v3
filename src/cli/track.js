@@ -18,6 +18,62 @@ const GIT_TRACK_PATHS = [
   'data/seeds',
 ];
 
+const SCHEDULE_LOCK_FILES = Object.freeze([
+  { file: 'crawler.pid', label: '全量爬蟲排程' },
+  { file: 'auditor.pid', label: '佇列排空排程' },
+  { file: 'healer.pid', label: '缺圖巡邏排程' },
+]);
+
+function resolveGhBinary(envPath = process.env.PATH || '') {
+  for (const dir of String(envPath).split(path.delimiter)) {
+    if (!dir) continue;
+    const candidate = path.join(dir, 'gh');
+    try {
+      fs.accessSync(candidate, fs.constants.X_OK);
+      if (fs.statSync(candidate).isFile()) {
+        return candidate;
+      }
+    } catch {
+      // ignore missing or non-executable entries
+    }
+  }
+  return '';
+}
+
+export function checkActiveScheduleLocks(cacheDir, { killFn = null } = {}) {
+  if (!cacheDir) return [];
+  const checkPid = killFn || ((pid, sig) => process.kill(pid, sig));
+  const active = [];
+
+  for (const { file, label } of SCHEDULE_LOCK_FILES) {
+    const pidPath = path.join(cacheDir, file);
+    if (!fs.existsSync(pidPath)) continue;
+
+    let raw = '';
+    try {
+      raw = fs.readFileSync(pidPath, 'utf8').trim();
+    } catch {
+      continue;
+    }
+    if (!/^[1-9]\d*$/.test(raw)) continue;
+
+    const pid = Number.parseInt(raw, 10);
+    if (!Number.isSafeInteger(pid) || pid <= 0) continue;
+
+    try {
+      checkPid(pid, 0);
+      active.push({ file, label, pid, pidPath });
+    } catch (err) {
+      if (err?.code === 'EPERM') {
+        active.push({ file, label, pid, pidPath });
+      }
+      // ESRCH means stale lockfile; ignore
+    }
+  }
+
+  return active;
+}
+
 export function printTrackHelp(logger = console) {
   logger.log(`
 單指令新增並立即抓取審核建案粉專 (npm run track)
@@ -26,7 +82,7 @@ export function printTrackHelp(logger = console) {
   npm run track -- <view_all_page_id | Meta廣告檔案庫網址 | FB粉專網址 | profile.php?id=615...> [選項]
 
 選項：
-  --category <type>     分類：taichung_project | multi_city_developer | manual_watchlist | rejected（預設：taichung_project）
+  --category <type>     分類：taichung_project | multi_city_developer | manual_watchlist | rejected（既有粉專預設保留原分類；新粉專預設 taichung_project）
   --name <page_name>    粉專顯示名稱
   --project <name>      建案名稱（例：雙橡園4117）
   --developer <name>    建商／代銷名稱（同步寫入 pages.json 並自動學習加入 Track B 名錄）
@@ -36,6 +92,7 @@ export function printTrackHelp(logger = console) {
   --requires-auth       標記為受限粉專（需透過本機 Facebook 登入憑證抓取）
   --no-requires-auth    取消受限粉專標記
   --no-crawl            僅解析寫入粉專與名錄並更新 meta.json，不立即執行抓取與 Gemini 審核
+  --force               略過背景排程鎖檢查（crawler.pid / auditor.pid / healer.pid），強制執行
   --push                完成後自動 git commit / pull --rebase / push
   --no-push             停用自動推送（即使 AUTO_GIT_PUSH=true 也不推送）
   --help, -h            顯示說明
@@ -50,7 +107,7 @@ export function printTrackHelp(logger = console) {
 export function parseTrackCliArgs(argv = []) {
   const opts = {
     input: null,
-    category: 'taichung_project',
+    category: null,
     page_name: '',
     project_name: '',
     developer: '',
@@ -59,6 +116,7 @@ export function parseTrackCliArgs(argv = []) {
     notes: '',
     requires_auth: undefined,
     noCrawl: false,
+    force: false,
     push: undefined,
     help: false,
   };
@@ -101,6 +159,8 @@ export function parseTrackCliArgs(argv = []) {
       opts.requires_auth = false;
     } else if (arg === '--no-crawl') {
       opts.noCrawl = true;
+    } else if (arg === '--force') {
+      opts.force = true;
     } else if (arg === '--push') {
       opts.push = true;
     } else if (arg === '--no-push') {
@@ -113,12 +173,22 @@ export function parseTrackCliArgs(argv = []) {
   return opts;
 }
 
-async function defaultGitPush({ config, record, logger = console }) {
+export async function defaultGitPush({
+  config,
+  record,
+  logger = console,
+  execFileSyncImpl = execFileSync,
+} = {}) {
   const cwd = config?.rootDir || process.cwd();
-  const gitEnv = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
+  const gitEnv = {
+    ...process.env,
+    GIT_TERMINAL_PROMPT: '0',
+    GIT_HTTP_LOW_SPEED_LIMIT: '1000',
+    GIT_HTTP_LOW_SPEED_TIME: '30',
+  };
 
   try {
-    execFileSync('git', ['rev-parse', '--is-inside-work-tree'], {
+    execFileSyncImpl('git', ['rev-parse', '--is-inside-work-tree'], {
       cwd,
       env: gitEnv,
       stdio: 'pipe',
@@ -128,11 +198,13 @@ async function defaultGitPush({ config, record, logger = console }) {
     return { pushed: false, reason: 'not_git_repo' };
   }
 
-  const dirtyStatus = execFileSync('git', ['status', '--porcelain'], {
-    cwd,
-    env: gitEnv,
-    encoding: 'utf8',
-  }).trim();
+  const dirtyStatus = String(
+    execFileSyncImpl('git', ['status', '--porcelain'], {
+      cwd,
+      env: gitEnv,
+      encoding: 'utf8',
+    }) || '',
+  ).trim();
 
   if (!dirtyStatus) {
     logger.log?.('[git] 工作區無資料變更，略過 commit / push。');
@@ -147,17 +219,19 @@ async function defaultGitPush({ config, record, logger = console }) {
     return { pushed: false, reason: 'clean' };
   }
 
-  execFileSync('git', ['add', '--', ...existingPaths], {
+  execFileSyncImpl('git', ['add', '--', ...existingPaths], {
     cwd,
     env: gitEnv,
     stdio: 'pipe',
   });
 
-  const staged = execFileSync('git', ['diff', '--cached', '--name-only'], {
-    cwd,
-    env: gitEnv,
-    encoding: 'utf8',
-  }).trim();
+  const staged = String(
+    execFileSyncImpl('git', ['diff', '--cached', '--name-only'], {
+      cwd,
+      env: gitEnv,
+      encoding: 'utf8',
+    }) || '',
+  ).trim();
 
   if (!staged) {
     logger.log?.('[git] 無資料檔案異動，略過 commit / push。');
@@ -166,7 +240,7 @@ async function defaultGitPush({ config, record, logger = console }) {
 
   const label = record?.project_name || record?.page_name || record?.page_id || 'page';
   const commitMsg = `chore(data): track ${record?.page_id || ''} (${label})`.trim();
-  execFileSync('git', ['commit', '-m', commitMsg], {
+  execFileSyncImpl('git', ['commit', '-m', commitMsg], {
     cwd,
     env: gitEnv,
     stdio: 'pipe',
@@ -174,22 +248,26 @@ async function defaultGitPush({ config, record, logger = console }) {
 
   const branch =
     (process.env.GIT_BRANCH || '').trim() ||
-    execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
-      cwd,
-      env: gitEnv,
-      encoding: 'utf8',
-    }).trim() ||
+    String(
+      execFileSyncImpl('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
+        cwd,
+        env: gitEnv,
+        encoding: 'utf8',
+      }) || '',
+    ).trim() ||
     'main';
 
   try {
-    execFileSync('git', ['pull', '--rebase', '--autostash', '-X', 'ours', 'origin', branch], {
+    // In git rebase, -X theirs keeps our local replayed commit hunks on conflict.
+    execFileSyncImpl('git', ['pull', '--rebase', '--autostash', '-X', 'theirs', 'origin', branch], {
       cwd,
       env: gitEnv,
       stdio: 'pipe',
     });
   } catch {
+    logger.warn?.('[git] git pull --rebase 發生衝突或網路異常，嘗試中止 rebase 後直接推送...');
     try {
-      execFileSync('git', ['rebase', '--abort'], {
+      execFileSyncImpl('git', ['rebase', '--abort'], {
         cwd,
         env: gitEnv,
         stdio: 'pipe',
@@ -199,11 +277,26 @@ async function defaultGitPush({ config, record, logger = console }) {
     }
   }
 
-  execFileSync('git', ['push', 'origin', branch], {
-    cwd,
-    env: gitEnv,
-    stdio: 'pipe',
-  });
+  try {
+    execFileSyncImpl('git', ['push', 'origin', branch], {
+      cwd,
+      env: gitEnv,
+      stdio: 'pipe',
+    });
+  } catch (pushErr) {
+    const ghPath = resolveGhBinary(gitEnv.PATH);
+    if (!ghPath) {
+      throw pushErr;
+    }
+    const ghHelperArg = /\s/.test(ghPath)
+      ? `credential.helper=!"${ghPath}" auth git-credential`
+      : `credential.helper=!${ghPath} auth git-credential`;
+    execFileSyncImpl('git', ['-c', ghHelperArg, 'push', 'origin', branch], {
+      cwd,
+      env: gitEnv,
+      stdio: 'pipe',
+    });
+  }
 
   logger.log?.(`✓ 已自動推送至 origin/${branch}`);
   return { pushed: true, branch, commitMsg };
@@ -223,10 +316,8 @@ export async function runTrackCommand(
     throw new Error('請提供粉專 ID 或網址');
   }
 
-  const category =
-    opts.category === undefined || opts.category === null ? 'taichung_project' : opts.category;
-  if (!PAGE_CATEGORIES.includes(category)) {
-    throw new Error(`無效的 --category：${category}。允許值：${PAGE_CATEGORIES.join(', ')}`);
+  if (opts.category !== undefined && opts.category !== null && !PAGE_CATEGORIES.includes(opts.category)) {
+    throw new Error(`無效的 --category：${opts.category}。允許值：${PAGE_CATEGORIES.join(', ')}`);
   }
 
   const district = String(opts.district || '').trim();
@@ -235,6 +326,24 @@ export async function runTrackCommand(
   }
 
   const resolvedConfig = config || getConfig();
+  const cacheDir =
+    resolvedConfig.paths?.cacheDir ||
+    (resolvedConfig.paths?.cacheMediaDir
+      ? path.dirname(resolvedConfig.paths.cacheMediaDir)
+      : path.join(resolvedConfig.rootDir || process.cwd(), '.cache'));
+
+  const activeLocks = checkActiveScheduleLocks(cacheDir);
+  if (activeLocks.length > 0 && !opts.force) {
+    const desc = activeLocks.map((lock) => `${lock.label} (${lock.file}, PID=${lock.pid})`).join('、');
+    throw new Error(
+      `偵測到背景排程仍在執行中：${desc}。為避免狀態檔或 git 衝突，已中止執行；請待排程完成後重試，或加上 --force 強制覆蓋執行。`,
+    );
+  }
+  if (activeLocks.length > 0 && opts.force) {
+    const desc = activeLocks.map((lock) => `${lock.label} (PID=${lock.pid})`).join('、');
+    logger.warn?.(`[WARN] 已指定 --force，略過背景排程鎖檢查（執行中：${desc}）。`);
+  }
+
   const stateStore = new StateStore(resolvedConfig.paths);
 
   let resolveCanonicalPageId = resolvePageIdImpl;
@@ -249,6 +358,11 @@ export async function runTrackCommand(
   }
 
   const existingPage = stateStore.loadPages().pages?.[String(resolved.pageId)] || null;
+  const category = opts.category ?? existingPage?.category ?? 'taichung_project';
+  if (!PAGE_CATEGORIES.includes(category)) {
+    throw new Error(`無效的 --category：${category}。允許值：${PAGE_CATEGORIES.join(', ')}`);
+  }
+
   const pagePayload = {
     page_id: resolved.pageId,
     page_name: String(
@@ -262,9 +376,10 @@ export async function runTrackCommand(
     district: district || existingPage?.district || '',
     zone: String(opts.zone || existingPage?.zone || '').trim(),
     notes: String(opts.notes || existingPage?.notes || '').trim(),
-    converted_from_profile_id: resolved.convertedFromProfileId ?? null,
-    resolved_source: resolved.source ?? null,
-    discovered_via: 'track_d_manual',
+    converted_from_profile_id:
+      resolved.convertedFromProfileId ?? existingPage?.converted_from_profile_id ?? null,
+    resolved_source: resolved.source ?? existingPage?.resolved_source ?? null,
+    discovered_via: existingPage?.discovered_via || 'track_d_manual',
   };
 
   const reqAuth = opts.requires_auth ?? opts.requiresAuth;
@@ -284,6 +399,7 @@ export async function runTrackCommand(
   const developerInput = String(opts.developer || '').trim();
   if (developerInput && resolvedConfig.paths?.seedsDir) {
     learnedDeveloper = learnDeveloperToRoster(resolvedConfig.paths.seedsDir, developerInput, {
+      bucket: category === 'multi_city_developer' ? 'multi_city_developers' : null,
       strictSuffix: false,
       requireExistingFile: true,
     });

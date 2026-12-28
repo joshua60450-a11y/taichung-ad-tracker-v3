@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { isMultiCityDeveloperPage } from '../filters/prefilter.js';
 import { readJsonSafe, writeJsonAtomic } from '../utils/fs-atomic.js';
 import { normalizeForMatch } from '../utils/text.js';
 
@@ -62,6 +63,43 @@ const AMBIGUOUS_BRAND_STEMS = new Set([
 
 const CORPORATE_SUFFIX_RE =
   /(?:房地產|營建機構|營建|建設|開發|機構|地產|建築團隊|建築行銷|建築|國際|集團|興業|實業|企業|廣告|行銷|代銷)$/u;
+
+const LEGAL_FORM_SUFFIX_RE = /(?:\s*[（(]股[）)]\s*公司|股份有限公司|有限公司)$/u;
+
+const EXTRA_STEM_SUFFIX_RE = /(?:發展|投資|建業|營造)$/u;
+
+function stripLegalSuffix(name) {
+  let s = normalizeForMatch(typeof name === 'string' ? name : String(name ?? ''));
+  let prev;
+  do {
+    prev = s;
+    s = s.replace(LEGAL_FORM_SUFFIX_RE, '').trim();
+  } while (s !== prev && s.length > 0);
+  return s;
+}
+
+/**
+ * Extracts a normalized lowercase brand stem for deduplication across all roster buckets.
+ * Strips legal forms (股份有限公司 / 有限公司 / (股)公司 / （股）公司) first, then strips
+ * trailing CORPORATE_SUFFIX_RE (and 發展/投資/建業/營造) iteratively while keeping length >= 2.
+ */
+export function extractDeveloperStem(name) {
+  let s = stripLegalSuffix(name);
+  if (!s) return '';
+  let prev;
+  do {
+    prev = s;
+    const next = s
+      .replace(LEGAL_FORM_SUFFIX_RE, '')
+      .replace(CORPORATE_SUFFIX_RE, '')
+      .replace(EXTRA_STEM_SUFFIX_RE, '')
+      .trim();
+    if (next.length >= 2) {
+      s = next;
+    }
+  } while (s !== prev);
+  return s.toLowerCase();
+}
 
 /**
  * Extracts a concise brand stem for Meta Ad Library search so pages like
@@ -146,35 +184,86 @@ const ROSTER_STRICT_SUFFIX_RE =
 
 const SALES_AGENCY_SUFFIX_RE = /(?:代銷|廣告|行銷)$/u;
 
+// Splits compound developer strings while preserving single brand names:
+// - Always split on × / ／ / / / 、 / , / & / ＆ / + / 與 / 及
+// - Split on X / x only when surrounded by whitespace or between a builder suffix and CJK
+// - Split on · / . / ． / - only immediately after a builder/agency suffix before CJK
+const COMPOUND_DEVELOPER_SPLIT_RE =
+  /\s*(?:[×／\/、,&＆+]|與|及)\s*|\s+[xX]\s+|(?<=(?:建設|開發|營建|營造|地產|建築|建業|機構|興業|實業|企業|國際|集團|代銷|廣告|行銷|房地產|投資))[xX·.．-](?=[\u4e00-\u9fff])/u;
+
+function splitCompoundDevelopers(normalized) {
+  return normalized
+    .split(COMPOUND_DEVELOPER_SPLIT_RE)
+    .map((part) => stripLegalSuffix(part))
+    .filter(Boolean);
+}
+
 /**
- * Auto-learns a validated developer or sales agency into `taichung-developers.json`.
+ * Auto-learns validated developer(s) or sales agency(ies) into `taichung-developers.json`.
+ * Splits compound developer strings, strips legal suffixes, deduplicates by exact normalized
+ * lowercase name OR brand stem (length >= 2) across all 3 buckets, and routes sales agencies
+ * and multi-city corporate developers to their respective buckets when `bucket` is omitted.
  */
 export function learnDeveloperToRoster(
   seedsDir,
   developerName,
   { bucket = null, strictSuffix = true, requireExistingFile = false } = {},
 ) {
-  const developer = normalizeForMatch(
+  const rawNormalized = normalizeForMatch(
     typeof developerName === 'string' ? developerName : String(developerName ?? ''),
   );
-  if (!developer) {
-    return { added: false, reason: 'empty' };
+  if (!rawNormalized) {
+    return { added: false, reason: 'empty', addedDevelopers: [] };
   }
-  if (ROSTER_NOISE_RE.test(developer)) {
-    return { added: false, reason: 'noise', developer };
+  // Check whole-string noise before splitting so e.g. 'n/a' reports reason: 'noise'
+  if (ROSTER_NOISE_RE.test(rawNormalized)) {
+    return { added: false, reason: 'noise', developer: rawNormalized, addedDevelopers: [] };
   }
-  if (developer.length < 2 || developer.length > 24) {
-    return { added: false, reason: 'invalid_length', developer };
+
+  const candidates = splitCompoundDevelopers(rawNormalized);
+  if (candidates.length === 0) {
+    return { added: false, reason: 'empty', addedDevelopers: [] };
   }
-  if (ROSTER_NON_BUILDER_RE.test(developer)) {
-    return { added: false, reason: 'non_builder', developer };
+
+  const validCandidates = [];
+  let firstReject = null;
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    if (ROSTER_NOISE_RE.test(candidate)) {
+      if (!firstReject) firstReject = { reason: 'noise', developer: candidate };
+      continue;
+    }
+    if (candidate.length < 2 || candidate.length > 24) {
+      if (!firstReject) firstReject = { reason: 'invalid_length', developer: candidate };
+      continue;
+    }
+    if (ROSTER_NON_BUILDER_RE.test(candidate)) {
+      if (!firstReject) firstReject = { reason: 'non_builder', developer: candidate };
+      continue;
+    }
+    if (strictSuffix && !ROSTER_STRICT_SUFFIX_RE.test(candidate)) {
+      if (!firstReject) firstReject = { reason: 'missing_suffix', developer: candidate };
+      continue;
+    }
+    validCandidates.push(candidate);
   }
-  if (strictSuffix && !ROSTER_STRICT_SUFFIX_RE.test(developer)) {
-    return { added: false, reason: 'missing_suffix', developer };
+
+  if (validCandidates.length === 0) {
+    return {
+      added: false,
+      reason: firstReject?.reason || 'empty',
+      developer: firstReject?.developer || rawNormalized,
+      addedDevelopers: [],
+    };
   }
 
   if (!seedsDir) {
-    return { added: false, reason: 'roster_missing', developer };
+    return {
+      added: false,
+      reason: 'roster_missing',
+      developer: validCandidates[0],
+      addedDevelopers: [],
+    };
   }
 
   const rosterPath = path.join(seedsDir, 'taichung-developers.json');
@@ -189,35 +278,63 @@ export function learnDeveloperToRoster(
     sales_agencies: [],
   });
 
-  const localDevelopers = Array.isArray(data?.local_developers) ? [...data.local_developers] : [];
-  const multiCityDevelopers = Array.isArray(data?.multi_city_developers)
-    ? [...data.multi_city_developers]
-    : [];
-  const salesAgencies = Array.isArray(data?.sales_agencies) ? [...data.sales_agencies] : [];
+  const buckets = {
+    local_developers: Array.isArray(data?.local_developers) ? [...data.local_developers] : [],
+    multi_city_developers: Array.isArray(data?.multi_city_developers)
+      ? [...data.multi_city_developers]
+      : [],
+    sales_agencies: Array.isArray(data?.sales_agencies) ? [...data.sales_agencies] : [],
+  };
 
   const existingKeys = new Set();
-  for (const raw of [...localDevelopers, ...multiCityDevelopers, ...salesAgencies]) {
-    if (typeof raw !== 'string') continue;
-    const norm = normalizeForMatch(raw);
-    if (norm) existingKeys.add(norm.toLowerCase());
+  const existingStems = new Set();
+  for (const list of [
+    buckets.local_developers,
+    buckets.multi_city_developers,
+    buckets.sales_agencies,
+  ]) {
+    for (const raw of list) {
+      if (typeof raw !== 'string') continue;
+      const norm = stripLegalSuffix(raw);
+      if (!norm) continue;
+      existingKeys.add(norm.toLowerCase());
+      const stem = extractDeveloperStem(norm);
+      if (stem.length >= 2) existingStems.add(stem);
+    }
   }
 
-  if (existingKeys.has(developer.toLowerCase())) {
-    return { added: false, reason: 'duplicate', developer };
+  const addedDevelopers = [];
+  let duplicateCandidate = null;
+  for (const candidate of validCandidates) {
+    const key = candidate.toLowerCase();
+    const stem = extractDeveloperStem(candidate);
+    if (existingKeys.has(key) || (stem.length >= 2 && existingStems.has(stem))) {
+      if (!duplicateCandidate) duplicateCandidate = candidate;
+      continue;
+    }
+
+    const targetBucket = VALID_ROSTER_BUCKETS.has(bucket)
+      ? bucket
+      : SALES_AGENCY_SUFFIX_RE.test(candidate)
+        ? 'sales_agencies'
+        : isMultiCityDeveloperPage(candidate)
+          ? 'multi_city_developers'
+          : 'local_developers';
+
+    buckets[targetBucket].push(candidate);
+    existingKeys.add(key);
+    if (stem.length >= 2) existingStems.add(stem);
+    addedDevelopers.push({ developer: candidate, bucket: targetBucket });
   }
 
-  const targetBucket = VALID_ROSTER_BUCKETS.has(bucket)
-    ? bucket
-    : SALES_AGENCY_SUFFIX_RE.test(developer)
-      ? 'sales_agencies'
-      : 'local_developers';
-
-  const buckets = {
-    local_developers: localDevelopers,
-    multi_city_developers: multiCityDevelopers,
-    sales_agencies: salesAgencies,
-  };
-  buckets[targetBucket].push(developer);
+  if (addedDevelopers.length === 0) {
+    return {
+      added: false,
+      reason: 'duplicate',
+      developer: duplicateCandidate || validCandidates[0],
+      addedDevelopers: [],
+    };
+  }
 
   const updated = {
     ...(data && typeof data === 'object' ? data : {}),
@@ -234,8 +351,9 @@ export function learnDeveloperToRoster(
 
   return {
     added: true,
-    developer,
-    bucket: targetBucket,
+    developer: addedDevelopers[0].developer,
+    bucket: addedDevelopers[0].bucket,
     total,
+    addedDevelopers,
   };
 }

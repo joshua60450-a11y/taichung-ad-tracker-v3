@@ -10,7 +10,10 @@ import zlib from 'node:zlib';
 
 const execFileAsync = promisify(execFile);
 import {
+  MOI_OPENDATA_URL,
+  buildTrackAQueries,
   extractDevelopersFromMoiProjects,
+  getMoiOpenDataUrl,
   parseMoiCsv,
   parseMoiJson,
   syncMoiProjectsToSeeds,
@@ -409,5 +412,43 @@ city,district,building name,builder,serial number,address
       deriveDeveloperSearchQuery({ name: '大樁建設', role: 'taichung_developer' }),
       '大樁',
     );
+  });
+
+  it('exports MOI_OPENDATA_URL string and supports process.env.MOI_OPENDATA_URL override via getMoiOpenDataUrl', () => {
+    assert.equal(typeof MOI_OPENDATA_URL, 'string');
+    assert.ok(MOI_OPENDATA_URL.includes('plvr.land.moi.gov.tw'));
+    assert.equal(getMoiOpenDataUrl({}), MOI_OPENDATA_URL);
+    assert.equal(
+      getMoiOpenDataUrl({ MOI_OPENDATA_URL: '  https://example.test/moi.zip  ' }),
+      'https://example.test/moi.zip',
+    );
+
+    const tmpDir = createTempSeedsDir();
+    const prevOverride = process.env.MOI_OPENDATA_URL;
+    const customUrl = 'https://example.test/custom-moi.zip';
+    process.env.MOI_OPENDATA_URL = customUrl;
+    try {
+      syncMoiProjectsToSeeds({
+        seedsDir: tmpDir,
+        projects: [{ project_name: '測試預售案', district: '北屯區', developer: '測試建設' }],
+      });
+      const savedMoi = JSON.parse(
+        fs.readFileSync(path.join(tmpDir, 'moi-taichung-presale.json'), 'utf8'),
+      );
+      assert.equal(savedMoi.source, customUrl);
+
+      const trackA = buildTrackAQueries(
+        [{ project_name: '測試預售案', district: '北屯區' }],
+        { pages: {} },
+      );
+      assert.equal(trackA.referenceUrl, customUrl);
+    } finally {
+      if (prevOverride === undefined) {
+        delete process.env.MOI_OPENDATA_URL;
+      } else {
+        process.env.MOI_OPENDATA_URL = prevOverride;
+      }
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

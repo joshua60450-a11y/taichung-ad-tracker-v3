@@ -4,21 +4,27 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   buildFreshnessIndex,
+  buildModalMissingVideoHtml,
   buildSearchSuggestionCatalog,
   computeTodayDiscoverySummary,
   createSearchInputController,
   deriveDeveloperStem,
   filterAdsList,
   findMatchingPendingPages,
+  getAdMetaLibraryUrl,
   getAdObservedTimestampMs,
   getAdProjectKey,
+  getAdStartDateMs,
+  getSafeHttpUrl,
   getSearchSuggestions,
   isAdNewToday,
   isAdRecent3Days,
   isDebutProjectAd,
   normalizeSearchText,
+  renderSingleCardHtml,
   sliceCardBatch,
   stripSearchPunctuation,
+  syncFreshnessUrlParam,
 } from '../web/app.js';
 
 const BASE_FILTERS = {
@@ -683,4 +689,390 @@ describe('Today New-Launch, Debut Project Freshness & UI Markup', () => {
     assert.ok(css.includes('.fresh-badge-float--today'));
   });
 });
+
+describe('P0-4 Freshness Guards, Debut Rename Exclusion, P1-2/P1-3 URL Sync & Issue #1 Media UX', () => {
+  const NOW = new Date('2026-12-28T17:00:00+08:00');
+  const DAY = 24 * 3600 * 1000;
+
+  it('parses start_date as +08:00 and blocks backfilled old ads in today_24h, recent_3d, and debut_project', () => {
+    assert.equal(getAdStartDateMs({ start_date: '2026-12-21' }), Date.parse('2026-12-21T00:00:00+08:00'));
+    assert.equal(getAdStartDateMs({ start_date: '2026-12-21T08:30:00Z' }), Date.parse('2026-12-21T08:30:00Z'));
+    assert.ok(Number.isNaN(getAdStartDateMs({ start_date: '' })));
+    assert.ok(Number.isNaN(getAdStartDateMs({ start_date: 'invalid' })));
+
+    const backfilledToday = {
+      ad_archive_id: 'backfill_today',
+      page_id: 'p_new1',
+      project_name: '回溯舊案',
+      status: 'active',
+      start_date: '2026-12-10', // 18d old
+      first_seen_at: '2026-12-28T12:00:00+08:00', // 5h ago
+    };
+    const eightDaysOldStart = {
+      ad_archive_id: 'eight_d_start',
+      page_id: 'p_new2',
+      project_name: '八天前案',
+      status: 'active',
+      start_date: '2026-12-20', // > 7d old, <= 14d old
+      first_seen_at: '2026-12-28T12:00:00+08:00',
+    };
+    const missingStart = {
+      ad_archive_id: 'no_start',
+      page_id: 'p_new3',
+      project_name: '無起日新案',
+      status: 'active',
+      start_date: '',
+      first_seen_at: '2026-12-28T12:00:00+08:00',
+    };
+    const freshAd = {
+      ad_archive_id: 'fresh_ok',
+      page_id: 'p_new4',
+      project_name: '正宗新案',
+      status: 'active',
+      start_date: '2026-12-26',
+      first_seen_at: '2026-12-28T12:00:00+08:00',
+    };
+
+    assert.equal(isAdNewToday(backfilledToday, NOW), false);
+    assert.equal(isAdRecent3Days(backfilledToday, NOW), false);
+    assert.equal(isAdNewToday(eightDaysOldStart, NOW), false);
+    assert.equal(isAdRecent3Days(eightDaysOldStart, NOW), true);
+    assert.equal(isAdNewToday(missingStart, NOW), true);
+    assert.equal(isAdNewToday(freshAd, NOW), true);
+
+    const fixture = [backfilledToday, eightDaysOldStart, missingStart, freshAd];
+    const index = buildFreshnessIndex(fixture, NOW);
+    assert.equal(isDebutProjectAd(backfilledToday, index, NOW), false);
+    assert.equal(isDebutProjectAd(eightDaysOldStart, index, NOW), true);
+    assert.equal(isDebutProjectAd(freshAd, index, NOW), true);
+    // Backward-compatible Map argument still works
+    assert.equal(isDebutProjectAd(backfilledToday, index.projectEarliestMs, NOW), false);
+    assert.equal(isDebutProjectAd(freshAd, index.projectEarliestMs, NOW), true);
+  });
+
+  it('normalizes project punctuation keys and excludes Gemini rename variants on existing old pages', () => {
+    assert.equal(
+      getAdProjectKey({ page_id: '130362577664381', project_name: '坤悅‧泊岳' }),
+      getAdProjectKey({ page_id: '130362577664381', project_name: '坤悅泊岳' }),
+    );
+
+    const ads = [
+      // Punctuation variant of old project -> NOT debut
+      {
+        ad_archive_id: 'ky_old',
+        page_id: 'p_ky',
+        page_name: '坤悅泊岳',
+        project_name: '坤悅‧泊岳',
+        status: 'ended',
+        start_date: '2026-11-10',
+        first_seen_at: '2026-11-12T10:00:00+08:00',
+      },
+      {
+        ad_archive_id: 'ky_new',
+        page_id: 'p_ky',
+        page_name: '坤悅泊岳',
+        project_name: '坤悅泊岳',
+        status: 'active',
+        start_date: '2026-12-27',
+        first_seen_at: '2026-12-28T10:00:00+08:00',
+      },
+      // Reordered dual-project rename variant on old page -> NOT debut
+      {
+        ad_archive_id: 'hy_old',
+        page_id: 'p_hy',
+        page_name: '惠宇建設',
+        project_name: '惠宇仁平MY PARK / 惠宇洲際The Grand',
+        status: 'active',
+        start_date: '2026-11-15',
+        first_seen_at: '2026-11-16T10:00:00+08:00',
+      },
+      {
+        ad_archive_id: 'hy_rename',
+        page_id: 'p_hy',
+        page_name: '惠宇建設',
+        project_name: '惠宇洲際The Grand ＆ 惠宇仁平MY PARK',
+        status: 'active',
+        start_date: '2026-12-27',
+        first_seen_at: '2026-12-28T11:00:00+08:00',
+      },
+      // Substring & superset variants + page_name match -> NOT debut
+      {
+        ad_archive_id: 'kl_old',
+        page_id: 'p_kl',
+        page_name: '坤聯富原粹 豐原大3房',
+        project_name: '坤聯富原粹',
+        status: 'active',
+        start_date: '2026-12-01',
+        first_seen_at: '2026-12-10T10:00:00+08:00',
+      },
+      {
+        ad_archive_id: 'kl_sub',
+        page_id: 'p_kl',
+        page_name: '坤聯富原粹 豐原大3房',
+        project_name: '原粹',
+        status: 'active',
+        start_date: '2026-12-25',
+        first_seen_at: '2026-12-28T10:00:00+08:00',
+      },
+      {
+        ad_archive_id: 'ws_old',
+        page_id: 'p_ws',
+        page_name: '文商15',
+        project_name: '綠美圖首席',
+        status: 'active',
+        start_date: '2026-12-05',
+        first_seen_at: '2026-12-11T10:00:00+08:00',
+      },
+      {
+        ad_archive_id: 'ws_pagename',
+        page_id: 'p_ws',
+        page_name: '文商15',
+        project_name: '文商15',
+        status: 'active',
+        start_date: '2026-12-26',
+        first_seen_at: '2026-12-28T10:00:00+08:00',
+      },
+      // Distinct new project on older multi-project page -> STILL debut
+      {
+        ad_archive_id: 'ag_old',
+        page_id: 'p_agency',
+        page_name: '海悅廣告 Hiyes.tw',
+        project_name: '皇普14期新案',
+        status: 'active',
+        start_date: '2026-12-01',
+        first_seen_at: '2026-12-10T10:00:00+08:00',
+      },
+      {
+        ad_archive_id: 'ag_new',
+        page_id: 'p_agency',
+        page_name: '海悅廣告 Hiyes.tw',
+        project_name: '寶石敦岳',
+        status: 'active',
+        start_date: '2026-12-25',
+        first_seen_at: '2026-12-28T10:00:00+08:00',
+      },
+      // Distinct project sharing only 2-char builder prefix on older page -> STILL debut
+      {
+        ad_archive_id: 'mt_old',
+        page_id: 'p_mt',
+        page_name: '地產達人秀',
+        project_name: '睦唐與樹',
+        status: 'active',
+        start_date: '2026-12-01',
+        first_seen_at: '2026-12-15T10:00:00+08:00',
+      },
+      {
+        ad_archive_id: 'mt_new',
+        page_id: 'p_mt',
+        page_name: '地產達人秀',
+        project_name: '睦唐大隱德芳',
+        status: 'active',
+        start_date: '2026-12-25',
+        first_seen_at: '2026-12-28T10:00:00+08:00',
+      },
+    ];
+
+    const index = buildFreshnessIndex(ads, NOW);
+    const debutIds = filterAdsList(ads, { ...BASE_FILTERS, freshness: 'debut_project' }, {
+      now: NOW,
+      freshnessIndex: index,
+    }).map((a) => a.ad_archive_id);
+    assert.deepEqual(debutIds.sort(), ['ag_new', 'mt_new']);
+
+    const summary = computeTodayDiscoverySummary(ads, NOW, index);
+    assert.equal(summary.debutAdsCount, 2);
+    assert.equal(summary.debutProjects.length, 2);
+  });
+
+  it('enforces 0 stale start_date leaks in live web/data/ads.json freshness views', () => {
+    const ads = JSON.parse(fs.readFileSync(path.resolve('web/data/ads.json'), 'utf8'));
+    const meta = JSON.parse(fs.readFileSync(path.resolve('web/data/meta.json'), 'utf8'));
+    const now = new Date(meta.last_updated);
+    const nowMs = now.getTime();
+    const index = buildFreshnessIndex(ads, now);
+    const summary = computeTodayDiscoverySummary(ads, now, index);
+
+    const todayList = filterAdsList(ads, { ...BASE_FILTERS, freshness: 'today_24h' }, { now, freshnessIndex: index });
+    const recent3dList = filterAdsList(ads, { ...BASE_FILTERS, freshness: 'recent_3d' }, { now, freshnessIndex: index });
+    const debutList = filterAdsList(ads, { ...BASE_FILTERS, freshness: 'debut_project' }, { now, freshnessIndex: index });
+
+    assert.equal(todayList.length, summary.today24hCount);
+    assert.equal(recent3dList.length, summary.recent3dCount);
+    assert.equal(debutList.length, summary.debutAdsCount);
+
+    assert.equal(
+      todayList.filter((a) => {
+        const s = getAdStartDateMs(a);
+        return Number.isFinite(s) && nowMs - s > 7 * DAY;
+      }).length,
+      0,
+    );
+    assert.equal(
+      recent3dList.filter((a) => {
+        const s = getAdStartDateMs(a);
+        return Number.isFinite(s) && nowMs - s > 14 * DAY;
+      }).length,
+      0,
+    );
+    assert.equal(
+      debutList.filter((a) => {
+        const s = getAdStartDateMs(a);
+        return Number.isFinite(s) && nowMs - s > 14 * DAY;
+      }).length,
+      0,
+    );
+  });
+
+  it('syncs ?freshness= bidirectionally via history.replaceState and clears all filters on #fresh-banner project clicks', () => {
+    const origWindow = globalThis.window;
+    const calls = [];
+    const mockWindow = {
+      location: { href: 'https://example.test/dashboard/?district=%E5%8C%97%E5%B1%AF%E5%8D%80' },
+      history: {
+        replaceState(_state, _title, nextUrl) {
+          const href = String(nextUrl);
+          calls.push(href);
+          mockWindow.location.href = href;
+        },
+      },
+    };
+    globalThis.window = mockWindow;
+    try {
+      syncFreshnessUrlParam('debut_project');
+      assert.equal(
+        mockWindow.location.href,
+        'https://example.test/dashboard/?district=%E5%8C%97%E5%B1%AF%E5%8D%80&freshness=debut_project',
+      );
+      syncFreshnessUrlParam('today_24h');
+      assert.ok(mockWindow.location.href.includes('freshness=today_24h'));
+      syncFreshnessUrlParam('invalid_value');
+      assert.ok(!mockWindow.location.href.includes('freshness='));
+      syncFreshnessUrlParam('recent_3d');
+      assert.ok(mockWindow.location.href.includes('freshness=recent_3d'));
+      syncFreshnessUrlParam('');
+      assert.ok(!mockWindow.location.href.includes('freshness='));
+      assert.ok(mockWindow.location.href.includes('district='));
+      assert.ok(calls.length >= 4);
+    } finally {
+      if (origWindow === undefined) delete globalThis.window;
+      else globalThis.window = origWindow;
+    }
+
+    const appSrc = fs.readFileSync(path.resolve('web/app.js'), 'utf8');
+    assert.ok(!appSrc.includes('clearFreshnessUrlParam'), 'Expected clearFreshnessUrlParam to be replaced');
+    assert.ok(
+      (appSrc.match(/syncFreshnessUrlParam\(/g) || []).length >= 7,
+      'Expected syncFreshnessUrlParam to be invoked across all freshness mutation sites',
+    );
+    assert.ok(
+      appSrc.includes("if (projLink.classList.contains('project-hit-pill') || projLink.closest('#fresh-banner'))"),
+      'Expected #fresh-banner project links to share full filter clearing with project-hit-pill',
+    );
+  });
+
+  it('renders Issue #1 direct video play, missing-video Meta CTA, blank-image fallback, safe URLs, and resilient CSS', () => {
+    assert.equal(getSafeHttpUrl('https://www.facebook.com/ads/library/?id=1'), 'https://www.facebook.com/ads/library/?id=1');
+    assert.equal(getSafeHttpUrl('http://example.com/ad'), 'http://example.com/ad');
+    assert.equal(getSafeHttpUrl('javascript:alert(1)'), '');
+    assert.equal(getAdMetaLibraryUrl({ ad_archive_id: '999', ad_library_url: 'javascript:alert(1)' }), '');
+    assert.equal(
+      getAdMetaLibraryUrl({ ad_archive_id: '999', ad_library_url: '' }),
+      'https://www.facebook.com/ads/library/?id=999',
+    );
+
+    // 1. Video ad WITH video_url: separate .ad-card__media-content from floating badges
+    const videoCardHtml = renderSingleCardHtml({
+      ad_archive_id: 'vid_ok',
+      page_id: 'p1',
+      project_name: '影音測試案',
+      status: 'active',
+      media_type: 'video',
+      video_url: 'https://cdn.example.com/vid.mp4',
+      video_poster_url: 'https://cdn.example.com/poster.jpg',
+      ad_library_url: 'https://www.facebook.com/ads/library/?id=vid_ok',
+      collation_count: 3,
+      platforms: ['FACEBOOK'],
+    });
+    assert.ok(videoCardHtml.includes('class="ad-card__media-content"'));
+    assert.ok(videoCardHtml.includes('class="video-lazy-overlay js-play-lazy-video"'));
+    assert.ok(videoCardHtml.includes('點擊播放影片'));
+    assert.ok(videoCardHtml.includes('data-ad-library-url="https://www.facebook.com/ads/library/?id=vid_ok"'));
+    const contentCloseIdx = videoCardHtml.indexOf('</div>\n        <div class="card-float-left">');
+    assert.ok(contentCloseIdx > -1, 'Expected .card-float-left outside .ad-card__media-content');
+    assert.ok(videoCardHtml.indexOf('variant-badge-float') > contentCloseIdx);
+
+    // 2. Poster-only video ad WITHOUT video_url
+    const posterOnlyHtml = renderSingleCardHtml({
+      ad_archive_id: 'vid_missing',
+      page_id: 'p2',
+      project_name: '缺影片測試案',
+      status: 'active',
+      media_type: 'video',
+      video_url: null,
+      video_poster_url: 'https://cdn.example.com/poster2.jpg',
+      ad_library_url: 'https://www.facebook.com/ads/library/?id=vid_missing',
+    });
+    assert.ok(posterOnlyHtml.includes('https://cdn.example.com/poster2.jpg'));
+    assert.ok(posterOnlyHtml.includes('影片補抓中'));
+    assert.ok(posterOnlyHtml.includes('前往 Meta 觀看影片 ↗'));
+    assert.ok(posterOnlyHtml.includes('target="_blank" rel="noopener"'));
+    assert.ok(!posterOnlyHtml.includes('js-play-lazy-video'));
+
+    // Detail Modal CTA for missing video (valid vs unsafe URL)
+    const modalMissingSafe = buildModalMissingVideoHtml(
+      {
+        ad_archive_id: 'vid_missing',
+        ad_library_url: 'https://www.facebook.com/ads/library/?id=vid_missing',
+      },
+      { poster: 'https://cdn.example.com/poster2.jpg', projName: '缺影片測試案' },
+    );
+    assert.ok(modalMissingSafe.includes('影片檔補抓中，前往 Meta 檔案庫直接播放 ↗'));
+    assert.ok(modalMissingSafe.includes('class="modal-meta-cta"'));
+
+    const modalMissingUnsafe = buildModalMissingVideoHtml(
+      {
+        ad_archive_id: 'vid_bad',
+        ad_library_url: 'javascript:alert(1)',
+      },
+      { poster: '', projName: '不安全連結測試' },
+    );
+    assert.ok(!modalMissingUnsafe.includes('javascript:'));
+    assert.ok(!modalMissingUnsafe.includes('href='));
+
+    // 3. Non-video ad with images.length === 0
+    const blankImgHtml = renderSingleCardHtml({
+      ad_archive_id: 'img_missing',
+      page_id: 'p3',
+      project_name: '缺圖測試案',
+      status: 'active',
+      media_type: 'image',
+      images: [],
+      ad_library_url: 'https://www.facebook.com/ads/library/?id=img_missing',
+    });
+    assert.ok(blankImgHtml.includes('class="media-placeholder media-placeholder--missing'));
+    assert.ok(blankImgHtml.includes('圖片補抓中'));
+    assert.ok(blankImgHtml.includes('前往 Meta 看原素材 ↗'));
+    assert.ok(blankImgHtml.includes('target="_blank" rel="noopener"'));
+
+    // 4. Verify playback resilience & capture-phase IMG fallback code + CSS
+    const appSrc = fs.readFileSync(path.resolve('web/app.js'), 'utf8');
+    const css = fs.readFileSync(path.resolve('web/styles.css'), 'utf8');
+    assert.ok(appSrc.includes("video.setAttribute('webkit-playsinline', '')"));
+    assert.ok(appSrc.includes('const playPromise = video.play();'));
+    assert.ok(appSrc.includes('video.muted = true;'));
+    assert.ok(appSrc.includes('影片暫無法播放'));
+    assert.ok(appSrc.includes('圖片暫無法載入'));
+    assert.ok(appSrc.includes("target.dataset.fallbackApplied = '1'"));
+    assert.ok(appSrc.includes("document.addEventListener(\n    'error'"));
+
+    assert.ok(css.includes('.ad-card__media-content'));
+    assert.ok(css.includes('.media-fallback'));
+    assert.ok(css.includes('.video-missing-overlay'));
+    assert.ok(css.includes('.video-fallback-btn'));
+    assert.ok(css.includes('.modal-meta-cta'));
+    assert.match(css, /\.variant-badge-float\s*\{[^}]*pointer-events:\s*none/s);
+    assert.match(css, /\.card-float-left\s*\{[^}]*pointer-events:\s*none/s);
+  });
+});
+
 

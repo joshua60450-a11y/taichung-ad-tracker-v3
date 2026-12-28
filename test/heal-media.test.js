@@ -6,9 +6,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { ROOT_DIR } from '../src/config/env.js';
 import {
+  getAdMissingMediaFlags,
   getPageCooldownHours,
   groupMissingMediaAdsByPage,
   healMissingMedia,
+  healSingleAdMedia,
   isAdMissingMedia,
   parseHealCliArgs,
 } from '../src/cli/heal-media.js';
@@ -68,17 +70,52 @@ function makeAuditedAd(overrides = {}) {
 }
 
 describe('Media Healer Patrol (src/cli/heal-media.js)', () => {
-  it('identifies active missing-media ads cleanly and computes exponential backoff cooldowns up to 48h', () => {
+  it('identifies active missing-media ads (including poster-only and posterless videos) and computes exponential backoff cooldowns up to 48h', () => {
     assert.equal(isAdMissingMedia(makeAuditedAd()), true);
+    assert.deepEqual(getAdMissingMediaFlags(makeAuditedAd()), {
+      missingImages: true,
+      missingVideo: false,
+      missingPoster: false,
+    });
     assert.equal(isAdMissingMedia(makeAuditedAd({ status: 'ended' })), false);
     assert.equal(isAdMissingMedia(makeAuditedAd({ images: ['media/1/img_1.jpg'] })), false);
     assert.equal(
       isAdMissingMedia(makeAuditedAd({ media_type: 'video', video_poster_url: 'media/1/poster.jpg' })),
-      false,
+      true,
+    );
+    assert.deepEqual(
+      getAdMissingMediaFlags(makeAuditedAd({ media_type: 'video', video_poster_url: 'media/1/poster.jpg' })),
+      { missingImages: false, missingVideo: true, missingPoster: false },
     );
     assert.equal(
       isAdMissingMedia(makeAuditedAd({ media_type: 'video', video_url: 'https://r2.example/v.mp4' })),
+      true,
+    );
+    assert.deepEqual(
+      getAdMissingMediaFlags(makeAuditedAd({ media_type: 'video', video_url: 'https://r2.example/v.mp4' })),
+      { missingImages: false, missingVideo: false, missingPoster: true },
+    );
+    assert.equal(
+      isAdMissingMedia(
+        makeAuditedAd({
+          media_type: 'video',
+          video_poster_url: 'media/1/poster.jpg',
+          video_url: 'https://r2.example/v.mp4',
+        }),
+      ),
       false,
+    );
+    assert.deepEqual(
+      getAdMissingMediaFlags(
+        makeAuditedAd({ media_type: 'unknown', images: [], video_poster_url: 'media/1/poster.jpg' }),
+      ),
+      { missingImages: true, missingVideo: true, missingPoster: false },
+    );
+    assert.deepEqual(
+      getAdMissingMediaFlags(
+        makeAuditedAd({ media_type: 'image', images: ['media/1/img_1.jpg'], video_url: 'media/1/v.mp4' }),
+      ),
+      { missingImages: false, missingVideo: false, missingPoster: true },
     );
 
     assert.equal(getPageCooldownHours(0, 6), 0);
@@ -397,5 +434,159 @@ describe('Media Healer Patrol (src/cli/heal-media.js)', () => {
       encoding: 'utf8',
     });
     assert.match(out, /\[heal-media\] Found \d+ active ad\(s\) missing media/);
+  });
+
+  it('healSingleAdMedia heals only missing fields, preserves existing valid assets, keeps media_type video, and ignores already-filled fields', async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-healer-sel-'));
+    try {
+      const config = makeTempConfig(tmpDir);
+      const cacheCalls = [];
+      const cleanedIds = [];
+
+      const mockMediaStore = {
+        async cacheAdMedia(fresh, opts) {
+          cacheCalls.push({ id: fresh.ad_archive_id, opts });
+          if (fresh.ad_archive_id === 'v_poster_only') {
+            return {
+              images: [],
+              videoPoster: { localPath: '/tmp/clobber-poster.jpg' },
+              video: { localPath: '/tmp/recovered.mp4' },
+            };
+          }
+          if (fresh.ad_archive_id === 'v_posterless') {
+            return {
+              images: [],
+              videoPoster: { localPath: '/tmp/recovered-poster.jpg' },
+              video: { localPath: '/tmp/clobber-video.mp4' },
+            };
+          }
+          if (fresh.ad_archive_id === 'v_blank') {
+            return {
+              images: [],
+              videoPoster: { localPath: '/tmp/step1-poster.jpg' },
+              video: null,
+            };
+          }
+          return { images: [], videoPoster: null, video: null };
+        },
+        async publishAdMedia(adId, cachedMedia) {
+          return {
+            images: [],
+            video_poster_url: cachedMedia.videoPoster ? `media/${adId}/poster.jpg` : null,
+            video_url: cachedMedia.video ? `media/${adId}/video.mp4` : null,
+            storage_mode: 'local',
+          };
+        },
+        cleanupAdCache(adId) {
+          cleanedIds.push(adId);
+        },
+      };
+
+      // 1. Poster-only video: ONLY requests video, preserves existing poster URL
+      const posterOnly = makeAuditedAd({
+        ad_archive_id: 'v_poster_only',
+        media_type: 'video',
+        video_poster_url: 'https://r2.example/orig-poster.jpg',
+        video_url: null,
+      });
+      const r1 = await healSingleAdMedia(
+        posterOnly,
+        { ad_archive_id: 'v_poster_only' },
+        mockMediaStore,
+      );
+      assert.deepEqual(r1, { healed: true, filledFields: ['video_url'] });
+      assert.deepEqual(cacheCalls[0].opts, {
+        includeImages: false,
+        includeVideo: true,
+        includePoster: false,
+      });
+      assert.equal(posterOnly.video_poster_url, 'https://r2.example/orig-poster.jpg');
+      assert.equal(posterOnly.video_url, 'media/v_poster_only/video.mp4');
+      assert.equal(posterOnly.media_type, 'video');
+
+      // 2. Posterless video: ONLY requests poster, preserves existing video URL
+      const posterless = makeAuditedAd({
+        ad_archive_id: 'v_posterless',
+        media_type: 'video',
+        video_poster_url: null,
+        video_url: 'https://r2.example/orig-video.mp4',
+      });
+      const r2 = await healSingleAdMedia(
+        posterless,
+        { ad_archive_id: 'v_posterless' },
+        mockMediaStore,
+      );
+      assert.deepEqual(r2, { healed: true, filledFields: ['video_poster_url'] });
+      assert.deepEqual(cacheCalls[1].opts, {
+        includeImages: false,
+        includeVideo: false,
+        includePoster: true,
+      });
+      assert.equal(posterless.video_url, 'https://r2.example/orig-video.mp4');
+      assert.equal(posterless.video_poster_url, 'media/v_posterless/poster.jpg');
+      assert.equal(posterless.media_type, 'video');
+
+      // 3. Blank video recovering poster only keeps media_type 'video'
+      const blankVid = makeAuditedAd({
+        ad_archive_id: 'v_blank',
+        media_type: 'video',
+        video_poster_url: null,
+        video_url: null,
+      });
+      const r3 = await healSingleAdMedia(
+        blankVid,
+        { ad_archive_id: 'v_blank' },
+        mockMediaStore,
+      );
+      assert.deepEqual(r3, { healed: true, filledFields: ['video_poster_url'] });
+      assert.equal(blankVid.media_type, 'video');
+      assert.deepEqual(getAdMissingMediaFlags(blankVid), {
+        missingImages: false,
+        missingVideo: true,
+        missingPoster: false,
+      });
+
+      // 4. Complete ad is skipped completely without calling cacheAdMedia or cleanupAdCache
+      const completeCountBefore = cacheCalls.length;
+      const r4 = await healSingleAdMedia(
+        posterOnly,
+        { ad_archive_id: 'v_poster_only' },
+        mockMediaStore,
+      );
+      assert.deepEqual(r4, { healed: false, filledFields: [] });
+      assert.equal(cacheCalls.length, completeCountBefore);
+      assert.deepEqual(cleanedIds, ['v_poster_only', 'v_posterless', 'v_blank']);
+
+      // 5. No-op when cacheAdMedia returns only unrequested field does not count as healed
+      const fakeHealerStore = {
+        async cacheAdMedia() {
+          return {
+            images: [],
+            videoPoster: { localPath: '/tmp/unrequested.jpg' },
+            video: null,
+          };
+        },
+        async publishAdMedia() {
+          return {
+            images: [],
+            video_poster_url: 'media/v_noop/poster.jpg',
+            video_url: null,
+            storage_mode: 'local',
+          };
+        },
+        cleanupAdCache() {},
+      };
+      const noopAd = makeAuditedAd({
+        ad_archive_id: 'v_noop',
+        media_type: 'video',
+        video_poster_url: 'https://r2.example/existing.jpg',
+        video_url: null,
+      });
+      const r5 = await healSingleAdMedia(noopAd, { ad_archive_id: 'v_noop' }, fakeHealerStore);
+      assert.deepEqual(r5, { healed: false, filledFields: [] });
+      assert.equal(noopAd.video_poster_url, 'https://r2.example/existing.jpg');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

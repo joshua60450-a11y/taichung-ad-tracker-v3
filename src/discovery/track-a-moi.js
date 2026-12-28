@@ -14,9 +14,23 @@ import { formatTaipeiISO } from '../utils/time.js';
  * - Produces a rotating batch of unbound Taichung project search queries for Meta Ad Library!
  */
 
-export const MOI_OPENDATA_URL =
+const DEFAULT_MOI_OPENDATA_URL =
   'https://plvr.land.moi.gov.tw/DownloadSeason?type=zip&fileName=b_lvr_land_b.csv';
-const MOI_OPENDATA_JSON_URL = MOI_OPENDATA_URL;
+
+/**
+ * Default MOI Taichung pre-sale CSV/ZIP endpoint (plvr.land.moi.gov.tw).
+ * Note: plvr.land.moi.gov.tw serves quarterly ZIP bundles at
+ * `https://plvr.land.moi.gov.tw/DownloadSeason?season=<ROC_Y>S<Q>&type=zip&fileName=lvr_landcsv.zip`
+ * (containing `b_lvr_land_b.csv` for Taichung pre-sale housing) and lists current releases at
+ * `https://plvr.land.moi.gov.tw/DownloadOpenData`.
+ * Override via the `MOI_OPENDATA_URL` environment variable or `sync-moi --url <url>`.
+ */
+export function getMoiOpenDataUrl(env = process.env) {
+  const override = String(env?.MOI_OPENDATA_URL || '').trim();
+  return override || DEFAULT_MOI_OPENDATA_URL;
+}
+
+export const MOI_OPENDATA_URL = getMoiOpenDataUrl();
 
 const TAICHUNG_COUNTY_RE = /^[臺台]中市?$/;
 const TAICHUNG_PREFIX_RE = /[臺台]中市?/;
@@ -375,7 +389,7 @@ export function syncMoiProjectsToSeeds({ seedsDir, projects = [], dryRun = false
 
   const existingRegistry = readJsonSafe(registryPath, {
     description: '內政部預售屋備查清冊（臺中市）',
-    source: MOI_OPENDATA_URL,
+    source: getMoiOpenDataUrl(),
     projects: [],
   });
   const byProject = new Map();
@@ -481,7 +495,7 @@ export function syncMoiProjectsToSeeds({ seedsDir, projects = [], dryRun = false
     if (addedProjects.length > 0 || updatedProjects.length > 0 || !fs.existsSync(registryPath)) {
       writeJsonAtomic(registryPath, {
         description: existingRegistry.description || '內政部預售屋備查清冊（臺中市）',
-        source: source || existingRegistry.source || MOI_OPENDATA_URL,
+        source: source || existingRegistry.source || getMoiOpenDataUrl(),
         updated_at: formatTaipeiISO(),
         projects: mergedProjects,
       });
@@ -604,6 +618,6 @@ export function buildTrackAQueries(moiProjects, pagesState, { cursor = 0, batchS
     queries,
     nextCursor: (cursor + count) % unbound.length,
     totalUnbound: unbound.length,
-    referenceUrl: MOI_OPENDATA_JSON_URL,
+    referenceUrl: getMoiOpenDataUrl(),
   };
 }

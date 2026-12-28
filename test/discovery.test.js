@@ -151,12 +151,12 @@ describe('4-Track Discovery & profile.php?id=615... Reverse Lookup', () => {
     assert.equal(escapedJson.pageId, '200099887766');
   });
 
-  it('buildRadarQueries returns 16 radar queries with DEFAULT_RADAR_MAX_SCROLLS (14), supports custom maxScrolls, and deduplicates against Track C batch', () => {
+  it('buildRadarQueries returns 18 housing-specific radar queries with zero bare "<zone> 預約" noise, DEFAULT_RADAR_MAX_SCROLLS (14), custom maxScrolls, and Track C deduplication', () => {
     assert.equal(DEFAULT_RADAR_MAX_SCROLLS, 14);
-    assert.equal(EVERY_RUN_RADAR_QUERIES.length, 16);
+    assert.equal(EVERY_RUN_RADAR_QUERIES.length, 18);
 
     const radar = buildRadarQueries();
-    assert.equal(radar.length, 16);
+    assert.equal(radar.length, 18);
     assert.equal(radar.length, EVERY_RUN_RADAR_QUERIES.length);
     assert.deepEqual(
       radar.map((q) => q.query),
@@ -166,17 +166,29 @@ describe('4-Track Discovery & profile.php?id=615... Reverse Lookup', () => {
     assert.ok(radar.every((q) => q.maxScrolls === DEFAULT_RADAR_MAX_SCROLLS));
 
     const queries = radar.map((q) => q.query);
-    for (const expected of [
-      '台中 接待會館',
-      '台中 接待中心',
-      '台中 預約鑑賞',
-      '台中 預售',
+    for (const forbidden of [
       '十四期 預約',
       '14期 預約',
       '十三期 預約',
       '水湳 預約',
       '機捷 預約',
       '七期 預約',
+    ]) {
+      assert.ok(!queries.includes(forbidden), `Radar queries must not contain noisy bare query: ${forbidden}`);
+    }
+    for (const expected of [
+      '台中 接待會館',
+      '台中 接待中心',
+      '台中 預約鑑賞',
+      '台中 預售',
+      '台中 建設',
+      '台中 賞屋',
+      '04-2 賞屋',
+      '04-2 鑑賞',
+      '台中 別墅',
+      '台中 3房',
+      '台中 2房',
+      '14期 建設',
     ]) {
       assert.ok(queries.includes(expected), `Radar queries missing ${expected}`);
     }
@@ -188,6 +200,128 @@ describe('4-Track Discovery & profile.php?id=615... Reverse Lookup', () => {
     const deduped = buildRadarQueries({ excludeQueries: ['04-2 接待會館', '04-2 接待中心'] });
     assert.equal(deduped.length, EVERY_RUN_RADAR_QUERIES.length - 2);
     assert.ok(!deduped.some((q) => q.query === '04-2 接待會館' || q.query === '04-2 接待中心'));
+  });
+
+  it('extractDeveloperStem and learnDeveloperToRoster split compounds, strip legal suffixes, dedup stems across all buckets, and route multi-city/agency entries', async () => {
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const { extractDeveloperStem, learnDeveloperToRoster } = await import(
+      '../src/discovery/track-b-developers.js'
+    );
+
+    assert.equal(extractDeveloperStem('豐邑建設股份有限公司'), '豐邑');
+    assert.equal(extractDeveloperStem('豐邑機構'), '豐邑');
+    assert.equal(extractDeveloperStem('豐邑集團（股）公司'), '豐邑');
+    assert.equal(extractDeveloperStem('海悅國際開發(股)公司'), '海悅');
+    assert.equal(extractDeveloperStem('遠雄房地產發展股份有限公司'), '遠雄');
+    assert.equal(extractDeveloperStem('MAX建設有限公司'), 'max');
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-roster-p02-'));
+    try {
+      const rosterPath = path.join(tmpDir, 'taichung-developers.json');
+      fs.writeFileSync(
+        rosterPath,
+        JSON.stringify(
+          {
+            local_developers: ['豐邑機構', '龍寶建設'],
+            multi_city_developers: ['遠雄建設', '達麗建設'],
+            sales_agencies: ['好漾廣告', '海悅國際'],
+          },
+          null,
+          2,
+        ),
+      );
+
+      // Stem duplicates across any bucket must be skipped
+      assert.equal(learnDeveloperToRoster(tmpDir, '豐邑建設').added, false);
+      assert.equal(learnDeveloperToRoster(tmpDir, '豐邑集團').added, false);
+      assert.equal(learnDeveloperToRoster(tmpDir, '遠雄房地產發展股份有限公司').added, false);
+      assert.equal(learnDeveloperToRoster(tmpDir, '海悅機構-好漾廣告股份有限公司').added, false);
+      assert.equal(learnDeveloperToRoster(tmpDir, '海悅廣告').added, false);
+
+      // Compound splitting on X/×/、///·/. and preserving single names containing X
+      const compound1 = learnDeveloperToRoster(tmpDir, '預建建設 X 峰實建設');
+      assert.equal(compound1.added, true);
+      assert.deepEqual(compound1.addedDevelopers, [
+        { developer: '預建建設', bucket: 'local_developers' },
+        { developer: '峰實建設', bucket: 'local_developers' },
+      ]);
+
+      const compound2 = learnDeveloperToRoster(tmpDir, '達麗建設/白天鵝建設');
+      assert.equal(compound2.added, true);
+      assert.deepEqual(compound2.addedDevelopers, [
+        { developer: '白天鵝建設', bucket: 'local_developers' },
+      ]);
+
+      const compound3 = learnDeveloperToRoster(tmpDir, '蓉稼機構.家羽建設');
+      assert.equal(compound3.added, true);
+      assert.deepEqual(compound3.addedDevelopers, [
+        { developer: '蓉稼機構', bucket: 'local_developers' },
+        { developer: '家羽建設', bucket: 'local_developers' },
+      ]);
+
+      const compound4 = learnDeveloperToRoster(tmpDir, '興富發集團·博元建設');
+      assert.equal(compound4.added, true);
+      assert.deepEqual(compound4.addedDevelopers, [
+        { developer: '興富發集團', bucket: 'multi_city_developers' },
+        { developer: '博元建設', bucket: 'local_developers' },
+      ]);
+
+      // Single brand name containing X must NOT be split
+      const maxRes = learnDeveloperToRoster(tmpDir, 'MAX建設有限公司');
+      assert.equal(maxRes.added, true);
+      assert.equal(maxRes.developer, 'MAX建設');
+      assert.equal(maxRes.bucket, 'local_developers');
+
+      // Multi-city & sales agency auto-routing when no explicit bucket is passed
+      const yaxinRes = learnDeveloperToRoster(tmpDir, '亞昕集團');
+      assert.equal(yaxinRes.added, true);
+      assert.equal(yaxinRes.bucket, 'multi_city_developers');
+
+      const agencyRes = learnDeveloperToRoster(tmpDir, '漢華行銷-寶綸廣告');
+      assert.equal(agencyRes.added, true);
+      assert.deepEqual(agencyRes.addedDevelopers, [
+        { developer: '漢華行銷', bucket: 'sales_agencies' },
+        { developer: '寶綸廣告', bucket: 'sales_agencies' },
+      ]);
+
+      // Fresh sales agency (not yet in roster) routes to sales_agencies, never local_developers
+      const tmpDir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-roster-agency-'));
+      try {
+        fs.writeFileSync(
+          path.join(tmpDir2, 'taichung-developers.json'),
+          JSON.stringify({ local_developers: [], multi_city_developers: [], sales_agencies: [] }),
+        );
+        const haiyueAgency = learnDeveloperToRoster(tmpDir2, '海悅廣告');
+        assert.equal(haiyueAgency.added, true);
+        assert.equal(haiyueAgency.bucket, 'sales_agencies');
+      } finally {
+        fs.rmSync(tmpDir2, { recursive: true, force: true });
+      }
+
+      // Legal suffix stripped & stem dup rejected
+      assert.equal(learnDeveloperToRoster(tmpDir, '蓉稼建設（股）公司').added, false);
+
+      const saved = JSON.parse(fs.readFileSync(rosterPath, 'utf8'));
+      assert.ok(!saved.local_developers.includes('亞昕集團'));
+      assert.ok(!saved.local_developers.includes('興富發集團'));
+      assert.ok(!saved.local_developers.includes('海悅機構'));
+      assert.ok(saved.multi_city_developers.includes('亞昕集團'));
+      assert.ok(saved.multi_city_developers.includes('興富發集團'));
+      assert.ok(saved.sales_agencies.includes('海悅機構') === false);
+      assert.ok(saved.local_developers.includes('MAX建設'));
+      assert.ok(saved.local_developers.includes('預建建設'));
+      assert.ok(saved.local_developers.includes('峰實建設'));
+      assert.ok(saved.local_developers.includes('白天鵝建設'));
+      assert.ok(saved.local_developers.includes('蓉稼機構'));
+      assert.ok(saved.local_developers.includes('家羽建設'));
+      assert.ok(saved.local_developers.includes('博元建設'));
+      assert.ok(saved.sales_agencies.includes('漢華行銷'));
+      assert.ok(saved.sales_agencies.includes('寶綸廣告'));
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 
   it('includes 寶唐建設 in taichung-developers, fixes 順天MR.L district in MOI seed, and adds Track C district_product combos', async () => {
