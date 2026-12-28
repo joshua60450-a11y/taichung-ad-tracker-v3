@@ -241,9 +241,13 @@ else
     fi
 
     if [[ "${SHOULD_SYNC_MOI}" == "true" ]]; then
-      log "[MOI] 執行每週自動內政部備查清冊同步 (sync-moi --optional)..."
-      node src/cli/sync-moi.js --optional >> "${MAIN_LOG}" 2>&1 || true
-      date +%s > "${MOI_STAMP_FILE}"
+      log "[MOI] 執行每週自動內政部備查清冊同步 (sync-moi)..."
+      if node src/cli/sync-moi.js >> "${MAIN_LOG}" 2>&1; then
+        date +%s > "${MOI_STAMP_FILE}"
+        log "✓ [MOI] 備查清冊同步完成"
+      else
+        log "⚠ [MOI] 備查清冊同步失敗，將保留上次時間戳於下次排程自動重試"
+      fi
     fi
   fi
 
@@ -323,7 +327,8 @@ if [[ "${AUTO_PUSH}" == "true" ]]; then
     git commit -m "${COMMIT_MSG}" >> "${MAIN_LOG}" 2>&1
 
     # 先自動同步遠端最新程式碼，避免 non-fast-forward 推送失敗
-    if ! git pull --rebase --autostash -X ours origin "${GIT_BRANCH}" >> "${MAIN_LOG}" 2>&1; then
+    # 注意：git rebase 語意中 -X theirs 會保留本地正在 replay 的 commit 修改
+    if ! git pull --rebase --autostash -X theirs origin "${GIT_BRANCH}" >> "${MAIN_LOG}" 2>&1; then
       log "[WARN] git pull --rebase 發生衝突或網路異常，嘗試中止 rebase 後直接推送..."
       git rebase --abort >/dev/null 2>&1 || true
     fi

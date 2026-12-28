@@ -506,19 +506,96 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
     }
   }
 
+  const VIDEO_URL_KEYS = [
+    'video_hd_url',
+    'videoHdUrl',
+    'video_sd_url',
+    'videoSdUrl',
+    'video_url',
+    'videoUrl',
+    'url',
+    'watermarked_video_hd_url',
+    'watermarkedVideoHdUrl',
+    'watermarked_video_sd_url',
+    'watermarkedVideoSdUrl',
+  ];
+  const VIDEO_POSTER_KEYS = [
+    'video_preview_image_url',
+    'videoPreviewImageUrl',
+    'preview_image_url',
+    'poster_url',
+    'posterUrl',
+  ];
+  const CARD_IMAGE_URL_KEYS = [
+    'original_image_url',
+    'originalImageUrl',
+    'resized_image_url',
+    'resizedImageUrl',
+    'image_url',
+    'imageUrl',
+    'watermarked_resized_image_url',
+    'watermarkedResizedImageUrl',
+  ];
+  const IMAGE_URL_KEYS = [...CARD_IMAGE_URL_KEYS, 'url'];
+
   // Extract carousel / DCO cards
   const rawCards = pick(snapshot, 'cards', 'carousel_cards', 'carouselCards') || [];
   const cards = [];
   const cardCtaTexts = [];
   const imageUrls = [];
+  const imageFallbackUrls = [];
   const videoUrls = [];
   const videoPosterUrls = [];
 
+  const cleanHttpUrl = (url) => {
+    if (typeof url !== 'string') return '';
+    const cleaned = url.trim();
+    return /^https?:\/\//i.test(cleaned) ? cleaned : '';
+  };
+
   const pushUnique = (arr, url) => {
-    if (typeof url === 'string' && /^https?:\/\//i.test(url.trim())) {
-      const cleaned = url.trim();
-      if (!arr.includes(cleaned)) arr.push(cleaned);
+    const cleaned = cleanHttpUrl(url);
+    if (cleaned && !arr.includes(cleaned)) arr.push(cleaned);
+  };
+
+  const collectUrlsByKeys = (obj, keys) => {
+    const out = [];
+    if (!obj || typeof obj !== 'object') return out;
+    for (const key of keys) {
+      pushUnique(out, obj[key]);
     }
+    return out;
+  };
+
+  const addImageSlot = (candidates) => {
+    if (!Array.isArray(candidates) || candidates.length === 0) return '';
+    const primary = candidates[0];
+    const fallbacks = candidates.slice(1);
+    const existingIdx = imageUrls.indexOf(primary);
+    if (existingIdx >= 0) {
+      const targetFallbacks = imageFallbackUrls[existingIdx];
+      for (const fb of fallbacks) {
+        if (fb && fb !== primary && !targetFallbacks.includes(fb)) {
+          targetFallbacks.push(fb);
+        }
+      }
+    } else {
+      imageUrls.push(primary);
+      imageFallbackUrls.push(fallbacks.filter((fb) => fb && fb !== primary));
+    }
+    return primary;
+  };
+
+  const addVideoEntry = (vidObj) => {
+    if (!vidObj || typeof vidObj !== 'object') return { videoUrl: '', posterUrl: '' };
+    const vidCandidates = collectUrlsByKeys(vidObj, VIDEO_URL_KEYS);
+    for (const u of vidCandidates) pushUnique(videoUrls, u);
+    const posterCandidates = collectUrlsByKeys(vidObj, VIDEO_POSTER_KEYS);
+    for (const u of posterCandidates) pushUnique(videoPosterUrls, u);
+    return {
+      videoUrl: vidCandidates[0] || '',
+      posterUrl: posterCandidates[0] || '',
+    };
   };
 
   if (Array.isArray(rawCards)) {
@@ -533,40 +610,10 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
       const cardCta = extractTextValue(pick(card, 'cta_text', 'ctaText'));
       if (cardCta) cardCtaTexts.push(cardCta);
 
-      const cardImage =
-        pick(
-          card,
-          'original_image_url',
-          'originalImageUrl',
-          'resized_image_url',
-          'resizedImageUrl',
-          'image_url',
-          'imageUrl',
-          'watermarked_resized_image_url',
-          'watermarkedResizedImageUrl',
-        ) || '';
-      const cardVideo =
-        pick(
-          card,
-          'video_hd_url',
-          'videoHdUrl',
-          'video_sd_url',
-          'videoSdUrl',
-          'video_url',
-          'videoUrl',
-          'watermarked_video_hd_url',
-          'watermarkedVideoHdUrl',
-          'watermarked_video_sd_url',
-          'watermarkedVideoSdUrl',
-        ) || '';
-      const cardVideoPoster =
-        pick(card, 'video_preview_image_url', 'videoPreviewImageUrl', 'poster_url', 'posterUrl') ||
-        '';
+      const cardImageCandidates = collectUrlsByKeys(card, CARD_IMAGE_URL_KEYS);
+      const cardImage = addImageSlot(cardImageCandidates);
+      const { videoUrl: cardVideo, posterUrl: cardVideoPoster } = addVideoEntry(card);
       const cardLinkUrl = String(pick(card, 'link_url', 'linkUrl') || '').trim();
-
-      pushUnique(imageUrls, cardImage);
-      pushUnique(videoUrls, cardVideo);
-      pushUnique(videoPosterUrls, cardVideoPoster);
 
       cards.push({
         title: cardTitle,
@@ -590,21 +637,10 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
   ];
   for (const img of rawImages) {
     if (typeof img === 'string') {
-      pushUnique(imageUrls, img);
+      const cleaned = cleanHttpUrl(img);
+      if (cleaned) addImageSlot([cleaned]);
     } else if (img && typeof img === 'object') {
-      pushUnique(
-        imageUrls,
-        pick(
-          img,
-          'original_image_url',
-          'originalImageUrl',
-          'resized_image_url',
-          'resizedImageUrl',
-          'watermarked_resized_image_url',
-          'watermarkedResizedImageUrl',
-          'url',
-        ),
-      );
+      addImageSlot(collectUrlsByKeys(img, IMAGE_URL_KEYS));
     }
   }
 
@@ -616,32 +652,7 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
       : []),
   ];
   for (const vid of rawVideos) {
-    if (!vid || typeof vid !== 'object') continue;
-    pushUnique(
-      videoUrls,
-      pick(
-        vid,
-        'video_hd_url',
-        'videoHdUrl',
-        'video_sd_url',
-        'videoSdUrl',
-        'url',
-        'watermarked_video_hd_url',
-        'watermarkedVideoHdUrl',
-        'watermarked_video_sd_url',
-        'watermarkedVideoSdUrl',
-      ),
-    );
-    pushUnique(
-      videoPosterUrls,
-      pick(
-        vid,
-        'video_preview_image_url',
-        'videoPreviewImageUrl',
-        'preview_image_url',
-        'poster_url',
-      ),
-    );
+    addVideoEntry(vid);
   }
 
   // Fallback for reshared posts when top-level snapshot body/images/videos are empty
@@ -662,21 +673,10 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
       ];
       for (const img of resharedImages) {
         if (typeof img === 'string') {
-          pushUnique(imageUrls, img);
+          const cleaned = cleanHttpUrl(img);
+          if (cleaned) addImageSlot([cleaned]);
         } else if (img && typeof img === 'object') {
-          pushUnique(
-            imageUrls,
-            pick(
-              img,
-              'original_image_url',
-              'originalImageUrl',
-              'resized_image_url',
-              'resizedImageUrl',
-              'watermarked_resized_image_url',
-              'watermarkedResizedImageUrl',
-              'url',
-            ),
-          );
+          addImageSlot(collectUrlsByKeys(img, IMAGE_URL_KEYS));
         }
       }
     }
@@ -688,32 +688,7 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
           : []),
       ];
       for (const vid of resharedVideos) {
-        if (!vid || typeof vid !== 'object') continue;
-        pushUnique(
-          videoUrls,
-          pick(
-            vid,
-            'video_hd_url',
-            'videoHdUrl',
-            'video_sd_url',
-            'videoSdUrl',
-            'url',
-            'watermarked_video_hd_url',
-            'watermarkedVideoHdUrl',
-            'watermarked_video_sd_url',
-            'watermarkedVideoSdUrl',
-          ),
-        );
-        pushUnique(
-          videoPosterUrls,
-          pick(
-            vid,
-            'video_preview_image_url',
-            'videoPreviewImageUrl',
-            'preview_image_url',
-            'poster_url',
-          ),
-        );
+        addVideoEntry(vid);
       }
     }
   }
@@ -773,6 +748,7 @@ export function normalizeRawAdRecord(raw, collationCountOverride = null) {
     cards,
     media_type: mediaType,
     source_image_urls: imageUrls,
+    source_image_fallback_urls: imageFallbackUrls,
     source_video_urls: videoUrls,
     source_video_poster_urls: videoPosterUrls,
     ad_library_url: `https://www.facebook.com/ads/library/?id=${encodeURIComponent(adArchiveId)}`,
@@ -821,7 +797,51 @@ export function mergeNormalizedAd(existing, incoming) {
     return out;
   };
 
-  existing.source_image_urls = unionStrings(existing.source_image_urls, incoming.source_image_urls);
+  const mergeImageSlots = (
+    baseUrls = [],
+    baseFallbacks = [],
+    extraUrls = [],
+    extraFallbacks = [],
+  ) => {
+    const urls = [];
+    const fallbacks = [];
+    const idxByUrl = new Map();
+
+    const addList = (listUrls, listFallbacks) => {
+      const safeUrls = Array.isArray(listUrls) ? listUrls : [];
+      const safeFallbacks = Array.isArray(listFallbacks) ? listFallbacks : [];
+      for (let i = 0; i < safeUrls.length; i += 1) {
+        const primary = safeUrls[i];
+        if (!primary) continue;
+        const fbList = Array.isArray(safeFallbacks[i]) ? safeFallbacks[i] : [];
+        let idx = idxByUrl.get(primary);
+        if (idx === undefined) {
+          idx = urls.length;
+          idxByUrl.set(primary, idx);
+          urls.push(primary);
+          fallbacks.push([]);
+        }
+        for (const fb of fbList) {
+          if (fb && fb !== primary && !fallbacks[idx].includes(fb)) {
+            fallbacks[idx].push(fb);
+          }
+        }
+      }
+    };
+
+    addList(baseUrls, baseFallbacks);
+    addList(extraUrls, extraFallbacks);
+    return { urls, fallbacks };
+  };
+
+  const mergedImages = mergeImageSlots(
+    existing.source_image_urls,
+    existing.source_image_fallback_urls,
+    incoming.source_image_urls,
+    incoming.source_image_fallback_urls,
+  );
+  existing.source_image_urls = mergedImages.urls;
+  existing.source_image_fallback_urls = mergedImages.fallbacks;
   existing.source_video_urls = unionStrings(existing.source_video_urls, incoming.source_video_urls);
   existing.source_video_poster_urls = unionStrings(
     existing.source_video_poster_urls,

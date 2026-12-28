@@ -284,7 +284,11 @@ function formatTaiwanTime(iso) {
 }
 
 function buildProjectShareUrl(projectName, pageId) {
-  const url = new URL(window.location.href);
+  const base =
+    typeof window !== 'undefined' && window.location?.href
+      ? window.location.href
+      : 'https://example.invalid/';
+  const url = new URL(base);
   url.search = '';
   if (projectName) url.searchParams.set('project', projectName);
   if (pageId) url.searchParams.set('page_id', String(pageId));
@@ -315,13 +319,18 @@ function syncFiltersFromUrl() {
   }
 }
 
-function clearFreshnessUrlParam() {
-  if (typeof window === 'undefined' || !window.location) return;
+function syncFreshnessUrlParam(freshness) {
+  if (typeof window === 'undefined' || !window.location || !window.history?.replaceState) return;
   const url = new URL(window.location.href);
-  if (url.searchParams.has('freshness')) {
+  const val = String(freshness || '').trim();
+  if (val && VALID_FRESHNESS_FILTERS.has(val)) {
+    if (url.searchParams.get('freshness') === val) return;
+    url.searchParams.set('freshness', val);
+  } else {
+    if (!url.searchParams.has('freshness')) return;
     url.searchParams.delete('freshness');
-    window.history.replaceState({}, '', url);
   }
+  window.history.replaceState({}, '', url);
 }
 
 function pushProjectUrl(projectName, pageId) {
@@ -741,9 +750,15 @@ function sliceCardBatch(items, offset = 0, limit = LOAD_MORE_CARD_BATCH) {
 }
 
 const HOUR_MS = 3600 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 const TODAY_WINDOW_MS = 24 * HOUR_MS;
 const RECENT_3D_WINDOW_MS = 72 * HOUR_MS;
+const TODAY_MAX_START_AGE_MS = 7 * DAY_MS;
+const RECENT_3D_MAX_START_AGE_MS = 14 * DAY_MS;
 const FUTURE_TOLERANCE_MS = 6 * HOUR_MS;
+
+const FRESHNESS_STOP_WORDS_RE =
+  /(?:即將公開|全新公開|全新落成|強勢登場|熱銷中|熱銷|預約賞屋|預約|賞屋|新建案|新案|建案|預售屋|預售案|預售|新成屋|成屋案|成屋|重劃區|重劃|電梯別墅|別墅|透天|社區型|大樓|寓所|總覽|聚合|平台|品牌形象|品牌活動|建設|開發|集團|機構|國際|有限公司|股份有限公司)/gu;
 
 function parseTimestampMs(raw) {
   if (raw === null || raw === undefined) return NaN;
@@ -763,7 +778,7 @@ function toNowMs(now = new Date()) {
 
 function getCachedAdTimestamps(ad) {
   if (!ad || typeof ad !== 'object') {
-    return { firstSeenMs: NaN, firstSeenStr: '', observedMs: NaN };
+    return { firstSeenMs: NaN, firstSeenStr: '', startDateMs: NaN, observedMs: NaN };
   }
   const rawFirst = ad.first_seen_at || '';
   const rawStart = ad.start_date || '';
@@ -779,13 +794,15 @@ function getCachedAdTimestamps(ad) {
   }
   const firstSeenMs = parseTimestampMs(rawFirst);
   const firstSeenStr = typeof rawFirst === 'string' ? rawFirst : '';
+  let startDateMs = NaN;
+  const startStr = typeof rawStart === 'string' ? rawStart.trim() : '';
+  if (startStr) {
+    const startIso = startStr.includes('T') ? startStr : `${startStr}T00:00:00+08:00`;
+    startDateMs = parseTimestampMs(startIso);
+  }
   let observedMs = firstSeenMs;
   if (!Number.isFinite(observedMs)) {
-    const startStr = typeof rawStart === 'string' ? rawStart.trim() : '';
-    if (startStr) {
-      const startIso = startStr.includes('T') ? startStr : `${startStr}T00:00:00+08:00`;
-      observedMs = parseTimestampMs(startIso);
-    }
+    observedMs = startDateMs;
     if (!Number.isFinite(observedMs)) {
       observedMs = parseTimestampMs(rawAudited);
     }
@@ -796,6 +813,7 @@ function getCachedAdTimestamps(ad) {
     rawAudited,
     firstSeenMs,
     firstSeenStr,
+    startDateMs,
     observedMs,
   };
   AD_TS_CACHE.set(ad, entry);
@@ -806,28 +824,46 @@ function getAdObservedTimestampMs(ad) {
   return getCachedAdTimestamps(ad).observedMs;
 }
 
-function getAdProjectKey(ad) {
-  if (!ad || typeof ad !== 'object') return '::';
-  return `${String(ad.page_id || '')}::${ad.project_name || ad.page_name || ''}`;
+function getAdStartDateMs(ad) {
+  return getCachedAdTimestamps(ad).startDateMs;
 }
 
-function buildFreshnessIndex(ads, now = new Date()) {
-  void now;
-  const projectEarliestMs = new Map();
-  if (!Array.isArray(ads)) {
-    return { projectEarliestMs };
+function normalizeProjectNameKey(name) {
+  return stripNormalizedPunctuation(normalizeSearchText(name));
+}
+
+function extractFreshnessCore(rawName) {
+  const stripped = normalizeProjectNameKey(rawName).replace(/[＆&+×]+/g, '');
+  if (!stripped) return '';
+  const core = stripped.replace(FRESHNESS_STOP_WORDS_RE, '');
+  return core.length >= 2 ? core : stripped;
+}
+
+function extractFreshnessTokens(rawName) {
+  const norm = normalizeSearchText(rawName);
+  const stripped = stripNormalizedPunctuation(norm).replace(/[＆&+×]+/g, '');
+  const tokens = new Set();
+  if (!stripped) return tokens;
+
+  const asciiMatches = norm.match(/[a-z0-9]+/g) || [];
+  for (const tok of asciiMatches) {
+    if (tok.length >= 2) tokens.add(tok);
   }
-  for (const ad of ads) {
-    if (!ad || typeof ad !== 'object') continue;
-    const tsMs = getAdObservedTimestampMs(ad);
-    if (!Number.isFinite(tsMs)) continue;
-    const key = getAdProjectKey(ad);
-    const prev = projectEarliestMs.get(key);
-    if (prev === undefined || tsMs < prev) {
-      projectEarliestMs.set(key, tsMs);
+
+  const core = stripped.replace(FRESHNESS_STOP_WORDS_RE, '');
+  const source = core.length >= 2 ? core : stripped;
+  if (source.length >= 2) {
+    for (let i = 0; i <= source.length - 2; i += 1) {
+      tokens.add(source.slice(i, i + 2));
     }
   }
-  return { projectEarliestMs };
+  return tokens;
+}
+
+function getAdProjectKey(ad) {
+  if (!ad || typeof ad !== 'object') return '::';
+  const projectName = ad.project_name || ad.page_name || '';
+  return `${String(ad.page_id || '')}::${normalizeProjectNameKey(projectName)}`;
 }
 
 function isWithinFreshWindow(tsMs, nowMs, maxAgeMs) {
@@ -836,32 +872,198 @@ function isWithinFreshWindow(tsMs, nowMs, maxAgeMs) {
   return diff <= maxAgeMs && diff >= -FUTURE_TOLERANCE_MS;
 }
 
+function isStartDateFreshIfPresent(startMs, nowMs, maxAgeMs) {
+  if (!Number.isFinite(startMs)) return true;
+  return isWithinFreshWindow(startMs, nowMs, maxAgeMs);
+}
+
+function buildFreshnessIndex(ads, now = new Date()) {
+  const nowMs = toNowMs(now);
+  const projectEarliestMs = new Map();
+  const projectEarliestStartMs = new Map();
+  const pageEarliestMs = new Map();
+  const pageOlderProjectNames = new Map();
+  const pageOlderProjectTokens = new Map();
+
+  if (!Array.isArray(ads)) {
+    return {
+      projectEarliestMs,
+      projectEarliestStartMs,
+      pageEarliestMs,
+      pageOlderProjectNames,
+      pageOlderProjectTokens,
+    };
+  }
+
+  for (const ad of ads) {
+    if (!ad || typeof ad !== 'object') continue;
+    const key = getAdProjectKey(ad);
+    const pageId = String(ad.page_id || '');
+    const tsMs = getAdObservedTimestampMs(ad);
+    const startMs = getAdStartDateMs(ad);
+
+    if (Number.isFinite(tsMs)) {
+      const prevProj = projectEarliestMs.get(key);
+      if (prevProj === undefined || tsMs < prevProj) {
+        projectEarliestMs.set(key, tsMs);
+      }
+      if (pageId) {
+        const prevPage = pageEarliestMs.get(pageId);
+        if (prevPage === undefined || tsMs < prevPage) {
+          pageEarliestMs.set(pageId, tsMs);
+        }
+      }
+    }
+
+    if (Number.isFinite(startMs)) {
+      const prevStart = projectEarliestStartMs.get(key);
+      if (prevStart === undefined || startMs < prevStart) {
+        projectEarliestStartMs.set(key, startMs);
+      }
+    }
+  }
+
+  const registerOlderName = (pageId, rawName) => {
+    if (!pageId || !rawName) return;
+    const norm = normalizeProjectNameKey(rawName);
+    if (!norm) return;
+    let namesSet = pageOlderProjectNames.get(pageId);
+    if (!namesSet) {
+      namesSet = new Set();
+      pageOlderProjectNames.set(pageId, namesSet);
+    }
+    if (namesSet.has(norm)) return;
+    namesSet.add(norm);
+
+    let tokenList = pageOlderProjectTokens.get(pageId);
+    if (!tokenList) {
+      tokenList = [];
+      pageOlderProjectTokens.set(pageId, tokenList);
+    }
+    tokenList.push({
+      norm,
+      core: extractFreshnessCore(rawName),
+      tokens: extractFreshnessTokens(rawName),
+    });
+  };
+
+  for (const ad of ads) {
+    if (!ad || typeof ad !== 'object') continue;
+    const pageId = String(ad.page_id || '');
+    if (!pageId) continue;
+    const pageEarliest = pageEarliestMs.get(pageId);
+    if (!Number.isFinite(pageEarliest) || nowMs - pageEarliest <= RECENT_3D_WINDOW_MS) {
+      continue;
+    }
+    const key = getAdProjectKey(ad);
+    const projEarliest = projectEarliestMs.get(key);
+    const adTs = getAdObservedTimestampMs(ad);
+    if (
+      (Number.isFinite(projEarliest) && nowMs - projEarliest > RECENT_3D_WINDOW_MS) ||
+      (Number.isFinite(adTs) && nowMs - adTs > RECENT_3D_WINDOW_MS)
+    ) {
+      registerOlderName(pageId, ad.project_name);
+      registerOlderName(pageId, ad.page_name);
+    }
+  }
+
+  return {
+    projectEarliestMs,
+    projectEarliestStartMs,
+    pageEarliestMs,
+    pageOlderProjectNames,
+    pageOlderProjectTokens,
+  };
+}
+
+function isRenameVariantOfOlderPageProject(ad, freshnessIndex) {
+  const pageId = String(ad?.page_id || '');
+  if (!pageId) return false;
+  const olderEntries = freshnessIndex?.pageOlderProjectTokens?.get(pageId);
+  if (!olderEntries || olderEntries.length === 0) return false;
+
+  const rawCandidate = ad.project_name || ad.page_name || '';
+  const normCandidate = normalizeProjectNameKey(rawCandidate);
+  if (!normCandidate) return false;
+  const candidateTokens = extractFreshnessTokens(rawCandidate);
+
+  for (let i = 0; i < olderEntries.length; i += 1) {
+    const entry = olderEntries[i];
+    if (!entry.norm) continue;
+    if (entry.norm === normCandidate) return true;
+    if (normCandidate.length >= 2 && entry.norm.includes(normCandidate)) {
+      return true;
+    }
+    if (entry.norm.length >= 3 && entry.core.length >= 3 && normCandidate.includes(entry.norm)) {
+      return true;
+    }
+    if (candidateTokens.size >= 2 && entry.tokens.size >= 2) {
+      let shared = 0;
+      for (const tok of candidateTokens) {
+        if (entry.tokens.has(tok)) shared += 1;
+      }
+      const minSize = Math.min(candidateTokens.size, entry.tokens.size);
+      if (shared >= 2 && shared / minSize >= 0.6) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function isAdNewToday(ad, now = new Date()) {
   const tsMs = getAdObservedTimestampMs(ad);
+  const startMs = getAdStartDateMs(ad);
   const nowMs = toNowMs(now);
-  return isWithinFreshWindow(tsMs, nowMs, TODAY_WINDOW_MS);
+  return (
+    isWithinFreshWindow(tsMs, nowMs, TODAY_WINDOW_MS) &&
+    isStartDateFreshIfPresent(startMs, nowMs, TODAY_MAX_START_AGE_MS)
+  );
 }
 
 function isAdRecent3Days(ad, now = new Date()) {
   const tsMs = getAdObservedTimestampMs(ad);
+  const startMs = getAdStartDateMs(ad);
   const nowMs = toNowMs(now);
-  return isWithinFreshWindow(tsMs, nowMs, RECENT_3D_WINDOW_MS);
+  return (
+    isWithinFreshWindow(tsMs, nowMs, RECENT_3D_WINDOW_MS) &&
+    isStartDateFreshIfPresent(startMs, nowMs, RECENT_3D_MAX_START_AGE_MS)
+  );
 }
 
-function isDebutProjectAd(ad, projectEarliestMs, now = new Date()) {
+function isDebutProjectAd(ad, projectEarliestMsOrIndex, now = new Date()) {
   if (!ad || typeof ad !== 'object') return false;
-  const earliestMap =
-    typeof projectEarliestMs?.get === 'function'
-      ? projectEarliestMs
-      : projectEarliestMs?.projectEarliestMs;
-  const earliestMs = earliestMap?.get(getAdProjectKey(ad));
+  const isMapInput = typeof projectEarliestMsOrIndex?.get === 'function';
+  const index = isMapInput ? null : projectEarliestMsOrIndex;
+  const earliestMap = isMapInput ? projectEarliestMsOrIndex : index?.projectEarliestMs;
+  const key = getAdProjectKey(ad);
+  const earliestMs = earliestMap?.get(key);
   const nowMs = toNowMs(now);
-  return isWithinFreshWindow(earliestMs, nowMs, RECENT_3D_WINDOW_MS);
+  if (!isWithinFreshWindow(earliestMs, nowMs, RECENT_3D_WINDOW_MS)) {
+    return false;
+  }
+  const earliestStartMs = index?.projectEarliestStartMs?.get(key);
+  if (!isStartDateFreshIfPresent(earliestStartMs, nowMs, RECENT_3D_MAX_START_AGE_MS)) {
+    return false;
+  }
+  if (!isStartDateFreshIfPresent(getAdStartDateMs(ad), nowMs, RECENT_3D_MAX_START_AGE_MS)) {
+    return false;
+  }
+  if (index) {
+    const pageId = String(ad.page_id || '');
+    const pageEarliest = index.pageEarliestMs?.get(pageId);
+    if (Number.isFinite(pageEarliest) && nowMs - pageEarliest > RECENT_3D_WINDOW_MS) {
+      if (isRenameVariantOfOlderPageProject(ad, index)) {
+        return false;
+      }
+    }
+  }
+  return true;
 }
 
 function computeTodayDiscoverySummary(ads, now = new Date(), freshnessIndex = null) {
-  const { projectEarliestMs } = freshnessIndex || buildFreshnessIndex(ads, now);
-  const nowMs = toNowMs(now);
+  const index = freshnessIndex || buildFreshnessIndex(ads, now);
+  const { projectEarliestMs } = index;
   let today24hCount = 0;
   let recent3dCount = 0;
   let debutAdsCount = 0;
@@ -870,16 +1072,15 @@ function computeTodayDiscoverySummary(ads, now = new Date(), freshnessIndex = nu
   if (Array.isArray(ads)) {
     for (const ad of ads) {
       if (!ad || ad.status !== 'active') continue;
-      const tsMs = getAdObservedTimestampMs(ad);
-      if (isWithinFreshWindow(tsMs, nowMs, TODAY_WINDOW_MS)) {
+      if (isAdNewToday(ad, now)) {
         today24hCount += 1;
       }
-      if (isWithinFreshWindow(tsMs, nowMs, RECENT_3D_WINDOW_MS)) {
+      if (isAdRecent3Days(ad, now)) {
         recent3dCount += 1;
       }
-      const key = getAdProjectKey(ad);
-      const earliestMs = projectEarliestMs.get(key);
-      if (isWithinFreshWindow(earliestMs, nowMs, RECENT_3D_WINDOW_MS)) {
+      if (isDebutProjectAd(ad, index, now)) {
+        const key = getAdProjectKey(ad);
+        const earliestMs = projectEarliestMs.get(key);
         debutAdsCount += 1;
         const existing = debutProjectMap.get(key);
         if (existing) {
@@ -951,6 +1152,7 @@ function filterAdsList(
     ignoreNonSearchFilters = false,
     now = new Date(),
     projectEarliestMs = null,
+    freshnessIndex = null,
   } = {},
 ) {
   const f = filters || {};
@@ -965,14 +1167,14 @@ function filterAdsList(
         .map((raw) => ({ raw, stripped: stripNormalizedPunctuation(raw) }))
     : [];
 
-  let resolvedEarliestMs = projectEarliestMs;
+  let resolvedFreshness = freshnessIndex || projectEarliestMs;
   if (
     !ignoreNonSearchFilters &&
     !isDirectIdOrUrlLookup &&
     f.freshness === 'debut_project' &&
-    !resolvedEarliestMs
+    !resolvedFreshness
   ) {
-    resolvedEarliestMs = buildFreshnessIndex(ads, now).projectEarliestMs;
+    resolvedFreshness = buildFreshnessIndex(ads, now);
   }
 
   const list = (Array.isArray(ads) ? ads : []).filter((ad) => {
@@ -993,7 +1195,7 @@ function filterAdsList(
       if (f.freshness) {
         if (f.freshness === 'today_24h' && !isAdNewToday(ad, now)) return false;
         else if (f.freshness === 'recent_3d' && !isAdRecent3Days(ad, now)) return false;
-        else if (f.freshness === 'debut_project' && !isDebutProjectAd(ad, resolvedEarliestMs, now)) {
+        else if (f.freshness === 'debut_project' && !isDebutProjectAd(ad, resolvedFreshness, now)) {
           return false;
         }
       }
@@ -1082,13 +1284,15 @@ function filterAdsList(
 }
 
 function getFilteredAds({ ignoreStatus = false, ignoreNonSearchFilters = false } = {}) {
-  const { index } = getFreshnessData();
+  const now = new Date();
+  const { index } = getFreshnessData(now);
   return filterAdsList(getAllAds(), state.filters, {
     notes: state.userState.notes,
     favorites: state.userState.favorites,
     ignoreStatus,
     ignoreNonSearchFilters,
-    projectEarliestMs: index?.projectEarliestMs || null,
+    now,
+    freshnessIndex: index || null,
   });
 }
 
@@ -1782,6 +1986,163 @@ function hasActiveNonSearchFiltersOrStatus(f = state.filters) {
   );
 }
 
+function getSafeHttpUrl(raw) {
+  const str = String(raw || '').trim();
+  return /^https?:\/\//i.test(str) ? str : '';
+}
+
+function getAdMetaLibraryUrl(ad) {
+  if (!ad || typeof ad !== 'object') return '';
+  if (
+    ad.ad_library_url !== undefined &&
+    ad.ad_library_url !== null &&
+    String(ad.ad_library_url).trim() !== ''
+  ) {
+    return getSafeHttpUrl(ad.ad_library_url);
+  }
+  const id = String(ad.ad_archive_id || '').trim();
+  return id ? `https://www.facebook.com/ads/library/?id=${encodeURIComponent(id)}` : '';
+}
+
+function createMediaFallbackElement({
+  message,
+  linkText = '前往 Meta 觀看 ↗',
+  metaLibUrl = '',
+  onRetry = null,
+} = {}) {
+  const box = document.createElement('div');
+  box.className = 'media-fallback';
+
+  const label = document.createElement('span');
+  label.className = 'media-fallback__text';
+  label.textContent = message || '媒體暫無法載入';
+  box.appendChild(label);
+
+  const actions = document.createElement('div');
+  actions.className = 'media-fallback__actions';
+
+  if (typeof onRetry === 'function') {
+    const retryBtn = document.createElement('button');
+    retryBtn.type = 'button';
+    retryBtn.className = 'video-fallback-btn video-fallback-btn--secondary js-retry-video';
+    retryBtn.textContent = '重試';
+    retryBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      onRetry();
+    });
+    actions.appendChild(retryBtn);
+  }
+
+  const safeUrl = getSafeHttpUrl(metaLibUrl);
+  if (safeUrl) {
+    const link = document.createElement('a');
+    link.href = safeUrl;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.className = 'video-fallback-btn';
+    link.textContent = linkText;
+    link.addEventListener('click', (ev) => ev.stopPropagation());
+    actions.appendChild(link);
+  }
+
+  if (actions.childNodes.length > 0) {
+    box.appendChild(actions);
+  }
+  return box;
+}
+
+function createInlineVideoElement({
+  videoUrl,
+  posterUrl = '',
+  metaLibUrl = '',
+  preload = 'auto',
+} = {}) {
+  const video = document.createElement('video');
+  video.className = 'media-video';
+  video.controls = true;
+  video.playsInline = true;
+  video.preload = preload;
+  video.setAttribute('playsinline', '');
+  video.setAttribute('webkit-playsinline', '');
+  if (posterUrl) video.poster = posterUrl;
+  const safeMeta = getSafeHttpUrl(metaLibUrl);
+  if (safeMeta) video.dataset.adLibraryUrl = safeMeta;
+  video.src = videoUrl;
+  return video;
+}
+
+function mountCardVideoPlayer(container, { videoUrl, posterUrl = '', metaLibUrl = '' } = {}) {
+  if (!container || !videoUrl) return null;
+  const video = createInlineVideoElement({ videoUrl, posterUrl, metaLibUrl, preload: 'auto' });
+  video.addEventListener('error', () => {
+    const fallback = createMediaFallbackElement({
+      message: '影片暫無法播放',
+      linkText: '前往 Meta 觀看 ↗',
+      metaLibUrl,
+      onRetry: () => {
+        mountCardVideoPlayer(container, { videoUrl, posterUrl, metaLibUrl });
+      },
+    });
+    container.replaceChildren(fallback);
+  });
+  container.replaceChildren(video);
+
+  const playPromise = video.play();
+  if (playPromise && typeof playPromise.catch === 'function') {
+    playPromise.catch(() => {
+      if (!video.muted && video.isConnected && !video.error) {
+        video.muted = true;
+        const retryPromise = video.play();
+        if (retryPromise && typeof retryPromise.catch === 'function') {
+          retryPromise.catch(() => {});
+        }
+      }
+    });
+  }
+  return video;
+}
+
+function mountModalVideoPlayer(
+  stage,
+  { videoUrl, posterUrl = '', metaLibUrl = '', autoplayOnMount = false } = {},
+) {
+  if (!stage || !videoUrl) return null;
+  stage.classList.remove('modal-stage--has-cta');
+  const video = createInlineVideoElement({
+    videoUrl,
+    posterUrl,
+    metaLibUrl,
+    preload: autoplayOnMount ? 'auto' : 'metadata',
+  });
+  video.addEventListener('error', () => {
+    const fallback = createMediaFallbackElement({
+      message: '影片暫無法播放',
+      linkText: '前往 Meta 觀看 ↗',
+      metaLibUrl,
+      onRetry: () => {
+        mountModalVideoPlayer(stage, { videoUrl, posterUrl, metaLibUrl, autoplayOnMount: true });
+      },
+    });
+    stage.replaceChildren(fallback);
+  });
+  stage.replaceChildren(video);
+  if (autoplayOnMount) {
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        if (!video.muted && video.isConnected && !video.error) {
+          video.muted = true;
+          const retryPromise = video.play();
+          if (retryPromise && typeof retryPromise.catch === 'function') {
+            retryPromise.catch(() => {});
+          }
+        }
+      });
+    }
+  }
+  return video;
+}
+
 function renderSingleCardHtml(ad) {
   const id = ad.ad_archive_id;
   const projName = ad.project_name || ad.page_name || '未命名建案';
@@ -1791,28 +2152,48 @@ function renderSingleCardHtml(ad) {
   const images = Array.isArray(ad.images) ? ad.images : [];
   const slideIdx = Math.min(state.cardSlides.get(id) || 0, Math.max(0, images.length - 1));
   const collation = Math.max(1, Number(ad.collation_count) || 1);
+  const metaLibUrl = getAdMetaLibraryUrl(ad);
+  const metaAttr = metaLibUrl ? ` data-ad-library-url="${escapeHtml(metaLibUrl)}"` : '';
 
   let mediaHtml = '';
   if (ad.media_type === 'video' || ad.video_url || ad.video_poster_url) {
     const poster = ad.video_poster_url || images[0] || '';
-    mediaHtml = `
-      ${
-        poster
-          ? `<img class="media-img" src="${escapeHtml(poster)}" alt="${escapeHtml(projName)} 影片封面" loading="lazy" decoding="async" />`
-          : `<div class="media-placeholder">影片素材</div>`
-      }
-      <button
-        type="button"
-        class="video-lazy-overlay js-play-lazy-video"
-        data-ad-id="${escapeHtml(id)}"
-        data-video-url="${escapeHtml(ad.video_url || '')}"
-        data-poster-url="${escapeHtml(poster)}"
-        aria-label="點擊載入並播放影片"
-      >
-        <span class="video-play-circle">▶</span>
-        <span class="video-lazy-label">${ad.video_url ? '點擊載入影片（滑頁 0 流量）' : '點擊檢視影片詳情'}</span>
-      </button>
-    `;
+    if (ad.video_url) {
+      mediaHtml = `
+        ${
+          poster
+            ? `<img class="media-img" src="${escapeHtml(poster)}" alt="${escapeHtml(projName)} 影片封面" loading="lazy" decoding="async"${metaAttr} />`
+            : `<div class="media-placeholder">影片素材</div>`
+        }
+        <button
+          type="button"
+          class="video-lazy-overlay js-play-lazy-video"
+          data-ad-id="${escapeHtml(id)}"
+          data-video-url="${escapeHtml(ad.video_url)}"
+          data-poster-url="${escapeHtml(poster)}"${metaAttr}
+          aria-label="點擊播放影片"
+        >
+          <span class="video-play-circle">▶</span>
+          <span class="video-lazy-label">點擊播放影片</span>
+        </button>
+      `;
+    } else {
+      mediaHtml = `
+        ${
+          poster
+            ? `<img class="media-img" src="${escapeHtml(poster)}" alt="${escapeHtml(projName)} 影片封面" loading="lazy" decoding="async"${metaAttr} />`
+            : `<div class="media-placeholder">影片封面補抓中</div>`
+        }
+        <div class="video-missing-overlay js-open-modal" data-ad-id="${escapeHtml(id)}">
+          <span class="video-missing-badge">影片補抓中</span>
+          ${
+            metaLibUrl
+              ? `<a href="${escapeHtml(metaLibUrl)}" target="_blank" rel="noopener" class="video-fallback-btn">前往 Meta 觀看影片 ↗</a>`
+              : `<span class="video-lazy-label">點擊檢視影片詳情</span>`
+          }
+        </div>
+      `;
+    }
   } else if (images.length > 0) {
     mediaHtml = `
       <img
@@ -1821,7 +2202,7 @@ function renderSingleCardHtml(ad) {
         src="${escapeHtml(images[slideIdx])}"
         alt="${escapeHtml(projName)} 廣告素材"
         loading="lazy"
-        decoding="async"
+        decoding="async"${metaAttr}
       />
       ${
         images.length > 1
@@ -1834,7 +2215,16 @@ function renderSingleCardHtml(ad) {
       }
     `;
   } else {
-    mediaHtml = `<div class="media-placeholder js-open-modal" data-ad-id="${escapeHtml(id)}">無圖片預覽 · 點擊查看完整文案</div>`;
+    mediaHtml = `
+      <div class="media-placeholder media-placeholder--missing js-open-modal" data-ad-id="${escapeHtml(id)}">
+        <span class="media-placeholder__title">圖片補抓中</span>
+        ${
+          metaLibUrl
+            ? `<a href="${escapeHtml(metaLibUrl)}" target="_blank" rel="noopener" class="video-fallback-btn">前往 Meta 看原素材 ↗</a>`
+            : `<span class="media-placeholder__hint">點擊查看完整文案</span>`
+        }
+      </div>
+    `;
   }
 
   const statusBadge =
@@ -1843,10 +2233,9 @@ function renderSingleCardHtml(ad) {
       : '<span class="status-badge-float status-badge-float--active">投放中</span>';
 
   const { index: freshnessIndex } = getFreshnessData();
-  const projectEarliestMs = freshnessIndex?.projectEarliestMs;
   let freshBadge = '';
   if (ad.status === 'active') {
-    if (isDebutProjectAd(ad, projectEarliestMs)) {
+    if (isDebutProjectAd(ad, freshnessIndex)) {
       freshBadge = '<span class="fresh-badge-float fresh-badge-float--debut">NEW 新案</span>';
     } else if (isAdNewToday(ad)) {
       freshBadge = '<span class="fresh-badge-float fresh-badge-float--today">今日上線</span>';
@@ -1878,8 +2267,10 @@ function renderSingleCardHtml(ad) {
         >${isFav ? '★' : '☆'}</button>
       </div>
 
-      <div class="ad-card__media">
-        ${mediaHtml}
+      <div class="ad-card__media"${metaAttr}>
+        <div class="ad-card__media-content">
+          ${mediaHtml}
+        </div>
         <div class="card-float-left">
           ${statusBadge}
           ${freshBadge}
@@ -2007,8 +2398,25 @@ function updateCardSlideInDom(adId) {
   const images = Array.isArray(ad?.images) ? ad.images : [];
   if (images.length === 0) return;
   const slideIdx = Math.min(state.cardSlides.get(adId) || 0, images.length - 1);
-  const img = card.querySelector('.media-img');
-  if (img) img.src = images[slideIdx];
+  const contentBox = card.querySelector('.ad-card__media-content') || card.querySelector('.ad-card__media');
+  let img = contentBox?.querySelector('.media-img');
+  if (img) {
+    img.src = images[slideIdx];
+  } else if (contentBox) {
+    const fallback = contentBox.querySelector('.media-fallback');
+    if (fallback) {
+      const metaLibUrl = getAdMetaLibraryUrl(ad);
+      img = document.createElement('img');
+      img.className = 'media-img js-open-modal';
+      img.dataset.adId = String(adId);
+      if (metaLibUrl) img.dataset.adLibraryUrl = metaLibUrl;
+      img.src = images[slideIdx];
+      img.alt = `${ad.project_name || ad.page_name || '未命名建案'} 廣告素材`;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      fallback.replaceWith(img);
+    }
+  }
   const counter = card.querySelector('.carousel-controls span');
   if (counter) counter.textContent = `${slideIdx + 1}/${images.length}`;
 }
@@ -2170,10 +2578,24 @@ function closeDetailModal() {
   document.body.style.overflow = '';
 }
 
+function buildModalMissingVideoHtml(ad, { poster = '', projName = '' } = {}) {
+  const metaLibUrl = getAdMetaLibraryUrl(ad);
+  const metaAttr = metaLibUrl ? ` data-ad-library-url="${escapeHtml(metaLibUrl)}"` : '';
+  const mediaPart = poster
+    ? `<img src="${escapeHtml(poster)}" alt="${escapeHtml(projName)} 影片封面"${metaAttr} />`
+    : '<div class="media-placeholder">此影片檔目前補抓中</div>';
+  const ctaPart = metaLibUrl
+    ? `<div class="modal-meta-cta"><a href="${escapeHtml(metaLibUrl)}" target="_blank" rel="noopener" class="btn btn--primary">影片檔補抓中，前往 Meta 檔案庫直接播放 ↗</a></div>`
+    : '<div class="modal-meta-cta"><span class="media-placeholder__hint">影片檔補抓中，暫無有效 Meta 連結</span></div>';
+  return `${mediaPart}${ctaPart}`;
+}
+
 function renderModalContent(ad) {
   const projName = ad.project_name || ad.page_name || '未命名建案';
   const images = Array.isArray(ad.images) ? ad.images : [];
   const slideIdx = Math.min(state.modalSlideIndex, Math.max(0, images.length - 1));
+  const metaLibUrl = getAdMetaLibraryUrl(ad);
+  const metaAttr = metaLibUrl ? ` data-ad-library-url="${escapeHtml(metaLibUrl)}"` : '';
 
   document.getElementById('modal-title').textContent = projName;
   document.getElementById('modal-badges').innerHTML = `
@@ -2183,31 +2605,43 @@ function renderModalContent(ad) {
     ${ad.primary_appeal ? `<span class="tag tag--appeal">${escapeHtml(ad.primary_appeal)}</span>` : ''}
   `;
 
-  // Stage rendering (uncropped object-fit: contain + zero-bandwidth lazy video)
+  // Stage rendering (uncropped object-fit: contain + resilient video/image fallback)
   const stage = document.getElementById('modal-stage');
   const origLink = document.getElementById('modal-original-link');
   const navEl = document.getElementById('modal-carousel-nav');
+  stage.classList.remove('modal-stage--has-cta');
+  if (metaLibUrl) {
+    stage.dataset.adLibraryUrl = metaLibUrl;
+  } else {
+    delete stage.dataset.adLibraryUrl;
+  }
 
   if (ad.media_type === 'video' || ad.video_url || ad.video_poster_url) {
     const poster = ad.video_poster_url || images[0] || '';
     if (ad.video_url) {
-      stage.innerHTML = `<video class="media-video" controls playsinline preload="metadata" poster="${escapeHtml(poster)}"><source src="${escapeHtml(ad.video_url)}" type="video/mp4" /></video>`;
+      mountModalVideoPlayer(stage, {
+        videoUrl: ad.video_url,
+        posterUrl: poster,
+        metaLibUrl,
+      });
       origLink.href = ad.video_url;
       origLink.textContent = '開新分頁看原影片 ↗';
       origLink.classList.remove('hidden');
-    } else if (poster) {
-      stage.innerHTML = `<img src="${escapeHtml(poster)}" alt="${escapeHtml(projName)} 影片封面" />`;
-      origLink.href = poster;
-      origLink.textContent = '開新分頁看原圖 ↗';
-      origLink.classList.remove('hidden');
     } else {
-      stage.innerHTML = '<div class="media-placeholder">此影片未附帶本機檔案，請點擊下方前往 Meta 檔案庫檢視。</div>';
-      origLink.classList.add('hidden');
+      stage.classList.add('modal-stage--has-cta');
+      stage.innerHTML = buildModalMissingVideoHtml(ad, { poster, projName });
+      if (poster) {
+        origLink.href = poster;
+        origLink.textContent = '開新分頁看封面 ↗';
+        origLink.classList.remove('hidden');
+      } else {
+        origLink.classList.add('hidden');
+      }
     }
     navEl.innerHTML = '';
   } else if (images.length > 0) {
     const activeImg = images[slideIdx];
-    stage.innerHTML = `<img src="${escapeHtml(activeImg)}" alt="${escapeHtml(projName)} 廣告原圖 ${slideIdx + 1}" />`;
+    stage.innerHTML = `<img src="${escapeHtml(activeImg)}" alt="${escapeHtml(projName)} 廣告原圖 ${slideIdx + 1}"${metaAttr} />`;
     origLink.href = activeImg;
     origLink.textContent = '開新分頁看原圖 ↗';
     origLink.classList.remove('hidden');
@@ -2223,7 +2657,9 @@ function renderModalContent(ad) {
       navEl.innerHTML = '';
     }
   } else {
-    stage.innerHTML = '<div class="media-placeholder">無圖片檔案</div>';
+    stage.innerHTML = metaLibUrl
+      ? `<div class="media-placeholder media-placeholder--missing"><span class="media-placeholder__title">圖片補抓中</span><a href="${escapeHtml(metaLibUrl)}" target="_blank" rel="noopener" class="video-fallback-btn">前往 Meta 看原素材 ↗</a></div>`
+      : '<div class="media-placeholder">無圖片檔案</div>';
     origLink.classList.add('hidden');
     navEl.innerHTML = '';
   }
@@ -2260,8 +2696,14 @@ function renderModalContent(ad) {
   document.getElementById('modal-note-input').value = state.userState.notes[ad.ad_archive_id] || '';
   document.getElementById('modal-save-indicator').textContent = '自動儲存至本機瀏覽器';
 
-  document.getElementById('modal-ad-lib-link').href =
-    ad.ad_library_url || `https://www.facebook.com/ads/library/?id=${encodeURIComponent(ad.ad_archive_id)}`;
+  const modalAdLibLink = document.getElementById('modal-ad-lib-link');
+  if (metaLibUrl) {
+    modalAdLibLink.href = metaLibUrl;
+    modalAdLibLink.classList.remove('hidden');
+  } else {
+    modalAdLibLink.href = '#';
+    modalAdLibLink.classList.add('hidden');
+  }
 
   const projLink = document.getElementById('modal-project-link');
   projLink.href = buildProjectShareUrl(projName, ad.page_id);
@@ -2372,7 +2814,6 @@ function getScopePillsData() {
   }
 
   const { index: freshnessIndex } = getFreshnessData(now);
-  const projectEarliestMs = freshnessIndex?.projectEarliestMs;
 
   let scopeCount = 0;
   let today24hCount = 0;
@@ -2392,7 +2833,7 @@ function getScopePillsData() {
 
     if (isAdNewToday(ad, now)) today24hCount += 1;
     if (isAdRecent3Days(ad, now)) recent3dCount += 1;
-    if (isDebutProjectAd(ad, projectEarliestMs, now)) debutProjectCount += 1;
+    if (isDebutProjectAd(ad, freshnessIndex, now)) debutProjectCount += 1;
 
     const uniqueAppeals = new Set([ad.primary_appeal, ...(ad.secondary_appeals || [])].filter(Boolean));
     for (const ap of uniqueAppeals) {
@@ -2738,7 +3179,7 @@ function bindEvents() {
       pageId: '',
     };
     hideSearchSuggestions();
-    clearFreshnessUrlParam();
+    syncFreshnessUrlParam('');
     pushProjectUrl('', '');
     renderAll();
   };
@@ -2753,7 +3194,7 @@ function bindEvents() {
     state.filters.favoritesOnly = false;
     state.filters.project = '';
     state.filters.pageId = '';
-    clearFreshnessUrlParam();
+    syncFreshnessUrlParam('');
     pushProjectUrl('', '');
     renderAll();
   });
@@ -2797,6 +3238,32 @@ function bindEvents() {
     }
   });
 
+  // Capture-phase delegated IMG load-error fallback inside cards and Detail Modal
+  document.addEventListener(
+    'error',
+    (e) => {
+      const target = e.target;
+      if (!target || target.tagName !== 'IMG') return;
+      if (target.dataset?.fallbackApplied === '1') return;
+      const inCardMedia = Boolean(target.closest('.ad-card__media'));
+      const inModalStage = Boolean(target.closest('#modal-stage'));
+      if (!inCardMedia && !inModalStage) return;
+
+      target.dataset.fallbackApplied = '1';
+      const metaContainer = target.closest('[data-ad-library-url]');
+      const metaLibUrl = getSafeHttpUrl(
+        target.dataset?.adLibraryUrl || metaContainer?.dataset?.adLibraryUrl || '',
+      );
+      const fallback = createMediaFallbackElement({
+        message: '圖片暫無法載入',
+        linkText: '前往 Meta 觀看 ↗',
+        metaLibUrl,
+      });
+      target.replaceWith(fallback);
+    },
+    true,
+  );
+
   // Delegated click handlers across charts, pill chips, active filter chips, and cards
   document.addEventListener('click', (e) => {
     // Today discovery summary strip buttons
@@ -2808,7 +3275,7 @@ function bindEvents() {
       if (willActivate && state.filters.status === 'ended') {
         state.filters.status = 'active';
       }
-      if (!state.filters.freshness) clearFreshnessUrlParam();
+      syncFreshnessUrlParam(state.filters.freshness);
       renderAll();
       if (willActivate) {
         document.querySelector('.library-section')?.scrollIntoView({ behavior: 'smooth' });
@@ -2821,7 +3288,7 @@ function bindEvents() {
     if (pillFreshness) {
       const val = pillFreshness.dataset.pillFreshness;
       state.filters.freshness = val === '' || state.filters.freshness === val ? '' : val;
-      if (!state.filters.freshness) clearFreshnessUrlParam();
+      syncFreshnessUrlParam(state.filters.freshness);
       renderAll();
       return;
     }
@@ -2888,7 +3355,7 @@ function bindEvents() {
         state.filters.favoritesOnly = false;
       } else if (key === 'freshness') {
         state.filters.freshness = '';
-        clearFreshnessUrlParam();
+        syncFreshnessUrlParam('');
       } else {
         state.filters[key] = '';
       }
@@ -2900,17 +3367,14 @@ function bindEvents() {
     const projLink = e.target.closest('.js-project-link');
     if (projLink && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
       e.preventDefault();
-      if (projLink.classList.contains('project-hit-pill')) {
+      if (projLink.classList.contains('project-hit-pill') || projLink.closest('#fresh-banner')) {
         state.filters.search = '';
         state.filters.district = '';
         state.filters.platform = '';
         state.filters.appeal = '';
         state.filters.freshness = '';
         state.filters.favoritesOnly = false;
-        clearFreshnessUrlParam();
-      } else if (projLink.closest('#fresh-banner')) {
-        state.filters.freshness = '';
-        clearFreshnessUrlParam();
+        syncFreshnessUrlParam('');
       }
       state.filters.project = projLink.dataset.project || '';
       state.filters.pageId = projLink.dataset.pageId || '';
@@ -2985,7 +3449,7 @@ function bindEvents() {
       return;
     }
 
-    // Zero-bandwidth click-to-load video player!
+    // Zero-bandwidth click-to-load video player! (Preserves floating badges outside .ad-card__media-content)
     const playBtn = e.target.closest('.js-play-lazy-video');
     if (playBtn) {
       const videoUrl = playBtn.dataset.videoUrl;
@@ -2997,21 +3461,23 @@ function bindEvents() {
         return;
       }
       const mediaBox = playBtn.closest('.ad-card__media');
-      if (mediaBox) {
-        const video = document.createElement('video');
-        video.className = 'media-video';
-        video.controls = true;
-        video.autoplay = true;
-        video.playsInline = true;
-        if (posterUrl) video.poster = posterUrl;
-        video.src = videoUrl;
-        mediaBox.innerHTML = '';
-        mediaBox.appendChild(video);
+      const mediaContent =
+        playBtn.closest('.ad-card__media-content') ||
+        mediaBox?.querySelector('.ad-card__media-content');
+      if (mediaContent) {
+        const ad = getAdById(adId);
+        const metaLibUrl = getSafeHttpUrl(
+          playBtn.dataset.adLibraryUrl ||
+            mediaBox?.dataset?.adLibraryUrl ||
+            getAdMetaLibraryUrl(ad),
+        );
+        mountCardVideoPlayer(mediaContent, { videoUrl, posterUrl, metaLibUrl });
       }
       return;
     }
 
-    // Open detail modal
+    // Open detail modal (skip if user clicked an external/direct anchor inside an overlay)
+    if (e.target.closest('a[href]')) return;
     const modalTrigger = e.target.closest('.js-open-modal');
     if (modalTrigger) {
       openDetailModal(modalTrigger.dataset.adId);
@@ -3151,12 +3617,18 @@ export {
   getSearchSuggestions,
   sliceCardBatch,
   getAdObservedTimestampMs,
+  getAdStartDateMs,
   getAdProjectKey,
   buildFreshnessIndex,
   isAdNewToday,
   isAdRecent3Days,
   isDebutProjectAd,
   computeTodayDiscoverySummary,
+  syncFreshnessUrlParam,
+  getSafeHttpUrl,
+  getAdMetaLibraryUrl,
+  renderSingleCardHtml,
+  buildModalMissingVideoHtml,
 };
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {

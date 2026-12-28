@@ -634,12 +634,15 @@ describe('Layer 1 Sorting, Dormant Tiering, Worker Pool & Pipeline Drain-All Int
     }
   });
 
-  it('run-scheduled.sh runs weekly non-blocking sync-moi.js --optional gated by AUTO_SYNC_MOI and last-moi-sync-at.txt', () => {
+  it('run-scheduled.sh uses git pull --rebase -X theirs and runs non-blocking sync-moi.js without --optional, writing stamp only on success', () => {
     const scriptText = fs.readFileSync(path.join(ROOT_DIR, 'scripts/run-scheduled.sh'), 'utf8');
-    assert.ok(scriptText.includes('sync-moi.js --optional'));
+    assert.ok(scriptText.includes('node src/cli/sync-moi.js >> "${MAIN_LOG}" 2>&1'));
+    assert.equal(scriptText.includes('sync-moi.js --optional'), false);
     assert.ok(scriptText.includes('AUTO_SYNC_MOI'));
     assert.ok(scriptText.includes('MOI_SYNC_INTERVAL_DAYS'));
     assert.ok(scriptText.includes('last-moi-sync-at.txt'));
+    assert.ok(scriptText.includes('git pull --rebase --autostash -X theirs origin "${GIT_BRANCH}"'));
+    assert.equal(scriptText.includes('-X ours'), false);
 
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tc-sched-moi-'));
     try {
@@ -697,22 +700,34 @@ exit 0
       delete runEnv.MOI_SYNC_INTERVAL_DAYS;
       delete runEnv.FORCE_MOI_SYNC;
 
-      // 1. Missing stamp -> runs sync-moi --optional (non-blocking even if it returns 1) and writes epoch stamp
+      // 1. Missing stamp + MOI_FAIL=1 -> runs sync-moi WITHOUT --optional, non-blocking, does NOT write stamp
       const out1 = execFileSync('bash', ['scripts/run-scheduled.sh'], {
         cwd: tmpDir,
         env: { ...runEnv, MOI_FAIL: '1' },
         encoding: 'utf8',
       });
-      assert.ok(out1.includes('[MOI] 執行每週自動內政部備查清冊同步 (sync-moi --optional)...'));
-      assert.ok(fs.existsSync(stampPath), 'Expected last-moi-sync-at.txt to be created');
-      const stamp1 = Number.parseInt(fs.readFileSync(stampPath, 'utf8').trim(), 10);
-      assert.ok(Number.isFinite(stamp1) && stamp1 > 0);
+      assert.ok(out1.includes('[MOI] 執行每週自動內政部備查清冊同步 (sync-moi)...'));
+      assert.ok(out1.includes('⚠ [MOI] 備查清冊同步失敗，將保留上次時間戳於下次排程自動重試'));
+      assert.equal(fs.existsSync(stampPath), false, 'last-moi-sync-at.txt must NOT be created on failure');
 
       let calls = fs.readFileSync(callsLog, 'utf8').trim().split('\n');
-      assert.equal(calls.filter((l) => l.includes('sync-moi.js --optional')).length, 1);
+      assert.equal(calls.filter((l) => l === 'node src/cli/sync-moi.js').length, 1);
+      assert.equal(calls.some((l) => l.includes('--optional')), false);
       assert.ok(calls.some((l) => l.includes('crawl.js --drain-all')));
 
-      // 2. Fresh stamp -> skips sync-moi
+      // 2. Missing stamp + MOI_FAIL=0 -> succeeds and writes epoch stamp
+      fs.writeFileSync(callsLog, '', 'utf8');
+      const outOk = execFileSync('bash', ['scripts/run-scheduled.sh'], {
+        cwd: tmpDir,
+        env: { ...runEnv, MOI_FAIL: '0' },
+        encoding: 'utf8',
+      });
+      assert.ok(outOk.includes('✓ [MOI] 備查清冊同步完成'));
+      assert.ok(fs.existsSync(stampPath), 'Expected last-moi-sync-at.txt to be created on success');
+      const stampOk = Number.parseInt(fs.readFileSync(stampPath, 'utf8').trim(), 10);
+      assert.ok(Number.isFinite(stampOk) && stampOk > 0);
+
+      // 3. Fresh stamp -> skips sync-moi
       fs.writeFileSync(callsLog, '', 'utf8');
       const out2 = execFileSync('bash', ['scripts/run-scheduled.sh'], {
         cwd: tmpDir,
@@ -721,31 +736,37 @@ exit 0
       });
       assert.equal(out2.includes('[MOI] 執行每週自動內政部備查清冊同步'), false);
       calls = fs.readFileSync(callsLog, 'utf8').trim().split('\n');
-      assert.equal(calls.filter((l) => l.includes('sync-moi.js --optional')).length, 0);
+      assert.equal(calls.filter((l) => l.includes('sync-moi.js')).length, 0);
 
-      // 3. Stale stamp (>= 7 days) -> runs sync-moi again and updates stamp
-      fs.writeFileSync(stampPath, `${Math.floor(Date.now() / 1000) - 8 * 86400}\n`, 'utf8');
+      // 4. Stale stamp (>= 7 days) + MOI_FAIL=1 -> retries sync-moi and preserves previous stamp
+      const staleEpoch = String(Math.floor(Date.now() / 1000) - 8 * 86400);
+      fs.writeFileSync(stampPath, `${staleEpoch}\n`, 'utf8');
       fs.writeFileSync(callsLog, '', 'utf8');
       const out3 = execFileSync('bash', ['scripts/run-scheduled.sh'], {
         cwd: tmpDir,
-        env: runEnv,
+        env: { ...runEnv, MOI_FAIL: '1' },
         encoding: 'utf8',
       });
       assert.ok(out3.includes('[MOI] 執行每週自動內政部備查清冊同步'));
+      assert.ok(out3.includes('⚠ [MOI] 備查清冊同步失敗，將保留上次時間戳於下次排程自動重試'));
+      assert.equal(fs.readFileSync(stampPath, 'utf8').trim(), staleEpoch);
       calls = fs.readFileSync(callsLog, 'utf8').trim().split('\n');
-      assert.equal(calls.filter((l) => l.includes('sync-moi.js --optional')).length, 1);
+      assert.equal(calls.filter((l) => l === 'node src/cli/sync-moi.js').length, 1);
 
-      // 4. FORCE_MOI_SYNC=true -> runs even with fresh stamp
+      // 5. FORCE_MOI_SYNC=true + MOI_FAIL=0 -> runs even with fresh stamp and updates stamp
       fs.writeFileSync(callsLog, '', 'utf8');
-      execFileSync('bash', ['scripts/run-scheduled.sh'], {
+      const out4 = execFileSync('bash', ['scripts/run-scheduled.sh'], {
         cwd: tmpDir,
-        env: { ...runEnv, FORCE_MOI_SYNC: 'true' },
+        env: { ...runEnv, FORCE_MOI_SYNC: 'true', MOI_FAIL: '0' },
         encoding: 'utf8',
       });
+      assert.ok(out4.includes('✓ [MOI] 備查清冊同步完成'));
+      const refreshedStamp = Number.parseInt(fs.readFileSync(stampPath, 'utf8').trim(), 10);
+      assert.ok(refreshedStamp > Number.parseInt(staleEpoch, 10));
       calls = fs.readFileSync(callsLog, 'utf8').trim().split('\n');
-      assert.equal(calls.filter((l) => l.includes('sync-moi.js --optional')).length, 1);
+      assert.equal(calls.filter((l) => l === 'node src/cli/sync-moi.js').length, 1);
 
-      // 5. AUTO_SYNC_MOI=false in .env -> skips even when stamp missing
+      // 6. AUTO_SYNC_MOI=false in .env -> skips even when stamp missing
       fs.unlinkSync(stampPath);
       fs.writeFileSync(
         path.join(tmpDir, '.env'),
@@ -759,7 +780,7 @@ exit 0
         encoding: 'utf8',
       });
       calls = fs.readFileSync(callsLog, 'utf8').trim().split('\n');
-      assert.equal(calls.filter((l) => l.includes('sync-moi.js --optional')).length, 0);
+      assert.equal(calls.filter((l) => l.includes('sync-moi.js')).length, 0);
       assert.equal(fs.existsSync(stampPath), false);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });

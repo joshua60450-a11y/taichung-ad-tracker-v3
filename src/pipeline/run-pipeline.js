@@ -9,6 +9,11 @@ import {
   buildRadarQueries,
   buildTrackCQueries,
 } from '../discovery/track-c-geo.js';
+import {
+  getAdMissingMediaFlags,
+  healSingleAdMedia,
+  isAdMissingMedia,
+} from '../cli/heal-media.js';
 import { inspectStorageStateFile, shouldProbeWithAuth } from '../crawler/fb-auth.js';
 import {
   ALLOWED_SALES_AGENCIES_RE,
@@ -468,6 +473,8 @@ export async function runPipeline(config, options = {}) {
     maxQueries = null,
     moiCsvPath = null,
     onlyPageIds = null,
+    maxInlineHeals = 20,
+    mediaStore: mediaStoreOverride = null,
     auditor: auditorOverride = null,
     logger = console,
   } = options;
@@ -479,7 +486,7 @@ export async function runPipeline(config, options = {}) {
     normalizedOnlyPageIds && normalizedOnlyPageIds.length > 0 ? normalizedOnlyPageIds : null;
 
   const stateStore = new StateStore(config.paths);
-  const mediaStore = new MediaStore(config);
+  const mediaStore = mediaStoreOverride || new MediaStore(config);
   const startedAt = formatTaipeiISO();
 
   // Auto-upgrade known nationwide corporate developer/portal pages (e.g. 遠雄房地產, 樂居) to multi_city_developer
@@ -512,6 +519,7 @@ export async function runPipeline(config, options = {}) {
     prefilter_rejected: 0,
     queued_for_gemini: 0,
     ads_marked_ended: 0,
+    media_healed_inline: 0,
     fb_auth: {
       mode: fbAuthCfg.mode,
       session_valid: authStateInfo.valid,
@@ -571,7 +579,7 @@ export async function runPipeline(config, options = {}) {
         continue;
       }
 
-      const check = prefilterAd(ad, { pageCategory: effectiveCategory });
+      const check = prefilterAd(ad, { pageCategory: effectiveCategory, discoveryTrack });
       if (!check.pass) {
         summary.prefilter_rejected += 1;
         if (check.reason !== 'non_real_estate_irrelevant') {
@@ -1074,6 +1082,12 @@ export async function runPipeline(config, options = {}) {
           return { updatedPageRec, result, usedAnon, rateLimited };
         };
 
+        const inlineHealLimit = Number.isFinite(Number(maxInlineHeals))
+          ? Math.max(0, Math.floor(Number(maxInlineHeals)))
+          : 20;
+        const inlineHealQueue = [];
+        const queuedInlineHealIds = new Set();
+
         // Strictly synchronous per-page commit on the main JS event loop (zero await -> zero race conditions)
         const onLayer1PageDone = (pageRec, { updatedPageRec, result }) => {
           summary.pages_crawled += 1;
@@ -1095,6 +1109,31 @@ export async function runPipeline(config, options = {}) {
           });
           publishedAds = reconciled.updatedAds;
           summary.ads_marked_ended += reconciled.markedEndedIds.length;
+
+          // Collect opportunistic Layer 1 inline media self-heal candidates from fresh live URLs
+          if (inlineHealQueue.length < inlineHealLimit && (result.ads || []).length > 0) {
+            const targetPageId = String(pageRec.page_id);
+            const freshById = new Map(
+              result.ads.map((fa) => [String(fa.ad_archive_id), fa]),
+            );
+            for (const storedAd of publishedAds) {
+              if (inlineHealQueue.length >= inlineHealLimit) break;
+              if (!storedAd || String(storedAd.page_id || '') !== targetPageId) continue;
+              const adId = String(storedAd.ad_archive_id);
+              if (queuedInlineHealIds.has(adId)) continue;
+              const fresh = freshById.get(adId);
+              if (!fresh) continue;
+              const flags = getAdMissingMediaFlags(storedAd);
+              if (!flags.missingImages && !flags.missingVideo && !flags.missingPoster) continue;
+              const freshCanHelp =
+                (flags.missingImages && (fresh.source_image_urls?.length || 0) > 0) ||
+                (flags.missingVideo && (fresh.source_video_urls?.length || 0) > 0) ||
+                (flags.missingPoster && (fresh.source_video_poster_urls?.length || 0) > 0);
+              if (!freshCanHelp) continue;
+              queuedInlineHealIds.add(adId);
+              inlineHealQueue.push({ adId, fresh });
+            }
+          }
 
           // Keep data/pending.json item statuses synchronized when reachedEnd === true
           reconcilePagePendingStatus(stateStore, {
@@ -1146,6 +1185,32 @@ export async function runPipeline(config, options = {}) {
           },
           logger,
         });
+
+        // Opportunistic bounded inline self-healing after pool finishes (race-free on publishedAds)
+        if (inlineHealQueue.length > 0) {
+          const storedById = new Map(
+            publishedAds.map((a) => [String(a.ad_archive_id), a]),
+          );
+          for (const item of inlineHealQueue) {
+            const stored = storedById.get(item.adId);
+            if (!stored || !isAdMissingMedia(stored)) continue;
+            try {
+              const healRes = await healSingleAdMedia(stored, item.fresh, mediaStore);
+              if (healRes.healed) {
+                summary.media_healed_inline += 1;
+              }
+            } catch (err) {
+              logger.warn?.(
+                `  [Layer 1 Self-Heal] Failed healing ${item.adId}: ${err.message}`,
+              );
+            }
+          }
+          if (summary.media_healed_inline > 0) {
+            logger.log?.(
+              `  [Layer 1 Self-Heal] Opportunistically healed media for ${summary.media_healed_inline}/${inlineHealQueue.length} ad(s).`,
+            );
+          }
+        }
 
         stateStore.savePages(pagesState);
         if (publishedAds.length > 0) {

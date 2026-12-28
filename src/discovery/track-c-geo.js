@@ -194,10 +194,10 @@ export function buildFullTrackCPool() {
 export const DEFAULT_RADAR_MAX_SCROLLS = 14;
 
 /**
- * 16 high-hit, low-noise Taichung new-housing radar queries (landline/0800 prefixes plus
- * Taichung citywide and key redevelopment-zone terms) executed on EVERY scheduled run
+ * 18 high-hit, low-noise Taichung new-housing radar queries (landline/0800 prefixes plus
+ * Taichung citywide and housing-specific terms) executed on EVERY scheduled run
  * (default scroll depth = 14) so newly launched Taichung projects are discovered same-day
- * instead of waiting days for the full Track C pool to rotate back around.
+ * without pulling salon/clinic/restaurant noise from bare "<zone> 預約" queries.
  */
 export const EVERY_RUN_RADAR_QUERIES = Object.freeze([
   '04-2 接待會館',
@@ -210,12 +210,14 @@ export const EVERY_RUN_RADAR_QUERIES = Object.freeze([
   '台中 接待中心',
   '台中 預約鑑賞',
   '台中 預售',
-  '十四期 預約',
-  '14期 預約',
-  '十三期 預約',
-  '水湳 預約',
-  '機捷 預約',
-  '七期 預約',
+  '台中 建設',
+  '台中 賞屋',
+  '04-2 賞屋',
+  '04-2 鑑賞',
+  '台中 別墅',
+  '台中 3房',
+  '台中 2房',
+  '14期 建設',
 ]);
 
 export function buildRadarQueries({

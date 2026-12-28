@@ -9,12 +9,94 @@ import { MediaStore } from '../storage/media-store.js';
 import { readJsonSafe, writeJsonAtomic } from '../utils/fs-atomic.js';
 import { formatTaipeiISO } from '../utils/time.js';
 
-export function isAdMissingMedia(ad) {
-  if (!ad || typeof ad !== 'object') return false;
-  if (ad.status !== 'active') return false;
+export function getAdMissingMediaFlags(ad) {
+  if (!ad || typeof ad !== 'object' || ad.status !== 'active') {
+    return { missingImages: false, missingVideo: false, missingPoster: false };
+  }
   const hasImages = Array.isArray(ad.images) && ad.images.length > 0;
-  const hasVideo = Boolean(ad.video_url || ad.video_poster_url);
-  return !hasImages && !hasVideo;
+  const hasVideoUrl = Boolean(ad.video_url);
+  const hasPosterUrl = Boolean(ad.video_poster_url);
+  const isVideo = ad.media_type === 'video';
+
+  const missingImages = !isVideo && !hasImages;
+  const missingVideo = (isVideo || Boolean(hasPosterUrl && !hasImages)) && !hasVideoUrl;
+  const missingPoster = (isVideo || hasVideoUrl) && !hasPosterUrl;
+
+  return { missingImages, missingVideo, missingPoster };
+}
+
+export function isAdMissingMedia(ad) {
+  const { missingImages, missingVideo, missingPoster } = getAdMissingMediaFlags(ad);
+  return missingImages || missingVideo || missingPoster;
+}
+
+/**
+ * Selectively downloads and publishes ONLY missing media fields for an active ad,
+ * merging recovered URLs onto `stored` without clobbering existing valid assets.
+ */
+export async function healSingleAdMedia(stored, fresh, mediaStore) {
+  if (!stored || !fresh || !mediaStore) {
+    return { healed: false, filledFields: [] };
+  }
+  const flags = getAdMissingMediaFlags(stored);
+  if (!flags.missingImages && !flags.missingVideo && !flags.missingPoster) {
+    return { healed: false, filledFields: [] };
+  }
+
+  const adId = String(stored.ad_archive_id);
+  try {
+    const cachedMedia = await mediaStore.cacheAdMedia(fresh, {
+      includeImages: flags.missingImages,
+      includeVideo: flags.missingVideo,
+      includePoster: flags.missingPoster,
+    });
+    const hasCachedAssets =
+      (flags.missingImages && (cachedMedia?.images?.length || 0) > 0) ||
+      (flags.missingPoster && Boolean(cachedMedia?.videoPoster)) ||
+      (flags.missingVideo && Boolean(cachedMedia?.video));
+    if (!hasCachedAssets) {
+      return { healed: false, filledFields: [] };
+    }
+
+    const published = await mediaStore.publishAdMedia(adId, cachedMedia);
+    const filledFields = [];
+
+    if (
+      flags.missingImages &&
+      !(Array.isArray(stored.images) && stored.images.length > 0) &&
+      Array.isArray(published.images) &&
+      published.images.length > 0
+    ) {
+      stored.images = published.images;
+      filledFields.push('images');
+    }
+    if (flags.missingVideo && !stored.video_url && published.video_url) {
+      stored.video_url = published.video_url;
+      filledFields.push('video_url');
+    }
+    if (flags.missingPoster && !stored.video_poster_url && published.video_poster_url) {
+      stored.video_poster_url = published.video_poster_url;
+      filledFields.push('video_poster_url');
+    }
+
+    if (filledFields.length === 0) {
+      return { healed: false, filledFields: [] };
+    }
+
+    if (published.storage_mode) {
+      stored.media_storage = published.storage_mode;
+    }
+    stored.media_type =
+      stored.video_url || stored.video_poster_url || stored.media_type === 'video'
+        ? 'video'
+        : (stored.images?.length || 0) > 1
+          ? 'carousel'
+          : 'image';
+
+    return { healed: true, filledFields };
+  } finally {
+    mediaStore.cleanupAdCache(adId);
+  }
 }
 
 export function getPageCooldownHours(consecutiveMisses, baseCooldownHours = 6) {
@@ -354,35 +436,13 @@ export async function healMissingMedia({
         const fresh = freshById.get(adId);
         if (!fresh) continue;
 
-        try {
-          const cachedMedia = await mediaStore.cacheAdMedia(fresh);
-          const hasCachedAssets =
-            (cachedMedia?.images?.length || 0) > 0 ||
-            Boolean(cachedMedia?.videoPoster) ||
-            Boolean(cachedMedia?.video);
-          if (!hasCachedAssets) continue;
+        const stored = adById.get(adId);
+        if (!stored) continue;
 
-          const published = await mediaStore.publishAdMedia(adId, cachedMedia);
-          const hasNewImages = Array.isArray(published.images) && published.images.length > 0;
-          const hasNewVideo = Boolean(published.video_url || published.video_poster_url);
-          if (!hasNewImages && !hasNewVideo) continue;
-
-          const stored = adById.get(adId);
-          if (stored) {
-            if (hasNewImages) stored.images = published.images;
-            if (published.video_url) stored.video_url = published.video_url;
-            if (published.video_poster_url) stored.video_poster_url = published.video_poster_url;
-            stored.media_storage = published.storage_mode;
-            stored.media_type = hasNewVideo
-              ? 'video'
-              : (stored.images?.length || 0) > 1
-                ? 'carousel'
-                : 'image';
-            healedCount += 1;
-            pageHealed += 1;
-          }
-        } finally {
-          mediaStore.cleanupAdCache(adId);
+        const healRes = await healSingleAdMedia(stored, fresh, mediaStore);
+        if (healRes.healed) {
+          healedCount += 1;
+          pageHealed += 1;
         }
       }
 

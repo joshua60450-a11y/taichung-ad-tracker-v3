@@ -290,7 +290,10 @@ export async function processPendingQueue({
       (isMultiCityDeveloperPage(item.page_name) ? 'multi_city_developer' : null);
 
     // Re-evaluate zero-false-positive prefilter before spending Gemini quota
-    const recheck = prefilterAd(item, { pageCategory: effectiveCategory });
+    const recheck = prefilterAd(item, {
+      pageCategory: effectiveCategory,
+      discoveryTrack: item.discovery_track || null,
+    });
     if (!recheck.pass) {
       stateStore.markAdPermanentlyRejected(adId, {
         reason: recheck.reason,
@@ -456,16 +459,28 @@ export async function processPendingQueue({
         mediaStore.cleanupAdCache(adId);
         stats.approved += 1;
 
+        const isNationalCorporate =
+          isMultiCityDeveloperPage(item.page_name) ||
+          (item.discovery_hint?.suggestedCategory === 'multi_city_developer' &&
+            !item.page_name?.includes(auditResult.project_name || '___'));
+
         if (finalAd.developer && stateStore.paths?.seedsDir) {
           try {
             const learned = learnDeveloperToRoster(stateStore.paths.seedsDir, finalAd.developer, {
+              bucket: isNationalCorporate ? 'multi_city_developers' : null,
               strictSuffix: true,
               requireExistingFile: true,
             });
             if (learned.added) {
-              logger.log?.(
-                `  [Auto-Learn] Learned new developer "${learned.developer}" -> ${learned.bucket}`,
-              );
+              const entries =
+                Array.isArray(learned.addedDevelopers) && learned.addedDevelopers.length > 0
+                  ? learned.addedDevelopers
+                  : [{ developer: learned.developer, bucket: learned.bucket }];
+              for (const entry of entries) {
+                logger.log?.(
+                  `  [Auto-Learn] Learned new developer "${entry.developer}" -> ${entry.bucket}`,
+                );
+              }
             }
           } catch (learnErr) {
             logger.warn?.(
@@ -476,10 +491,6 @@ export async function processPendingQueue({
 
         // Auto-register newly discovered page in Layer 1 pages.json, or backfill concrete district/zone
         if (item.page_id && !pagesState.pages[String(item.page_id)]) {
-          const isNationalCorporate =
-            isMultiCityDeveloperPage(item.page_name) ||
-            (item.discovery_hint?.suggestedCategory === 'multi_city_developer' &&
-              !item.page_name?.includes(auditResult.project_name || '___'));
           const suggestedCategory = isNationalCorporate
             ? 'multi_city_developer'
             : 'taichung_project';
