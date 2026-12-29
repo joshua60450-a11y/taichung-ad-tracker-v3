@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-28T18:40:18+08:00",
+  "updated_at": "2026-12-29T16:54:09+08:00",
   "pages": {
     "145376481997044": {
       "page_id": "145376481997044",
@@ -5710,9 +5710,9 @@
       "discovered_via": "manual_add",
       "added_at": "2026-12-14T00:55:39+08:00",
       "updated_at": "2026-12-14T00:55:39+08:00",
-      "last_crawled_at": "2026-12-28T11:13:35+08:00",
+      "last_crawled_at": "2026-12-29T16:54:08+08:00",
       "last_reached_end": true,
-      "last_active_ad_count": 0,
+      "last_active_ad_count": 2,
       "last_auth_probe_at": "2026-12-28T11:13:35+08:00"
     },
     "975299135666387": {

@@ -1,7 +1,7 @@
 {
   "version": "3.0.0",
   "timezone": "Asia/Taipei",
-  "last_updated": "2026-12-29T12:15:22+08:00",
+  "last_updated": "2026-12-29T16:54:26+08:00",
   "media_storage_mode": "r2",
   "fb_auth_mode": "gated_only",
   "gemini_models": {
@@ -9,10 +9,10 @@
     "fallback": "gemini-3.1-flash-lite"
   },
   "counts": {
-    "total_ads": 5136,
-    "active_ads": 2040,
+    "total_ads": 5138,
+    "active_ads": 2042,
     "ended_ads": 3096,
-    "active_variants": 5557,
+    "active_variants": 5559,
     "unique_projects": 646,
     "pending_queue": 0,
     "rejected_ads_forever": 13196,
@@ -27,15 +27,15 @@
   },
   "pending_pages": [],
   "last_run": {
-    "started_at": "2026-12-28T20:08:41+08:00",
-    "finished_at": "2026-12-29T11:08:59+08:00",
-    "pages_crawled": 0,
+    "started_at": "2026-12-29T16:54:07+08:00",
+    "finished_at": "2026-12-29T16:54:25+08:00",
+    "pages_crawled": 1,
     "pages_skipped_dormant": 0,
-    "pages_reached_end": 0,
+    "pages_reached_end": 1,
     "discovery_queries_run": 0,
-    "candidates_found": 0,
+    "candidates_found": 2,
     "prefilter_rejected": 0,
-    "queued_for_gemini": 0,
+    "queued_for_gemini": 2,
     "ads_marked_ended": 0,
     "media_healed_inline": 0,
     "fb_auth": {
@@ -46,20 +46,20 @@
       "auth_expired": false
     },
     "gemini_audit": {
-      "attempted": 85,
-      "approved": 65,
-      "rejected": 19,
+      "attempted": 2,
+      "approved": 2,
+      "rejected": 0,
       "prefilterCleaned": 0,
-      "spamPageSkipped": 4,
+      "spamPageSkipped": 0,
       "deferredQuota": 0,
-      "errors": 1,
+      "errors": 0,
       "quotaHit": false,
-      "loops": 2,
+      "loops": 1,
       "remaining": 0
     }
   },
   "audit_summary": {
-    "audited_at": "2026-12-29T12:15:22+08:00",
+    "audited_at": "2026-12-29T16:54:26+08:00",
     "moi_bound": 37,
     "moi_total": 74,
     "moi_coverage_pct": 50,
