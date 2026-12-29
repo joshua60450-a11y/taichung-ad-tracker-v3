@@ -1,7 +1,7 @@
 {
   "version": "3.0.0",
   "timezone": "Asia/Taipei",
-  "last_updated": "2026-12-28T18:15:17+08:00",
+  "last_updated": "2026-12-29T11:09:03+08:00",
   "media_storage_mode": "r2",
   "fb_auth_mode": "gated_only",
   "gemini_models": {
@@ -9,393 +9,57 @@
     "fallback": "gemini-3.1-flash-lite"
   },
   "counts": {
-    "total_ads": 5043,
-    "active_ads": 1947,
+    "total_ads": 5136,
+    "active_ads": 2040,
     "ended_ads": 3096,
-    "active_variants": 5364,
-    "unique_projects": 636,
-    "pending_queue": 131,
-    "rejected_ads_forever": 13158,
+    "active_variants": 5557,
+    "unique_projects": 646,
+    "pending_queue": 0,
+    "rejected_ads_forever": 13196,
     "pages": {
-      "taichung_project": 429,
+      "taichung_project": 436,
       "multi_city_developer": 11,
       "manual_watchlist": 1,
       "rejected": 4,
       "requires_auth": 0,
-      "total_tracked": 441
+      "total_tracked": 448
     }
   },
-  "pending_pages": [
-    {
-      "page_id": "1524401674081747",
-      "page_name": "富宇沙鹿正德新案",
-      "project_name": "富宇沙鹿正德新案",
-      "count": 12
-    },
-    {
-      "page_id": "1069151396535785",
-      "page_name": "興富發 品味生活誌",
-      "project_name": "",
-      "count": 9
-    },
-    {
-      "page_id": "137384896417744",
-      "page_name": "遠雄房地產",
-      "project_name": "遠雄幸福成",
-      "count": 9
-    },
-    {
-      "page_id": "101880095107679",
-      "page_name": "富宇建設機構",
-      "project_name": "",
-      "count": 8
-    },
-    {
-      "page_id": "1047871248609007",
-      "page_name": "樂居",
-      "project_name": "富宇崇德新案",
-      "count": 7
-    },
-    {
-      "page_id": "1367168259808765",
-      "page_name": "惠田南屯站 五期生活誌",
-      "project_name": "惠田五五敘",
-      "count": 7
-    },
-    {
-      "page_id": "519824014553624",
-      "page_name": "鉅森匯",
-      "project_name": "鉅森匯",
-      "count": 7
-    },
-    {
-      "page_id": "100605338848141",
-      "page_name": "樂居Daniel",
-      "project_name": "亞昕康橋大道",
-      "count": 4
-    },
-    {
-      "page_id": "104260276018572",
-      "page_name": "亞昕丰山",
-      "project_name": "亞昕丰山",
-      "count": 4
-    },
-    {
-      "page_id": "107805318518951",
-      "page_name": "1510 房產一五一十説",
-      "project_name": "豐原精選新案",
-      "count": 4
-    },
-    {
-      "page_id": "625721667300509",
-      "page_name": "麗晨語山簷",
-      "project_name": "麗晨語山簷",
-      "count": 4
-    },
-    {
-      "page_id": "105448408611285",
-      "page_name": "坤悅開發 生活誌",
-      "project_name": "",
-      "count": 3
-    },
-    {
-      "page_id": "107797945757086",
-      "page_name": "順天蘊華",
-      "project_name": "",
-      "count": 3
-    },
-    {
-      "page_id": "510709165468616",
-      "page_name": "國城寳實",
-      "project_name": "",
-      "count": 3
-    },
-    {
-      "page_id": "772830415916989",
-      "page_name": "坤聯發文森匯",
-      "project_name": "文森匯",
-      "count": 3
-    },
-    {
-      "page_id": "102497931455630",
-      "page_name": "惠信建設",
-      "project_name": "惠宇洲際The Grand、惠宇仁平MY PARK",
-      "count": 2
-    },
-    {
-      "page_id": "1280792138458540",
-      "page_name": "富宇關埔．名門菁英計畫 - 即將公開",
-      "project_name": "",
-      "count": 2
-    },
-    {
-      "page_id": "1415650561630244",
-      "page_name": "市政大道｜富宇實景新章",
-      "project_name": "",
-      "count": 2
-    },
-    {
-      "page_id": "101177178579702",
-      "page_name": "鑫垚鑫有限公司",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "101855792446429",
-      "page_name": "教育不一樣",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "102391712435057",
-      "page_name": "不動產小當家",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "102421844812610",
-      "page_name": "車好讚租車-友輇租車",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "102477942162740",
-      "page_name": "ensage",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "103146162076534",
-      "page_name": "東岸跪婦的大城小事 Real Housemaid Digest",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "1032059673304496",
-      "page_name": "宜園之青 水湳中科新建案",
-      "project_name": "宜園之青",
-      "count": 1
-    },
-    {
-      "page_id": "103932202144484",
-      "page_name": "聚合發獨秀",
-      "project_name": "聚合發獨秀",
-      "count": 1
-    },
-    {
-      "page_id": "104141665643865",
-      "page_name": "有殼蝸牛",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "104656714459876",
-      "page_name": "睿禾金碳",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "1047440788696860",
-      "page_name": "三行設計",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "1061625463696253",
-      "page_name": "富宇新案∣國圖x興大智醫",
-      "project_name": "富宇玥和",
-      "count": 1
-    },
-    {
-      "page_id": "108556828133810",
-      "page_name": "鎮源建設有限公司",
-      "project_name": "新庄子商圈社區型透天案",
-      "count": 1
-    },
-    {
-      "page_id": "110759298598492",
-      "page_name": "幸福地產安定您心",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "1155651177635539",
-      "page_name": "神將旺餃巡迴-彰化以北",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "1174235946096857",
-      "page_name": "富宇上城",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "1185982794597810",
-      "page_name": "小胡先生的房屋買賣",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "1203008089572363",
-      "page_name": "HAPPY SURE",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "124737557392272",
-      "page_name": "茂洋馥域 - 千坪花園飯店宅",
-      "project_name": "茂洋馥域",
-      "count": 1
-    },
-    {
-      "page_id": "125188047498767",
-      "page_name": "維娜斯珠寶",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "130362577664381",
-      "page_name": "坤悅‧泊岳 - 14期新建案",
-      "project_name": "坤悅‧泊岳",
-      "count": 1
-    },
-    {
-      "page_id": "131706160281987",
-      "page_name": "泓電樓梯升降椅-市佔率No.1",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "1436243376235891",
-      "page_name": "睦唐｜大隱德芳",
-      "project_name": "大隱德芳",
-      "count": 1
-    },
-    {
-      "page_id": "1457026834314054",
-      "page_name": "大毅建設",
-      "project_name": "大毅一嶼",
-      "count": 1
-    },
-    {
-      "page_id": "1460649353790339",
-      "page_name": "文商15",
-      "project_name": "綠美圖首席",
-      "count": 1
-    },
-    {
-      "page_id": "1912160445692205",
-      "page_name": "聖家鑫建設sjs group",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "3059054040991226",
-      "page_name": "K.UNO Taiwan日本最大規模珠寶訂製專門品牌",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "320843615053583",
-      "page_name": "九日設計",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "391190800741439",
-      "page_name": "遠見房屋-中清文心店【好屋即時報】",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "392169561259035",
-      "page_name": "坤悅語文心 - 南區新建案",
-      "project_name": "坤悅語文心",
-      "count": 1
-    },
-    {
-      "page_id": "436240317156229",
-      "page_name": "房地產交易情報站",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "472361049303961",
-      "page_name": "日常女子開箱",
-      "project_name": "合揚錸特莊園",
-      "count": 1
-    },
-    {
-      "page_id": "475042379020795",
-      "page_name": "國聚建設",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "640648435801919",
-      "page_name": "聊聊好室",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "643222515551058",
-      "page_name": "起家不動產 KEEP GOING",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "700911683330237",
-      "page_name": "印羨設計 in sense",
-      "project_name": "",
-      "count": 1
-    },
-    {
-      "page_id": "918498458022532",
-      "page_name": "雙聯后麗18",
-      "project_name": "后麗18",
-      "count": 1
-    },
-    {
-      "page_id": "919631461237595",
-      "page_name": "坤聯富智富+",
-      "project_name": "智富+",
-      "count": 1
-    }
-  ],
+  "pending_pages": [],
   "last_run": {
-    "started_at": "2026-12-28T11:00:06+08:00",
-    "finished_at": "2026-12-28T17:00:56+08:00",
-    "pages_crawled": 437,
+    "started_at": "2026-12-28T20:08:41+08:00",
+    "finished_at": "2026-12-29T11:08:59+08:00",
+    "pages_crawled": 0,
     "pages_skipped_dormant": 0,
-    "pages_reached_end": 437,
-    "discovery_queries_run": 72,
-    "candidates_found": 10458,
-    "prefilter_rejected": 1249,
-    "queued_for_gemini": 772,
-    "ads_marked_ended": 741,
+    "pages_reached_end": 0,
+    "discovery_queries_run": 0,
+    "candidates_found": 0,
+    "prefilter_rejected": 0,
+    "queued_for_gemini": 0,
+    "ads_marked_ended": 0,
+    "media_healed_inline": 0,
     "fb_auth": {
       "mode": "gated_only",
       "session_valid": true,
-      "auth_pages_crawled": 78,
+      "auth_pages_crawled": 0,
       "auto_detected_gated_pages": 0,
       "auth_expired": false
     },
     "gemini_audit": {
-      "attempted": 772,
-      "approved": 676,
-      "rejected": 95,
+      "attempted": 85,
+      "approved": 65,
+      "rejected": 19,
       "prefilterCleaned": 0,
-      "spamPageSkipped": 1,
+      "spamPageSkipped": 4,
       "deferredQuota": 0,
       "errors": 1,
       "quotaHit": false,
-      "loops": 3,
+      "loops": 2,
       "remaining": 0
     }
   },
   "audit_summary": {
-    "audited_at": "2026-12-28T18:15:17+08:00",
+    "audited_at": "2026-12-29T11:09:02+08:00",
     "moi_bound": 37,
     "moi_total": 74,
     "moi_coverage_pct": 50,

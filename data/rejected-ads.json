@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-28T18:13:16+08:00",
+  "updated_at": "2026-12-29T11:08:16+08:00",
   "rejected": {
     "2678894099238746": {
       "ad_archive_id": "2678894099238746",
@@ -118423,6 +118423,348 @@
       "details": "本廣告推廣位於台北市忠孝與懷寧街口的「新潤嘉潤MANHATTAN」新建案，主打約18坪高坪效2房與日系防音工法，因基地位於外縣市台北市，故不符合台中新建案資格。",
       "source": "gemini:gemini-3.5-flash-lite",
       "rejected_at": "2026-12-28T18:13:16+08:00"
+    },
+    "1744202307039591": {
+      "ad_archive_id": "1744202307039591",
+      "page_id": "104141665643865",
+      "page_name": "有殼蝸牛",
+      "reason": "resale_broker",
+      "details": "此廣告為房仲銷售中古屋物件，雖建案位於台中西屯，但屬於個人房仲銷售之二手流通物件，非建商或代銷之新建案推廣，故判定為中古屋仲介廣告。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-28T18:29:39+08:00"
+    },
+    "2561034851088972": {
+      "ad_archive_id": "2561034851088972",
+      "page_id": "101177178579702",
+      "page_name": "鑫垚鑫有限公司",
+      "reason": "resale_broker",
+      "details": "本廣告為永慶房產加盟店之中古屋仲介銷售物件，主打中興大學與國圖館商圈機能及震後三房平車，不符合台中市新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-28T18:30:08+08:00"
+    },
+    "2410256733048785": {
+      "ad_archive_id": "2410256733048785",
+      "page_id": "643222515551058",
+      "page_name": "起家不動產 KEEP GOING",
+      "reason": "resale_broker",
+      "details": "此廣告為不動產仲介銷售中古屋物件，非建商或代銷之新建案推案，故判定為中古屋仲介廣告。內容主打順天建設品牌與精裝修兩房，目標客群為首購族與小家庭。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-28T18:32:00+08:00"
+    },
+    "2434937837336328": {
+      "ad_archive_id": "2434937837336328",
+      "page_id": "103146162076534",
+      "page_name": "東岸跪婦的大城小事 Real Housemaid Digest",
+      "reason": "non_real_estate",
+      "details": "本廣告為政經與財經資訊內容訂閱服務之推廣，屬於非房地產建案產業，不符合台中市新建案廣告審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-28T18:35:07+08:00"
+    },
+    "28773541238946596": {
+      "ad_archive_id": "28773541238946596",
+      "page_id": "1280792138458540",
+      "page_name": "富宇關埔．名門菁英計畫 - 即將公開",
+      "reason": "outside_taichung",
+      "details": "此建案基地位於新竹市東區關埔重劃區，主打明星學區與竹科生活圈，因不屬於台中市轄區，故依法規審核判定拒絕。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-28T18:35:29+08:00"
+    },
+    "3342310385977757": {
+      "ad_archive_id": "3342310385977757",
+      "page_id": "101880095107679",
+      "page_name": "富宇建設機構",
+      "reason": "non_real_estate",
+      "details": "本則廣告為富宇建設旗下基金會舉辦之公益與文字編輯培訓營活動宣傳，非實體新建案推案廣告，故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-28T18:35:35+08:00"
+    },
+    "1727084005586938": {
+      "ad_archive_id": "1727084005586938",
+      "page_id": "102391712435057",
+      "page_name": "不動產小當家",
+      "reason": "resale_broker",
+      "details": "此廣告為房仲個人銷售中古屋物件，非建商或代銷之新建案推案，故判定為中古屋仲介廣告。內容主打國美館生活圈與柳川水岸景觀，目標客群為重視生活品質的換屋族。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-28T18:37:01+08:00"
+    },
+    "1886854578982463": {
+      "ad_archive_id": "1886854578982463",
+      "page_id": "1174235946096857",
+      "page_name": "富宇上城",
+      "reason": "outside_taichung",
+      "details": "本案位於桃園市龜山區A7科技園區，非屬台中市行政區，故判定為不符合。廣告主打聖誕賞屋抽家電活動，並強調全室精裝修與彈性付款方案，目標客群為首購與換屋族群。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-28T18:37:41+08:00"
+    },
+    "1077700435350254": {
+      "ad_archive_id": "1077700435350254",
+      "page_id": "391190800741439",
+      "page_name": "遠見房屋-中清文心店【好屋即時報】",
+      "reason": "resale_broker",
+      "details": "此廣告為房仲銷售中古屋之物件資訊，非新建案推案廣告。文案強調北屯十一期生活機能、學區及交通優勢，目標客群為尋求成熟區域住宅的自住買方。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-28T18:38:20+08:00"
+    },
+    "3395752630812850": {
+      "ad_archive_id": "3395752630812850",
+      "page_id": "320843615053583",
+      "page_name": "九日設計",
+      "reason": "non_real_estate",
+      "details": "此廣告為室內設計公司之完工作品展示，非建商或代銷之新建案銷售廣告，故判定為非房地產建案產業。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-28T18:39:01+08:00"
+    },
+    "1559696312794007": {
+      "ad_archive_id": "1559696312794007",
+      "page_id": "1185982794597810",
+      "page_name": "小胡先生的房屋買賣",
+      "reason": "resale_broker",
+      "details": "本則廣告為個人房仲轉售南區屋齡8年中古屋「允將行旅」，主打兩房平車與大慶雙鐵商圈機能，因屬於中古屋仲介案件故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-28T18:39:23+08:00"
+    },
+    "2232904820667789": {
+      "ad_archive_id": "2232904820667789",
+      "page_id": "125188047498767",
+      "page_name": "維娜斯珠寶",
+      "reason": "non_real_estate",
+      "details": "此廣告為珠寶飾品銷售，非房地產建案，故不符合審核資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-28T18:46:16+08:00"
+    },
+    "1707875387587162": {
+      "ad_archive_id": "1707875387587162",
+      "page_id": "510709165468616",
+      "page_name": "國城寳實",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市平實特區之建案「國城寳實II」，基地位置明確位於台南市，非台中市建案，故判定為不符合審核資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-28T18:47:06+08:00"
+    },
+    "1213514888277527": {
+      "ad_archive_id": "1213514888277527",
+      "page_id": "640648435801919",
+      "page_name": "聊聊好室",
+      "reason": "non_real_estate",
+      "details": "此廣告為房地產知識型 YouTube 頻道內容推廣，非特定新建案銷售廣告，主要探討房市政策與趨勢分析，不符合新建案廣告審核標準。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-28T18:47:51+08:00"
+    },
+    "4615729198643423": {
+      "ad_archive_id": "4615729198643423",
+      "page_id": "472361049303961",
+      "page_name": "日常女子開箱",
+      "reason": "outside_taichung",
+      "details": "本廣告為桃園市大溪區建案「璟都大鎮」之推廣，主打科技產業園區紅利與低總價優勢，因基地位置位於桃園市，非屬台中市新建案，故判定為不合格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-28T18:54:20+08:00"
+    },
+    "1880157979802760": {
+      "ad_archive_id": "1880157979802760",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市中西區建案「遠雄蘊合」之推廣，主打水岸生活與市心核心地段，因基地位置位於台南市而非台中市，故判定為不符合審核資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T10:10:24+08:00"
+    },
+    "38999365669677970": {
+      "ad_archive_id": "38999365669677970",
+      "page_id": "1280792138458540",
+      "page_name": "富宇關埔．名門菁英計畫 - 即將公開",
+      "reason": "outside_taichung",
+      "details": "本則廣告為新竹市東區之預售屋建案推廣，基地位於新竹關埔地區，因不屬於台中市範圍，故判定為不合格案件。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-29T06:56:49+08:00"
+    },
+    "2319428218788757": {
+      "ad_archive_id": "2319428218788757",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市中西區建案，非台中市新建案，故予以排除。文案主打星鑽特區水岸景觀、27層地標建築及2-3房高坪效規劃，目標客群為重視生活品質的換屋與置產族群。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T10:50:39+08:00"
+    },
+    "1608063117757527": {
+      "ad_archive_id": "1608063117757527",
+      "page_id": "101880095107679",
+      "page_name": "富宇建設機構",
+      "reason": "non_real_estate",
+      "details": "本廣告為富宇建設機構旗下基金會舉辦之公益溝通與文字編輯培訓營活動宣傳，非實體房地產新建案銷售廣告，故判定不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-29T06:56:52+08:00"
+    },
+    "1191958003377066": {
+      "ad_archive_id": "1191958003377066",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市中西區建案「遠雄蘊合」之推廣，主打水岸景觀與品牌建築，因基地位置位於台南市，非屬台中市行政區，故判定為不符合審核資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T10:52:49+08:00"
+    },
+    "2399172984166618": {
+      "ad_archive_id": "2399172984166618",
+      "page_id": "510709165468616",
+      "page_name": "國城寳實",
+      "reason": "outside_taichung",
+      "details": "本廣告推案為位於台南平實特區的「國城寳實II」，主打平實公園首排、25-75坪國際大師團隊設計，因基地位於台南市而非台中市，故不符合台中新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-29T07:07:21+08:00"
+    },
+    "1112045365223632": {
+      "ad_archive_id": "1112045365223632",
+      "page_id": "101880095107679",
+      "page_name": "富宇建設機構",
+      "reason": "non_real_estate",
+      "details": "此廣告為富宇慈善基金會舉辦的公益培訓營活動，屬於企業社會責任（CSR）宣傳，並非銷售台中新建案的房地產廣告，故判定為非房地產建案產業。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T10:58:26+08:00"
+    },
+    "1527814686120577": {
+      "ad_archive_id": "1527814686120577",
+      "page_id": "101880095107679",
+      "page_name": "富宇建設機構",
+      "reason": "non_real_estate",
+      "details": "本廣告為富宇建設基金會舉辦之公益培訓營活動，旨在推廣企業社會責任與品牌形象，非屬房地產銷售廣告，故判定為非房地產建案產業。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T11:00:43+08:00"
+    },
+    "1852267386104700": {
+      "ad_archive_id": "1852267386104700",
+      "page_id": "101880095107679",
+      "page_name": "富宇建設機構",
+      "reason": "non_real_estate",
+      "details": "Short-circuited after 3 consecutive Gemini non_real_estate rejections on unknown page 富宇建設機構",
+      "source": "gemini_page_shortcircuit",
+      "rejected_at": "2026-12-29T11:00:43+08:00"
+    },
+    "1514378917305387": {
+      "ad_archive_id": "1514378917305387",
+      "page_id": "101880095107679",
+      "page_name": "富宇建設機構",
+      "reason": "non_real_estate",
+      "details": "Short-circuited after 3 consecutive Gemini non_real_estate rejections on unknown page 富宇建設機構",
+      "source": "gemini_page_shortcircuit",
+      "rejected_at": "2026-12-29T11:00:43+08:00"
+    },
+    "1058079850025269": {
+      "ad_archive_id": "1058079850025269",
+      "page_id": "101880095107679",
+      "page_name": "富宇建設機構",
+      "reason": "non_real_estate",
+      "details": "Short-circuited after 3 consecutive Gemini non_real_estate rejections on unknown page 富宇建設機構",
+      "source": "gemini_page_shortcircuit",
+      "rejected_at": "2026-12-29T11:00:44+08:00"
+    },
+    "1387813516704835": {
+      "ad_archive_id": "1387813516704835",
+      "page_id": "101880095107679",
+      "page_name": "富宇建設機構",
+      "reason": "non_real_estate",
+      "details": "Short-circuited after 3 consecutive Gemini non_real_estate rejections on unknown page 富宇建設機構",
+      "source": "gemini_page_shortcircuit",
+      "rejected_at": "2026-12-29T11:00:44+08:00"
+    },
+    "1971937583778383": {
+      "ad_archive_id": "1971937583778383",
+      "page_id": "510709165468616",
+      "page_name": "國城寳實",
+      "reason": "outside_taichung",
+      "details": "本廣告為台南市平實特區之新建案「國城寳實II」，因基地位置位於台南市而非台中市，故判定為不符合審核資格之廣告。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T10:59:26+08:00"
+    },
+    "2175767183825307": {
+      "ad_archive_id": "2175767183825307",
+      "page_id": "3059054040991226",
+      "page_name": "K.UNO Taiwan日本最大規模珠寶訂製專門品牌",
+      "reason": "non_real_estate",
+      "details": "此廣告為珠寶品牌 K.UNO 與 U-TREASURE 合作的寶可夢主題訂製戒指推廣活動，屬於零售珠寶產業，非房地產新建案廣告。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T11:01:24+08:00"
+    },
+    "1570623951112479": {
+      "ad_archive_id": "1570623951112479",
+      "page_id": "1155651177635539",
+      "page_name": "神將旺餃巡迴-彰化以北",
+      "reason": "non_real_estate",
+      "details": "此廣告為食品販售之快閃面交活動，非房地產建案推廣，故不符合審核資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T11:02:01+08:00"
+    },
+    "29686877047572622": {
+      "ad_archive_id": "29686877047572622",
+      "page_id": "700911683330237",
+      "page_name": "印羨設計 in sense",
+      "reason": "non_real_estate",
+      "details": "此廣告為室內設計公司之作品展示，雖文案提及「鉅虹水岸岩」建案名稱，但本質為裝潢設計服務推廣，非建商或代銷之新建案銷售廣告。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T11:02:43+08:00"
+    },
+    "1497798602226351": {
+      "ad_archive_id": "1497798602226351",
+      "page_id": "1203008089572363",
+      "page_name": "HAPPY SURE",
+      "reason": "non_real_estate",
+      "details": "此廣告為泰國旅遊行程推廣，非台中市房地產建案，故不符合審核資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T11:03:27+08:00"
+    },
+    "1887817792370712": {
+      "ad_archive_id": "1887817792370712",
+      "page_id": "104656714459876",
+      "page_name": "睿禾金碳",
+      "reason": "non_real_estate",
+      "details": "本廣告為綠能產業之企業形象宣傳，內容強調農畜舍屋頂太陽能發電與永續發展獎項，非屬台中市新建案銷售廣告，故予以排除。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T11:04:06+08:00"
+    },
+    "1141970942165812": {
+      "ad_archive_id": "1141970942165812",
+      "page_id": "1047440788696860",
+      "page_name": "三行設計",
+      "reason": "non_real_estate",
+      "details": "此廣告為室內設計公司之作品案例分享，非建商或代銷之新建案銷售廣告，故判定為非房地產建案產業。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T11:04:44+08:00"
+    },
+    "1453287580218282": {
+      "ad_archive_id": "1453287580218282",
+      "page_id": "101855792446429",
+      "page_name": "教育不一樣",
+      "reason": "non_real_estate",
+      "details": "本廣告為教育類 Podcast 節目推廣，內容探討台中大里高中的在地文化課程，並由富宇慈善基金會贊助，非房地產銷售廣告。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T11:05:49+08:00"
+    },
+    "1157082390468879": {
+      "ad_archive_id": "1157082390468879",
+      "page_id": "102421844812610",
+      "page_name": "車好讚租車-友輇租車",
+      "reason": "non_real_estate",
+      "details": "此廣告為汽車租賃服務，非房地產新建案推廣，故不符合審核資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T11:06:40+08:00"
+    },
+    "3646515648841243": {
+      "ad_archive_id": "3646515648841243",
+      "page_id": "131706160281987",
+      "page_name": "泓電樓梯升降椅-市佔率No.1",
+      "reason": "non_real_estate",
+      "details": "本廣告為樓梯升降椅輔具產品推廣，非房地產新建案銷售，故不符合審核資格。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T11:07:36+08:00"
+    },
+    "1839599823758688": {
+      "ad_archive_id": "1839599823758688",
+      "page_id": "102477942162740",
+      "page_name": "ensage",
+      "reason": "non_real_estate",
+      "details": "此廣告為旅遊行程推廣，內容為日本熊野古道健行團報名資訊，非台中市房地產新建案，故判定為非房地產產業廣告。",
+      "source": "gemini:gemini-3.1-flash-lite",
+      "rejected_at": "2026-12-29T11:08:16+08:00"
     }
   }
 }
