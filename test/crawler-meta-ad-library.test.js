@@ -366,4 +366,69 @@ describe('Meta Ad Library Crawler Reliability & Fast-Paths', () => {
     assert.equal(res.ads.length, 1);
     assert.equal(res.ads[0].ad_archive_id, '801');
   });
+
+  it('includes is_targeted_country=false on view_all_page_id URLs', async () => {
+    const { buildAdLibraryUrl } = await import('../src/crawler/meta-ad-library.js');
+    const urlStr = buildAdLibraryUrl({ pageId: '375790539845148', country: 'ALL' });
+    const parsed = new URL(urlStr);
+    assert.equal(parsed.searchParams.get('view_all_page_id'), '375790539845148');
+    assert.equal(parsed.searchParams.get('search_type'), 'page');
+    assert.equal(parsed.searchParams.get('country'), 'ALL');
+    assert.equal(parsed.searchParams.get('is_targeted_country'), 'false');
+  });
+
+  it('refuses reachedEnd=true when Meta reports count>0 with 0 parsed ads (SSR & scroll)', async () => {
+    const mock = createMockContext({
+      html: makeSsrHtml({ count: 3, hasNextPage: false, ads: [] }),
+      bodyText: '3 results',
+    });
+    const res = await crawlAdLibraryTarget(mock.context, {
+      pageId: '375790539845148',
+      scrollWaitMs: 5,
+      initialWaitMs: 5,
+      maxScrolls: 6,
+      stagnantLimit: 2,
+    });
+    assert.equal(res.reachedEnd, false);
+    assert.equal(res.endReason, 'expected_count_mismatch');
+    assert.equal(res.ads.length, 0);
+    assert.ok(res.error?.includes('count=3'));
+  });
+
+  it('refuses reachedEnd=true on HTTP>=400 /api/graphql error or missing search connection with 0 ads', async () => {
+    const httpErrMock = createMockContext({
+      html: '<html><body>Ad Library</body></html>',
+      bodyText: 'Ad Library',
+      onScroll(call, { emitResponse }) {
+        if (call === 1) {
+          emitResponse({ status: 500, text: '{}' });
+        }
+      },
+    });
+    const httpErrRes = await crawlAdLibraryTarget(httpErrMock.context, {
+      pageId: '375790539845148',
+      scrollWaitMs: 5,
+      initialWaitMs: 5,
+      maxScrolls: 6,
+      stagnantLimit: 2,
+    });
+    assert.equal(httpErrRes.reachedEnd, false);
+    assert.equal(httpErrRes.endReason, 'graphql_http_error');
+    assert.ok(httpErrRes.error?.includes('HTTP 500'));
+
+    const missingConnMock = createMockContext({
+      html: '<html><body>Ad Library</body></html>',
+      bodyText: 'Ad Library',
+    });
+    const missingConnRes = await crawlAdLibraryTarget(missingConnMock.context, {
+      pageId: '375790539845148',
+      scrollWaitMs: 5,
+      initialWaitMs: 5,
+      maxScrolls: 6,
+      stagnantLimit: 2,
+    });
+    assert.equal(missingConnRes.reachedEnd, false);
+    assert.equal(missingConnRes.endReason, 'search_connection_missing');
+  });
 });
+

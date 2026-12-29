@@ -508,20 +508,34 @@ export async function processPendingQueue({
             updated_at: nowIso,
           };
           stateStore.savePages(pagesState);
-        } else if (
-          item.page_id &&
-          pagesState.pages[String(item.page_id)]?.category === 'taichung_project' &&
-          finalAd.district &&
-          finalAd.district !== '全區/未指定' &&
-          (!pagesState.pages[String(item.page_id)].district ||
-            pagesState.pages[String(item.page_id)].district === '全區/未指定')
-        ) {
-          pagesState.pages[String(item.page_id)].district = finalAd.district;
-          if (finalAd.zone && !pagesState.pages[String(item.page_id)].zone) {
-            pagesState.pages[String(item.page_id)].zone = finalAd.zone;
+        } else if (item.page_id && pagesState.pages[String(item.page_id)]) {
+          const existingPage = pagesState.pages[String(item.page_id)];
+          let pageDirty = false;
+          if (
+            finalAd.status === 'active' &&
+            existingPage.category !== 'rejected' &&
+            existingPage.last_active_ad_count === 0
+          ) {
+            existingPage.last_active_ad_count = 1;
+            existingPage.last_reached_end = false;
+            pageDirty = true;
           }
-          pagesState.pages[String(item.page_id)].updated_at = nowIso;
-          stateStore.savePages(pagesState);
+          if (
+            existingPage.category === 'taichung_project' &&
+            finalAd.district &&
+            finalAd.district !== '全區/未指定' &&
+            (!existingPage.district || existingPage.district === '全區/未指定')
+          ) {
+            existingPage.district = finalAd.district;
+            if (finalAd.zone && !existingPage.zone) {
+              existingPage.zone = finalAd.zone;
+            }
+            pageDirty = true;
+          }
+          if (pageDirty) {
+            existingPage.updated_at = nowIso;
+            stateStore.savePages(pagesState);
+          }
         }
       }
 

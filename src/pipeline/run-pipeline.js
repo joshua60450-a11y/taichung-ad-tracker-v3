@@ -1038,6 +1038,35 @@ export async function runPipeline(config, options = {}) {
             rateLimited = anonOut.sawRateLimit;
 
             if (
+              result.ads.length === 0 &&
+              !result.error &&
+              pageCountry !== 'TW'
+            ) {
+              logger.log(
+                `  [Country-Fallback] ${pageRec.page_id} (${pageRec.page_name || 'unnamed'}) country=${pageCountry} 抓到 0 筆，改以 country=TW 重試...`,
+              );
+              const twOut = await worker.crawl(
+                {
+                  pageId: pageRec.page_id,
+                  activeStatus: 'active',
+                  country: 'TW',
+                  maxScrolls: config.crawler.maxScrolls,
+                  scrollWaitMs: config.crawler.scrollWaitMs,
+                },
+                { onRateLimit },
+              );
+              rateLimited = rateLimited || twOut.sawRateLimit;
+              if (twOut.res.ads.length > 0) {
+                logger.log(
+                  `  [Country-Fallback] ${pageRec.page_id} 以 country=TW 成功救回 ${twOut.res.ads.length} 筆廣告`,
+                );
+                result = twOut.res;
+              } else if (twOut.res.error || !twOut.res.reachedEnd) {
+                result = twOut.res;
+              }
+            }
+
+            if (
               fbAuthCfg.mode === 'gated_only' &&
               fbAuthCfg.probeZeroAdPages &&
               authAvailable &&
@@ -1049,7 +1078,7 @@ export async function runPipeline(config, options = {}) {
               logger.log(
                 `  [Auth-Probe] ${pageRec.page_id} (${pageRec.page_name || 'unnamed'}) 未登入抓到 0 筆，以登入狀態試探是否為受限粉專...`,
               );
-              const probeRes = await crawlAuthSerialized({
+              let probeRes = await crawlAuthSerialized({
                 pageId: pageRec.page_id,
                 activeStatus: 'active',
                 country: pageCountry,
@@ -1057,6 +1086,25 @@ export async function runPipeline(config, options = {}) {
                 scrollWaitMs: config.crawler.scrollWaitMs,
               });
               summary.fb_auth.auth_pages_crawled += 1;
+
+              if (
+                !probeRes.authExpired &&
+                probeRes.ads.length === 0 &&
+                !probeRes.error &&
+                pageCountry !== 'TW'
+              ) {
+                const twProbeRes = await crawlAuthSerialized({
+                  pageId: pageRec.page_id,
+                  activeStatus: 'active',
+                  country: 'TW',
+                  maxScrolls: config.crawler.maxScrolls,
+                  scrollWaitMs: config.crawler.scrollWaitMs,
+                });
+                summary.fb_auth.auth_pages_crawled += 1;
+                if (twProbeRes.authExpired || twProbeRes.ads.length > 0 || twProbeRes.error || !twProbeRes.reachedEnd) {
+                  probeRes = twProbeRes;
+                }
+              }
 
               if (probeRes.authExpired) {
                 if ((Number(pageRec.last_active_ad_count) || 0) > 0) {
@@ -1072,8 +1120,10 @@ export async function runPipeline(config, options = {}) {
                   `  [Auth-AutoDetect] 已自動偵測受限粉專 ${pageRec.page_id} (${pageRec.page_name || 'unnamed'}) 並標記 requires_auth=true（抓回 ${probeRes.ads.length} 筆）`,
                 );
                 result = probeRes;
-              } else if (!probeRes.error) {
+              } else if (!probeRes.error && probeRes.reachedEnd) {
                 updatedPageRec.last_auth_probe_at = formatTaipeiISO();
+                result = probeRes;
+              } else if (probeRes.error || !probeRes.reachedEnd) {
                 result = probeRes;
               }
             }
