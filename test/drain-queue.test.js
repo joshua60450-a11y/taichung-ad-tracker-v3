@@ -603,4 +603,53 @@ describe('Zero-dep AI errors & queue drain suite', () => {
       assert.equal(res.pass, true, `Expected prefilterAd to allow "${ad.page_name}", got ${res.reason}: ${res.details}`);
     }
   });
+
+  it('processPendingQueue wakes up a tracked page stuck at last_active_ad_count=0 when an active ad is approved', async () => {
+    const { tmpDir, stateStore, mediaStore, quietLogger } = makeTempEnv();
+
+    stateStore.savePages({
+      pages: {
+        '375790539845148': {
+          page_id: '375790539845148',
+          page_name: '長虹天韻 全新落成',
+          category: 'taichung_project',
+          district: '梧棲區',
+          zone: '台中港市鎮中心',
+          last_crawled_at: '2026-12-28T11:13:35+08:00',
+          last_reached_end: true,
+          last_active_ad_count: 0,
+        },
+      },
+    });
+    stateStore.savePending({
+      items: {
+        ch_active_1: {
+          ad_archive_id: 'ch_active_1',
+          page_id: '375790539845148',
+          page_name: '長虹天韻 全新落成',
+          status: 'active',
+          body: '台中梧棲區全新成屋 04-2645-9888',
+          discovery_track: 'track_c_radar',
+          queued_at: '2026-12-28T17:50:00+08:00',
+        },
+      },
+    });
+
+    const stats = await processPendingQueue({
+      stateStore,
+      mediaStore,
+      auditor: { auditAd: async (ad) => makeApprovalResult(ad, { project_name: '長虹天韻', district: '梧棲區' }) },
+      maxPerRun: 5,
+      delayMs: 0,
+      logger: quietLogger,
+    });
+
+    assert.equal(stats.approved, 1);
+    const updatedPage = stateStore.loadPages().pages['375790539845148'];
+    assert.equal(updatedPage.last_active_ad_count, 1);
+    assert.equal(updatedPage.last_reached_end, false);
+
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
 });
+

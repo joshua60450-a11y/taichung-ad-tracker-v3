@@ -64,6 +64,7 @@ export function buildAdLibraryUrl({
     media_type: 'all',
   });
   if (pageId) {
+    params.set('is_targeted_country', 'false');
     params.set('view_all_page_id', String(pageId));
     params.set('search_type', 'page');
   } else if (query) {
@@ -202,6 +203,8 @@ export async function crawlAdLibraryTarget(
   let rateLimitCode = null;
   let rateLimitError = null;
   let lastCriticalGraphqlError = null;
+  let sawGraphqlHttpError = false;
+  let lastGraphqlHttpError = null;
   let sawValidSearchConnection = false;
   let expectedTotalCount = null;
   let lastGraphqlAt = Date.now();
@@ -273,7 +276,11 @@ export async function crawlAdLibraryTarget(
           rateLimitError = 'HTTP 429 from /api/graphql';
           return;
         }
-        if (response.status() >= 400) return;
+        if (response.status() >= 400) {
+          sawGraphqlHttpError = true;
+          lastGraphqlHttpError = `HTTP ${response.status()} from /api/graphql`;
+          return;
+        }
 
         const text = await response.text();
         const gqlErr = detectGraphQLRateLimitOrError(text);
@@ -395,8 +402,17 @@ export async function crawlAdLibraryTarget(
       };
     }
 
+    const hasZeroCountMismatch =
+      expectedTotalCount !== null && expectedTotalCount > 0 && capturedById.size === 0;
+
     // SSR fast-path: single-page or 0-ad results already confirmed complete by SSR!
-    if (sawValidSearchConnection && hasNextPageSignal === false && !sawRateLimit) {
+    if (
+      sawValidSearchConnection &&
+      hasNextPageSignal === false &&
+      !sawRateLimit &&
+      !sawGraphqlHttpError &&
+      !hasZeroCountMismatch
+    ) {
       return {
         ads: Array.from(capturedById.values()),
         reachedEnd: true,
@@ -439,13 +455,16 @@ export async function crawlAdLibraryTarget(
         };
       }, END_OF_RESULTS_SELECTORS_AND_TEXT);
 
-      if (pageState.hasEndMarker && !pageState.hasSpinner) {
+      const zeroMismatchNow =
+        expectedTotalCount !== null && expectedTotalCount > 0 && capturedById.size === 0;
+
+      if (pageState.hasEndMarker && !pageState.hasSpinner && !zeroMismatchNow && !(sawGraphqlHttpError && capturedById.size === 0)) {
         reachedEnd = true;
         endReason = 'end_marker_detected';
         break;
       }
 
-      if (hasNextPageSignal === false && !pageState.hasSpinner) {
+      if (hasNextPageSignal === false && !pageState.hasSpinner && !zeroMismatchNow && !(sawGraphqlHttpError && capturedById.size === 0)) {
         await page.waitForTimeout(250);
         await flushPendingResponses();
         if (sawRateLimit) {
@@ -454,7 +473,9 @@ export async function crawlAdLibraryTarget(
           error = rateLimitError || 'Meta Ad Library rate limit exceeded';
           break;
         }
-        if (hasNextPageSignal === false) {
+        const zeroMismatchAfterWait =
+          expectedTotalCount !== null && expectedTotalCount > 0 && capturedById.size === 0;
+        if (hasNextPageSignal === false && !zeroMismatchAfterWait && !(sawGraphqlHttpError && capturedById.size === 0)) {
           reachedEnd = true;
           endReason = 'graphql_has_next_page_false';
           break;
@@ -507,6 +528,8 @@ export async function crawlAdLibraryTarget(
               blockTexts: RATE_LIMIT_OR_BLOCK_SIGNALS,
             },
           );
+          const zeroMismatchFinal =
+            expectedTotalCount !== null && expectedTotalCount > 0 && capturedById.size === 0;
           if (
             sawRateLimit ||
             finalCheck.hasHardBlock ||
@@ -519,12 +542,26 @@ export async function crawlAdLibraryTarget(
           } else if (finalCheck.hasSpinner) {
             reachedEnd = false;
             endReason = 'spinner_stuck';
+          } else if (sawGraphqlHttpError && capturedById.size === 0) {
+            reachedEnd = false;
+            endReason = 'graphql_http_error';
+            error = lastGraphqlHttpError || 'GraphQL returned HTTP error with 0 ads captured';
+          } else if (zeroMismatchFinal) {
+            reachedEnd = false;
+            endReason = 'expected_count_mismatch';
+            error = `Meta reported count=${expectedTotalCount} but 0 ads were parsed`;
           } else if (hasNextPageSignal === true && !finalCheck.hasEndMarker) {
             reachedEnd = false;
             endReason = 'pagination_stalled';
             error =
               lastCriticalGraphqlError ||
               'Pagination stalled while Meta still reported has_next_page=true';
+          } else if (!sawValidSearchConnection && capturedById.size === 0 && !finalCheck.hasEndMarker) {
+            reachedEnd = false;
+            endReason = 'search_connection_missing';
+            error =
+              lastCriticalGraphqlError ||
+              'No valid Ad Library search connection or end marker observed';
           } else {
             reachedEnd = true;
             endReason = finalCheck.hasEndMarker ? 'end_marker_detected' : 'scroll_stabilized';
@@ -540,9 +577,17 @@ export async function crawlAdLibraryTarget(
 
     if (!reachedEnd && endReason === 'incomplete') {
       await flushPendingResponses();
+      const zeroMismatchPost =
+        expectedTotalCount !== null && expectedTotalCount > 0 && capturedById.size === 0;
       if (sawRateLimit) {
         endReason = 'rate_limited';
         error = rateLimitError || 'Meta Ad Library rate limit exceeded';
+      } else if (sawGraphqlHttpError && capturedById.size === 0) {
+        endReason = 'graphql_http_error';
+        error = lastGraphqlHttpError || 'GraphQL returned HTTP error with 0 ads captured';
+      } else if (zeroMismatchPost) {
+        endReason = 'expected_count_mismatch';
+        error = `Meta reported count=${expectedTotalCount} but 0 ads were parsed`;
       } else if (hasNextPageSignal === false) {
         const hasSpinner = await page.evaluate(() =>
           Boolean(
