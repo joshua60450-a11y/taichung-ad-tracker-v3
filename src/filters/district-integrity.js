@@ -1,5 +1,11 @@
 import { TAICHUNG_DISTRICTS, VALID_DISTRICT_VALUES } from '../config/constants.js';
 import { formatTaipeiISO } from '../utils/time.js';
+import {
+  ALLOWED_SALES_AGENCIES_RE,
+  PAGE_NAME_BROKER_RE,
+  PERSONAL_BROKER_LICENSE_RE,
+  isPureCommercialLeasingCopy,
+} from './prefilter.js';
 
 /**
  * Normalizes project names for exact alias matching without whitespace/punctuation noise.
@@ -18,7 +24,7 @@ export function normalizeProjectKey(value) {
  *
  * NOTE: Only assign `pageIds` when the Facebook page is strictly dedicated to that
  * single project (NEVER assign multi-project developer/agency pageIds like 寶輝建設,
- * 陸府建設, 同興協記建設, 海悅廣告, 樂居, etc.).
+ * 陸府建設, 同興協記建設, 海悅廣告, 樂居, 日興建設機構, 鈺陞建設, etc.).
  */
 export const VERIFIED_PROJECT_DISTRICTS = Object.freeze([
   {
@@ -147,7 +153,7 @@ export const VERIFIED_PROJECT_DISTRICTS = Object.freeze([
   {
     canonicalName: '中山大道',
     district: '清水區',
-    matchNames: ['中山大道', '御墅松韻'],
+    matchNames: ['中山大道', '御墅松韻', '御墅系列－中山大道', '御墅系列-中山大道'],
     reason: '基地位於清水區中山路近三田路',
   },
   {
@@ -192,6 +198,88 @@ export const VERIFIED_PROJECT_DISTRICTS = Object.freeze([
     pageIds: ['105627322382596'],
     reason: '基地位於北屯區十四期重劃區，補齊全區/未指定廣告',
   },
+  {
+    canonicalName: '川平蘊川',
+    district: '梧棲區',
+    matchNames: ['川平蘊川'],
+    pageIds: ['1431664510039614'],
+    reason: '基地位於梧棲區中華路一段782巷；文案借名沙鹿車站生活圈',
+  },
+  {
+    canonicalName: '富宇富嶼',
+    district: '梧棲區',
+    matchNames: ['富宇富嶼'],
+    pageIds: ['260305260501112'],
+    reason: '基地位於梧棲區興農路；文案主打沙鹿站前商圈',
+  },
+  {
+    canonicalName: '德光捷境莊園',
+    district: '梧棲區',
+    matchNames: ['德光捷境莊園'],
+    pageIds: ['1107002712487544'],
+    reason: '基地位於梧棲區光明東街；接待中心位於沙鹿區',
+  },
+  {
+    canonicalName: '佳鋐首耀',
+    district: '梧棲區',
+    matchNames: ['佳鋐首耀'],
+    pageIds: ['1427558207115170'],
+    reason: '基地位於梧棲區中華路二段155號；粉專命名借用沙鹿站前',
+  },
+  {
+    canonicalName: '茂洋馥域',
+    district: '龍井區',
+    matchNames: ['茂洋馥域', '茂洋莊園級', '茂洋莊園級地標', '地標級莊園計畫'],
+    pageIds: ['1272277702637419'],
+    reason: '基地位於龍井區祥瑞街86巷（1610坪）；接待會館位於沙鹿區沙田路×天仁街',
+  },
+  {
+    canonicalName: '富騰漾HOUSE',
+    district: '龍井區',
+    matchNames: ['富騰漾HOUSE', '漾HOUSE', '漾.HOUSE'],
+    pageIds: ['448651958334291'],
+    reason: '基地位於龍井區龍山街（龍山段183地號）；銷售中心設於沙鹿區屏西路290號',
+  },
+  {
+    canonicalName: '御墅微風',
+    district: '龍井區',
+    matchNames: ['御墅微風'],
+    pageIds: ['1259191573935735'],
+    reason: '基地位於龍井區中社路（中社段1450地號）；文案主打新光田特區',
+  },
+  {
+    canonicalName: '富宇大地',
+    district: '龍井區',
+    matchNames: ['富宇大地'],
+    pageIds: ['100481699035850'],
+    reason: '基地位於龍井區龍社路；文案主打新光田特區／沙鹿商圈',
+  },
+  {
+    canonicalName: '大樁雍容',
+    district: '龍井區',
+    matchNames: ['大樁雍容'],
+    pageIds: ['704051996132459'],
+    reason: '基地位於龍井區沙田路六段東巷；文案主打新光田特區',
+  },
+  {
+    canonicalName: '歐樂居',
+    district: '清水區',
+    matchNames: ['歐樂居'],
+    pageIds: ['270200122835501'],
+    reason: '基地位於清水區神清路（東山段1168地號）；文案主打台中機場門戶特區',
+  },
+  {
+    canonicalName: '日興中港御園Ⅱ',
+    district: '西屯區',
+    matchNames: ['日興中港御園Ⅱ', '日興中港御園II', '日興中港御園2'],
+    reason: '基地位於西屯區安和三街（單元一重劃區）',
+  },
+  {
+    canonicalName: '鈺陞市政苑',
+    district: '西屯區',
+    matchNames: ['鈺陞市政苑'],
+    reason: '基地位於西屯區市政路；接待會館位於南屯區楓樹東街521號',
+  },
 ]);
 
 /**
@@ -217,6 +305,12 @@ export const ZONE_TYPO_FIXES = Object.freeze([
     district: '霧峰區',
     replaceIfMatches: /14期重劃區|十四期重劃區/,
     to: '中正路商圈',
+  },
+  {
+    matchNames: ['誠居臻綻'],
+    district: '清水區',
+    replaceIfMatches: /后科生活圈/,
+    to: '清水生活圈',
   },
 ]);
 
@@ -260,7 +354,31 @@ export const VERIFIED_OUTSIDE_TAICHUNG_PROJECTS = Object.freeze([
     matchTerms: ['寶石敦岳', '寶石3寶石敦岳'],
     details: '新北市三重區重新路五段（非台中市建案）',
   },
+  {
+    canonicalName: '鎮源寧境二期',
+    matchTerms: ['新庄子商圈社區型透天案', '寧境二期'],
+    pageIds: ['108556828133810'],
+    details: '新竹縣新豐鄉振興街67巷19號／新庄子生活圈（鎮源建設，非台中市建案）',
+  },
 ]);
+
+/**
+ * Known non-project / personal-broker / pure-leasing / outside-Taichung pages that must be
+ * downgraded to `rejected` and purged from `web/data/ads.json`.
+ */
+export const KNOWN_REJECTED_PAGE_IDS = new Set([
+  '105155568812472', // 專營台中〡曾小語房地產 (personal resale agent)
+  '110759298598492', // 幸福地產安定您心 (personal resale agent)
+  '102575408767369', // 蝦爸私房室 (KOL commentary essay)
+  '809206472266175', // 富旺F Plaza森活廣場 台中高鐵站前 (mall tenant leasing)
+  '113135084697819', // STARUP台中國際新創商辦 (pure office rental)
+  '108556828133810', // 鎮源建設有限公司 (Hsinchu Xinfeng 寧境二期)
+]);
+
+/**
+ * Portal self-promotion aggregator ads (does NOT reject the multi_city_developer portal page itself).
+ */
+export const PORTAL_SELF_PROMO_RE = /^(?:房地王(?:平台)?(?:台中)?(?:建案聚合|聚合建案|新案總覽))$/i;
 
 /**
  * Known local multi-project developer/agency/media pages that must never inherit
@@ -300,6 +418,7 @@ export const KNOWN_MULTI_PROJECT_PAGE_IDS = new Set([
 export const STRICT_ZONE_DISTRICT_RULES = Object.freeze([
   { re: /(?:十四期|14期)(?:重劃區)?/, allowed: ['北屯區'], label: '十四期重劃區' },
   { re: /(?:機捷特區|單元十二|單元12|單元十三|單元13|廍子|太原市醫)/, allowed: ['北屯區'], label: '北屯專屬重劃區' },
+  { re: /單元[一1](?!\d)/, allowed: ['西屯區'], label: '單元一重劃區' },
   { re: /(?:單元三|單元3|單元四|單元4|單元五|單元5|八期重劃區|8期重劃區)/, allowed: ['南屯區'], label: '南屯專屬重劃區' },
   { re: /(?:十二期|12期)(?:重劃區)?/, allowed: ['西屯區'], label: '十二期重劃區' },
   { re: /(?:十三期|13期)(?:重劃區)?/, allowed: ['南屯區', '南區'], label: '十三期重劃區' },
@@ -307,6 +426,9 @@ export const STRICT_ZONE_DISTRICT_RULES = Object.freeze([
   { re: /水湳經貿園區/, allowed: ['西屯區', '北屯區'], label: '水湳經貿園區' },
   { re: /烏日高鐵特區/, allowed: ['烏日區'], label: '烏日高鐵特區' },
 ]);
+
+const PROJECT_DISTRICT_PREFIX_RE =
+  /^(北屯|西屯|南屯|太平|大里|霧峰|烏日|豐原|后里|石岡|東勢|和平|新社|潭子|大雅|神岡|大肚|沙鹿|龍井|梧棲|清水|大甲|外埔)(?:區)?/;
 
 const LOOSE_ZONE_QUALIFIER_RE = /生活圈|近|鄰|旁|轉個彎|跨/;
 const RECEPTION_CLAUSE_RE = /(?:接待會館|接待中心|賞屋中心|賞屋會館|禮賓會館|行銷中心|總部)/;
@@ -348,9 +470,13 @@ export function isGenericProjectName(name) {
  * Checks whether an ad matches a verified outside-Taichung leaked project.
  */
 export function matchVerifiedOutsideTaichungProject(ad) {
+  const pageId = String(ad?.page_id || '').trim();
   const projKey = normalizeProjectKey(ad?.project_name || '');
   const bodyKey = normalizeProjectKey(`${ad?.body || ''} ${ad?.link_title || ''}`);
   for (const entry of VERIFIED_OUTSIDE_TAICHUNG_PROJECTS) {
+    if (pageId && (entry.pageIds || []).map(String).includes(pageId)) {
+      return entry;
+    }
     for (const term of entry.matchTerms || []) {
       const termKey = normalizeProjectKey(term);
       if (!termKey) continue;
@@ -359,6 +485,66 @@ export function matchVerifiedOutsideTaichungProject(ad) {
       }
     }
   }
+  return null;
+}
+
+/**
+ * Detects published-ad gatekeeper violations that daily audit and publish guards must block:
+ * rejected pages, personal resale brokers, individual agent registration numbers, pure
+ * commercial mall/office leasing, and portal self-promo aggregator ads.
+ */
+export function matchPublishedGatekeeperViolation(ad, pagesMap = {}) {
+  const pageId = String(ad?.page_id || '').trim();
+  const pageName = String(ad?.page_name || '').trim();
+  const pageRec = pageId ? pagesMap?.[pageId] : null;
+  if (pageRec?.category === 'rejected' || (pageId && KNOWN_REJECTED_PAGE_IDS.has(pageId))) {
+    return {
+      reason: 'rejected_page',
+      details: `Page ${pageId || '(unknown)'} (${pageRec?.page_name || pageName}) is rejected`,
+    };
+  }
+
+  const isAllowed =
+    ALLOWED_SALES_AGENCIES_RE.test(pageName) || /信義代銷/.test(pageName);
+  if (pageName && !isAllowed && PAGE_NAME_BROKER_RE.test(pageName)) {
+    const match = pageName.match(PAGE_NAME_BROKER_RE);
+    return {
+      reason: 'resale_broker_chain',
+      details: `page_name "${pageName}" matched broker/non-project pattern "${match?.[0] || ''}"`,
+    };
+  }
+
+  const copyText = [
+    ad?.body,
+    ad?.link_title,
+    ad?.link_caption,
+    ad?.link_description,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  if (copyText && PERSONAL_BROKER_LICENSE_RE.test(copyText)) {
+    return {
+      reason: 'resale_property',
+      details: 'Matched individual real-estate agent registration number ((NNN)登字第...號)',
+    };
+  }
+
+  if (copyText && isPureCommercialLeasingCopy(copyText)) {
+    return {
+      reason: 'non_real_estate_leasing',
+      details: 'Matched pure commercial mall/office leasing copy without residential/building sale intent',
+    };
+  }
+
+  const projName = String(ad?.project_name || '').trim();
+  if (projName && PORTAL_SELF_PROMO_RE.test(projName)) {
+    return {
+      reason: 'non_real_estate_portal_promo',
+      details: `Matched portal self-promotion aggregator ad "${projName}"`,
+    };
+  }
+
   return null;
 }
 
@@ -480,6 +666,19 @@ export function reconcileAdDistrict(ad) {
     }
   }
 
+  // Targeted project_name contradiction fix (e.g. ad 1714880770286751 stamped 豐原精選新案 for 北屯好市多案)
+  if (
+    String(nextAd.ad_archive_id || '') === '1714880770286751' ||
+    (nextAd.project_name === '豐原精選新案' &&
+      nextAd.district === '北屯區' &&
+      /北屯/.test(nextAd.body || ''))
+  ) {
+    applyPatch(
+      { project_name: '北屯好市多新案' },
+      `project_name "${nextAd.project_name}" -> "北屯好市多新案" (contradicted 北屯區 copy)`,
+    );
+  }
+
   return {
     blocked: false,
     changed: changes.length > 0,
@@ -498,7 +697,7 @@ function getUnanimousConcreteDistrict(list) {
 }
 
 /**
- * Full-dataset district integrity audit and optional auto-remediation (`--fix`).
+ * Full-dataset district & gatekeeper integrity audit and optional auto-remediation (`--fix`).
  */
 export function auditAndFixDistrictIntegrity({ ads = [], pagesState = { pages: {} }, rejectedState = { rejected: {} }, fix = false } = {}) {
   const nowIso = formatTaipeiISO();
@@ -506,12 +705,33 @@ export function auditAndFixDistrictIntegrity({ ads = [], pagesState = { pages: {
   let adsChanged = false;
   let pagesChanged = false;
   let rejectedChanged = false;
-  let purgedAds = 0;
+  let purgedOutsideTaichung = 0;
+  let purgedGatekeeperAds = 0;
+  let downgradedPages = 0;
   let fixedAds = 0;
   let fixedPages = 0;
 
   if (fix) {
-    // 1. Reconcile verified outside-Taichung leaks, verified overrides, explicit site addresses, and zone typos
+    // 0. Downgrade known rejected/broker/leasing/outside-Taichung pages BEFORE purging ads
+    for (const [pid, pageRec] of Object.entries(pagesState?.pages || {})) {
+      if (!pageRec || typeof pageRec !== 'object' || pageRec.category === 'rejected') continue;
+      const pName = String(pageRec.page_name || '').trim();
+      const isAllowed =
+        ALLOWED_SALES_AGENCIES_RE.test(pName) || /信義代銷/.test(pName);
+      const isBrokerName = Boolean(pName) && !isAllowed && PAGE_NAME_BROKER_RE.test(pName);
+      if (KNOWN_REJECTED_PAGE_IDS.has(String(pid)) || isBrokerName) {
+        pageRec.category = 'rejected';
+        pageRec.updated_at = nowIso;
+        pagesChanged = true;
+        downgradedPages += 1;
+        fixedPages += 1;
+      }
+    }
+
+    // 1. Reconcile verified outside-Taichung leaks, gatekeeper violations (rejected pages / broker /
+    //    personal agent license / pure leasing / portal promo), verified overrides, explicit site
+    //    addresses, and zone typos.
+    const pagesMap = pagesState?.pages || {};
     const keptAds = [];
     for (const ad of workingAds) {
       const result = reconcileAdDistrict(ad);
@@ -530,9 +750,30 @@ export function auditAndFixDistrictIntegrity({ ads = [], pagesState = { pages: {
           rejectedChanged = true;
         }
         adsChanged = true;
-        purgedAds += 1;
+        purgedOutsideTaichung += 1;
         continue;
       }
+
+      const violation = matchPublishedGatekeeperViolation(result.ad, pagesMap);
+      if (violation) {
+        const adId = String(ad.ad_archive_id || '');
+        if (adId && rejectedState?.rejected) {
+          rejectedState.rejected[adId] = {
+            ad_archive_id: adId,
+            reason: violation.reason,
+            details: violation.details,
+            page_id: String(ad.page_id || ''),
+            page_name: ad.page_name || '',
+            source: 'published_gatekeeper_audit',
+            rejected_at: nowIso,
+          };
+          rejectedChanged = true;
+        }
+        adsChanged = true;
+        purgedGatekeeperAds += 1;
+        continue;
+      }
+
       if (result.changed) {
         adsChanged = true;
         fixedAds += 1;
@@ -629,12 +870,21 @@ export function auditAndFixDistrictIntegrity({ ads = [], pagesState = { pages: {
   const warnings = [];
   const projectDistCounts = new Map();
   const projectCanonicalName = new Map();
+  const pagesMap = pagesState?.pages || {};
 
   for (const ad of workingAds) {
     const adId = ad.ad_archive_id || '(unknown)';
     const outsideMatch = matchVerifiedOutsideTaichungProject(ad);
     if (outsideMatch) {
       hardIssues.push(`Ad ${adId} is verified outside-Taichung project "${outsideMatch.canonicalName}" (${outsideMatch.details})`);
+      continue;
+    }
+
+    const violation = matchPublishedGatekeeperViolation(ad, pagesMap);
+    if (violation) {
+      hardIssues.push(
+        `Ad ${adId} (${ad.project_name || ad.page_name || 'unnamed'}) failed gatekeeper [${violation.reason}]: ${violation.details}`,
+      );
       continue;
     }
 
@@ -649,6 +899,18 @@ export function auditAndFixDistrictIntegrity({ ads = [], pagesState = { pages: {
     if (!verifiedRule && explicitDistrict && ad.district !== explicitDistrict) {
       hardIssues.push(
         `Ad ${adId} (${ad.project_name || ad.page_name || 'unnamed'}) district "${ad.district}" contradicts explicit site address "${explicitDistrict}"`,
+      );
+    }
+
+    const prefixMatch = String(ad.project_name || '').trim().match(PROJECT_DISTRICT_PREFIX_RE);
+    if (
+      prefixMatch &&
+      ad.district &&
+      ad.district !== '全區/未指定' &&
+      `${prefixMatch[1]}區` !== ad.district
+    ) {
+      hardIssues.push(
+        `Ad ${adId} project_name "${ad.project_name}" implies "${prefixMatch[1]}區" but district is "${ad.district}"`,
       );
     }
 
@@ -714,7 +976,10 @@ export function auditAndFixDistrictIntegrity({ ads = [], pagesState = { pages: {
     adsChanged,
     pagesChanged,
     rejectedChanged,
-    purgedAds,
+    purgedAds: purgedOutsideTaichung + purgedGatekeeperAds,
+    purgedOutsideTaichung,
+    purgedGatekeeperAds,
+    downgradedPages,
     fixedAds,
     fixedPages,
     hardIssues,

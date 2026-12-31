@@ -1,7 +1,7 @@
 {
   "version": "3.0.0",
   "timezone": "Asia/Taipei",
-  "last_updated": "2026-12-31T17:09:50+08:00",
+  "last_updated": "2026-12-31T17:36:15+08:00",
   "media_storage_mode": "local",
   "fb_auth_mode": "gated_only",
   "gemini_models": {
@@ -9,20 +9,20 @@
     "fallback": "gemini-3.1-flash-lite"
   },
   "counts": {
-    "total_ads": 5761,
-    "active_ads": 1882,
-    "ended_ads": 3879,
-    "active_variants": 4793,
-    "unique_projects": 658,
+    "total_ads": 5740,
+    "active_ads": 1868,
+    "ended_ads": 3872,
+    "active_variants": 4775,
+    "unique_projects": 643,
     "pending_queue": 0,
-    "rejected_ads_forever": 14241,
+    "rejected_ads_forever": 14262,
     "pages": {
-      "taichung_project": 446,
+      "taichung_project": 440,
       "multi_city_developer": 13,
       "manual_watchlist": 1,
-      "rejected": 4,
+      "rejected": 10,
       "requires_auth": 0,
-      "total_tracked": 460
+      "total_tracked": 454
     }
   },
   "pending_pages": [],
@@ -59,7 +59,7 @@
     }
   },
   "audit_summary": {
-    "audited_at": "2026-12-31T17:09:50+08:00",
+    "audited_at": "2026-12-31T17:36:15+08:00",
     "moi_bound": 34,
     "moi_total": 74,
     "moi_coverage_pct": 46,

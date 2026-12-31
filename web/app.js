@@ -1749,6 +1749,9 @@ function renderCharts() {
       .map((ad, idx) => {
         const projName = ad.project_name || ad.page_name || '未命名建案';
         const projUrl = buildProjectShareUrl(projName, ad.page_id);
+        const endedBadge = ad.status === 'ended'
+          ? '<span class="top-item__ended-badge">已下架</span>'
+          : '';
         return `
           <li class="top-item">
             <div class="top-item__left">
@@ -1759,7 +1762,7 @@ function renderCharts() {
                   class="top-item__project js-project-link"
                   data-project="${escapeHtml(projName)}"
                   data-page-id="${escapeHtml(ad.page_id || '')}"
-                >${escapeHtml(projName)}</a>
+                >${escapeHtml(projName)}${endedBadge}</a>
                 <span class="top-item__sub">${escapeHtml(ad.district || '')} · ${escapeHtml(ad.primary_appeal || '')} · 多版本 ×${Math.max(1, Number(ad.collation_count) || 1)}</span>
               </div>
             </div>

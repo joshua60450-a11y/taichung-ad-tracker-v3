@@ -274,7 +274,32 @@ export const TAICHUNG_SITE_EVIDENCE_RE = new RegExp(
 /**
  * Individual broker / portal page_name markers (evaluated ONLY on `page_name`, never `body`).
  */
-export const PAGE_NAME_BROKER_RE = /房仲|仲介|店長|591房屋交易網|賣房|那一間房|擇居誌|永慶|住商|中信房屋|台灣房屋|信義全球資產|大台中地產網|找好房/i;
+export const PAGE_NAME_BROKER_RE = /房仲|仲介|店長|591房屋交易網|賣房|那一間房|擇居誌|永慶|住商|中信房屋|台灣房屋|信義全球資產|大台中地產網|找好房|專營[^\n]{0,8}房地產|曾小語|幸福地產安定您心|蝦爸私房室|森活廣場/i;
+
+/**
+ * Pure commercial mall / office leasing copy (zero false positives on residential/building sales).
+ */
+export const PURE_COMMERCIAL_LEASING_RE =
+  /(?:商辦招租|火熱招商中|盛大招商|招商不限業種|複合式商場.{0,20}招商)/i;
+
+/**
+ * Individual real-estate agent registration number ((NNN)登字第XXXXXX號).
+ * NOTE: Deliberately does NOT match corporate brokerage agency licenses (經紀字第) used by
+ * legitimate primary sales agencies.
+ */
+export const PERSONAL_BROKER_LICENSE_RE = /[（(]\s*\d{2,3}\s*[）)]\s*登字第\d+號/;
+
+/**
+ * Returns true when ad copy is pure commercial mall/office leasing with no sale/presale intent.
+ */
+export function isPureCommercialLeasingCopy(copyText) {
+  const text = String(copyText || '');
+  if (!text) return false;
+  return (
+    PURE_COMMERCIAL_LEASING_RE.test(text) &&
+    !/預售|新成屋|建案|買房|賞屋|總價|首付/i.test(text)
+  );
+}
 
 /**
  * Broad zero-false-positive real-estate / housing relevance pattern (verified 0/677 false kills
@@ -406,7 +431,7 @@ export function prefilterAd(ad, { pageCategory = null, discoveryTrack = null } =
         signals,
       };
     }
-    if (pageCategory !== 'taichung_project' && !signals.isAllowedAgency && pageName) {
+    if (!signals.isAllowedAgency && pageName) {
       const pageBroker = pageName.match(PAGE_NAME_BROKER_RE);
       if (pageBroker) {
         return {
@@ -453,8 +478,26 @@ export function prefilterAd(ad, { pageCategory = null, discoveryTrack = null } =
     };
   }
 
-  // 4. Individual resale / secondary-market home signals
-  //    Skip for verified `taichung_project` pages unless explicit resale signal appears
+  // 4. Individual resale / secondary-market home signals & pure commercial leasing
+  //    Personal agent registration ((NNN)登字第...) and pure commercial mall/office leasing
+  //    are enforced even on previously promoted `taichung_project` pages.
+  if (allCopyText && PERSONAL_BROKER_LICENSE_RE.test(allCopyText)) {
+    return {
+      pass: false,
+      reason: 'resale_property',
+      details: 'Matched individual real-estate agent registration number ((NNN)登字第...號)',
+      signals,
+    };
+  }
+  if (isPureCommercialLeasingCopy(allCopyText)) {
+    return {
+      pass: false,
+      reason: 'non_real_estate_leasing',
+      details: 'Matched pure commercial mall/office leasing copy without residential/building sale intent',
+      signals,
+    };
+  }
+  //    Skip broad resale copy checks for verified `taichung_project` pages
   const strongResale = allCopyText.match(RESALE_STRONG_SIGNALS_RE);
   if (strongResale && pageCategory !== 'taichung_project') {
     return {

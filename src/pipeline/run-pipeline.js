@@ -15,6 +15,7 @@ import {
   isAdMissingMedia,
 } from '../cli/heal-media.js';
 import { inspectStorageStateFile, shouldProbeWithAuth } from '../crawler/fb-auth.js';
+import { KNOWN_REJECTED_PAGE_IDS } from '../filters/district-integrity.js';
 import {
   ALLOWED_SALES_AGENCIES_RE,
   PAGE_NAME_BROKER_RE,
@@ -185,7 +186,14 @@ export function reclassifyKnownMultiCityPages(stateStore, logger = console) {
       continue;
     }
     if (pageRec.category !== 'taichung_project') continue;
-    if (isMultiCityDeveloperPage(pageRec.page_name)) {
+    if (KNOWN_REJECTED_PAGE_IDS.has(String(pageRec.page_id || ''))) {
+      pageRec.category = 'rejected';
+      pageRec.updated_at = formatTaipeiISO();
+      changed += 1;
+      logger.log?.(
+        `  [Auto-Classify] Downgraded known rejected page "${pageRec.page_name}" (${pageRec.page_id}) -> rejected`,
+      );
+    } else if (isMultiCityDeveloperPage(pageRec.page_name)) {
       pageRec.category = 'multi_city_developer';
       pageRec.project_name = '';
       pageRec.district = '';

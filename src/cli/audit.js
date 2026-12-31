@@ -111,9 +111,14 @@ export function runCoverageAudit(config, { fix = false } = {}) {
     if (districtAudit.rejectedChanged) {
       stateStore.saveRejectedAds(rejectedState);
     }
-    if (districtAudit.purgedAds > 0 || districtAudit.fixedAds > 0 || districtAudit.fixedPages > 0) {
+    if (
+      districtAudit.purgedAds > 0 ||
+      districtAudit.fixedAds > 0 ||
+      districtAudit.fixedPages > 0 ||
+      districtAudit.downgradedPages > 0
+    ) {
       console.log(
-        `  [District-Fix] purgedOutsideTaichung=${districtAudit.purgedAds} fixedAds=${districtAudit.fixedAds} syncedPages=${districtAudit.fixedPages}`,
+        `  [District-Fix] purgedOutsideTaichung=${districtAudit.purgedOutsideTaichung ?? districtAudit.purgedAds} purgedGatekeeper=${districtAudit.purgedGatekeeperAds || 0} fixedAds=${districtAudit.fixedAds} syncedPages=${districtAudit.fixedPages} downgradedPages=${districtAudit.downgradedPages || 0}`,
       );
     }
   } else {
@@ -152,6 +157,23 @@ export function runCoverageAudit(config, { fix = false } = {}) {
     }
     if ((ad.secondary_appeals || []).length > 3) {
       issues.push(`Ad ${ad.ad_archive_id} has > 3 secondary_appeals`);
+    }
+    if (ad.status === 'active') {
+      const pageRec = pagesState.pages?.[String(ad.page_id || '')];
+      if (
+        pageRec &&
+        pageRec.category !== 'rejected' &&
+        pageRec.last_reached_end === true &&
+        pageRec.last_crawled_at &&
+        ad.last_seen_at
+      ) {
+        const diffDays = (Date.parse(pageRec.last_crawled_at) - Date.parse(ad.last_seen_at)) / 86400000;
+        if (diffDays > 7) {
+          issues.push(
+            `Ad ${ad.ad_archive_id} (${ad.project_name || ad.page_name}) is still active ${diffDays.toFixed(1)}d behind reachedEnd crawl (${pageRec.last_crawled_at})`,
+          );
+        }
+      }
     }
     for (const img of ad.images || []) {
       if (img.startsWith('media/')) {
@@ -228,7 +250,9 @@ export function runCoverageAudit(config, { fix = false } = {}) {
       zero_districts: zeroDistricts,
     },
     district_audit: {
-      purged_outside_taichung: districtAudit.purgedAds,
+      purged_outside_taichung: districtAudit.purgedOutsideTaichung ?? districtAudit.purgedAds,
+      purged_gatekeeper_ads: districtAudit.purgedGatekeeperAds || 0,
+      downgraded_pages: districtAudit.downgradedPages || 0,
       fixed_ads: districtAudit.fixedAds,
       fixed_pages: districtAudit.fixedPages,
       hard_issue_count: districtAudit.hardIssues.length,
@@ -309,7 +333,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   );
   console.log('\n[行政區一致性與地理把關檢查]');
   console.log(
-    `  已修正廣告：${report.district_audit.fixed_ads} 筆 | 清除外縣市漏網：${report.district_audit.purged_outside_taichung} 筆 | 同步粉專：${report.district_audit.fixed_pages} 個`,
+    `  已修正廣告：${report.district_audit.fixed_ads} 筆 | 清除外縣市漏網：${report.district_audit.purged_outside_taichung} 筆 | 清除不符資格/仲介/招商漏網：${report.district_audit.purged_gatekeeper_ads} 筆 | 降級粉專：${report.district_audit.downgraded_pages} 個 | 同步粉專：${report.district_audit.fixed_pages} 個`,
   );
   console.log(
     `  硬性異常：${report.district_audit.hard_issue_count} 項 | 風險提醒：${report.district_audit.warning_count} 項`,

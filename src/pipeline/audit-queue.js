@@ -2,6 +2,7 @@ import { QuotaExhaustedError } from '../ai/errors.js';
 import { learnDeveloperToRoster } from '../discovery/track-b-developers.js';
 import {
   isGenericProjectName,
+  matchPublishedGatekeeperViolation,
   normalizeProjectKey,
   reconcileAdDistrict,
 } from '../filters/district-integrity.js';
@@ -485,6 +486,30 @@ export async function processPendingQueue({
           logger.log?.(
             `  [District-Guard] Adjusted ad ${adId}: ${reconciled.changes.join('; ')}`,
           );
+        }
+
+        const gatekeeperViolation = matchPublishedGatekeeperViolation(
+          reconciled.ad,
+          pagesState.pages || {},
+        );
+        if (gatekeeperViolation) {
+          stateStore.markAdPermanentlyRejected(adId, {
+            reason: gatekeeperViolation.reason,
+            details: gatekeeperViolation.details,
+            pageId: item.page_id,
+            pageName: item.page_name || '',
+            source: 'published_gatekeeper_guard',
+          });
+          rejectedState.rejected[adId] = { ad_archive_id: adId };
+          delete pendingState.items[adId];
+          mediaStore.cleanupAdCache(adId);
+          stats.rejected += 1;
+          logger.log?.(
+            `  [Gatekeeper-Guard] Blocked ad ${adId} (${reconciled.ad.project_name || item.page_name}): ${gatekeeperViolation.reason} — ${gatekeeperViolation.details}`,
+          );
+          stateStore.savePending(pendingState);
+          pendingDirty = false;
+          continue;
         }
 
         // Publish media to R2 or local web/media/

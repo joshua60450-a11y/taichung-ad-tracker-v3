@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-31T17:09:37+08:00",
+  "updated_at": "2026-12-31T17:36:13+08:00",
   "rejected": {
     "2678894099238746": {
       "ad_archive_id": "2678894099238746",
@@ -128170,6 +128170,195 @@
       "page_name": "海悅廣告 Hiyes.tw",
       "source": "district_integrity_audit",
       "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1797626118253709": {
+      "ad_archive_id": "1797626118253709",
+      "reason": "rejected_page",
+      "details": "Page 321247791062911 (藝臻店長) is rejected",
+      "page_id": "321247791062911",
+      "page_name": "藝臻店長",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "3653134448175434": {
+      "ad_archive_id": "3653134448175434",
+      "reason": "rejected_page",
+      "details": "Page 665190940006550 (仲介帶你看) is rejected",
+      "page_id": "665190940006550",
+      "page_name": "仲介帶你看",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "2038596420163718": {
+      "ad_archive_id": "2038596420163718",
+      "reason": "rejected_page",
+      "details": "Page 105311851663690 (一隅好宅『台中房產擇居誌』) is rejected",
+      "page_id": "105311851663690",
+      "page_name": "一隅好宅『台中房產擇居誌』",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "2442300046541297": {
+      "ad_archive_id": "2442300046541297",
+      "reason": "non_real_estate_portal_promo",
+      "details": "Matched portal self-promotion aggregator ad \"房地王平台聚合建案\"",
+      "page_id": "146471933506",
+      "page_name": "房地王 housetube.tw",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "1452566036846378": {
+      "ad_archive_id": "1452566036846378",
+      "reason": "rejected_page",
+      "details": "Page 321247791062911 (藝臻店長) is rejected",
+      "page_id": "321247791062911",
+      "page_name": "藝臻店長",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "2309331173192435": {
+      "ad_archive_id": "2309331173192435",
+      "reason": "rejected_page",
+      "details": "Page 665190940006550 (仲介帶你看) is rejected",
+      "page_id": "665190940006550",
+      "page_name": "仲介帶你看",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "1557487652514906": {
+      "ad_archive_id": "1557487652514906",
+      "reason": "rejected_page",
+      "details": "Page 809206472266175 (富旺F Plaza森活廣場 台中高鐵站前) is rejected",
+      "page_id": "809206472266175",
+      "page_name": "富旺F Plaza森活廣場 台中高鐵站前",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "1619669623297577": {
+      "ad_archive_id": "1619669623297577",
+      "reason": "rejected_page",
+      "details": "Page 1112401578626622 (安妮姐的那一間房) is rejected",
+      "page_id": "1112401578626622",
+      "page_name": "安妮姐的那一間房",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "894543330348526": {
+      "ad_archive_id": "894543330348526",
+      "reason": "rejected_page",
+      "details": "Page 113135084697819 (STARUP台中國際新創商辦) is rejected",
+      "page_id": "113135084697819",
+      "page_name": "STARUP台中國際新創商辦",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "1399220462123527": {
+      "ad_archive_id": "1399220462123527",
+      "reason": "rejected_page",
+      "details": "Page 809206472266175 (富旺F Plaza森活廣場 台中高鐵站前) is rejected",
+      "page_id": "809206472266175",
+      "page_name": "富旺F Plaza森活廣場 台中高鐵站前",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "1647516463577263": {
+      "ad_archive_id": "1647516463577263",
+      "reason": "rejected_page",
+      "details": "Page 665190940006550 (仲介帶你看) is rejected",
+      "page_id": "665190940006550",
+      "page_name": "仲介帶你看",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "1083453650463714": {
+      "ad_archive_id": "1083453650463714",
+      "reason": "rejected_page",
+      "details": "Page 105155568812472 (專營台中〡曾小語房地產) is rejected",
+      "page_id": "105155568812472",
+      "page_name": "專營台中〡曾小語房地產",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "2064012760954562": {
+      "ad_archive_id": "2064012760954562",
+      "reason": "rejected_page",
+      "details": "Page 809206472266175 (富旺F Plaza森活廣場 台中高鐵站前) is rejected",
+      "page_id": "809206472266175",
+      "page_name": "富旺F Plaza森活廣場 台中高鐵站前",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "1716470093222273": {
+      "ad_archive_id": "1716470093222273",
+      "reason": "rejected_page",
+      "details": "Page 809206472266175 (富旺F Plaza森活廣場 台中高鐵站前) is rejected",
+      "page_id": "809206472266175",
+      "page_name": "富旺F Plaza森活廣場 台中高鐵站前",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "1955134851847135": {
+      "ad_archive_id": "1955134851847135",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"鎮源寧境二期\": 新竹縣新豐鄉振興街67巷19號／新庄子生活圈（鎮源建設，非台中市建案）",
+      "page_id": "108556828133810",
+      "page_name": "鎮源建設有限公司",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "2037652213862437": {
+      "ad_archive_id": "2037652213862437",
+      "reason": "non_real_estate_portal_promo",
+      "details": "Matched portal self-promotion aggregator ad \"房地王台中建案聚合\"",
+      "page_id": "146471933506",
+      "page_name": "房地王 housetube.tw",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "30263273023276817": {
+      "ad_archive_id": "30263273023276817",
+      "reason": "non_real_estate_portal_promo",
+      "details": "Matched portal self-promotion aggregator ad \"房地王台中新案總覽\"",
+      "page_id": "146471933506",
+      "page_name": "房地王 housetube.tw",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "1768310031113331": {
+      "ad_archive_id": "1768310031113331",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"鎮源寧境二期\": 新竹縣新豐鄉振興街67巷19號／新庄子生活圈（鎮源建設，非台中市建案）",
+      "page_id": "108556828133810",
+      "page_name": "鎮源建設有限公司",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "1650652763037744": {
+      "ad_archive_id": "1650652763037744",
+      "reason": "rejected_page",
+      "details": "Page 110759298598492 (幸福地產安定您心) is rejected",
+      "page_id": "110759298598492",
+      "page_name": "幸福地產安定您心",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "1388261880097774": {
+      "ad_archive_id": "1388261880097774",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"鎮源寧境二期\": 新竹縣新豐鄉振興街67巷19號／新庄子生活圈（鎮源建設，非台中市建案）",
+      "page_id": "108556828133810",
+      "page_name": "鎮源建設有限公司",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
+    },
+    "3177555472584677": {
+      "ad_archive_id": "3177555472584677",
+      "reason": "rejected_page",
+      "details": "Page 102575408767369 (蝦爸私房室) is rejected",
+      "page_id": "102575408767369",
+      "page_name": "蝦爸私房室",
+      "source": "published_gatekeeper_audit",
+      "rejected_at": "2026-12-31T17:36:12+08:00"
     }
   }
 }
