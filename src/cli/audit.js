@@ -16,6 +16,7 @@ import {
   unblockFalseTollFreeRejections,
 } from '../pipeline/run-pipeline.js';
 import { StateStore } from '../pipeline/state-store.js';
+import { auditAndFixDistrictIntegrity } from '../filters/district-integrity.js';
 import { stripMetaPlaceholders } from '../utils/text.js';
 import { formatTaipeiISO } from '../utils/time.js';
 
@@ -97,6 +98,28 @@ export function runCoverageAudit(config, { fix = false } = {}) {
     }
   }
 
+  // District integrity audit & auto-remediation
+  const districtAudit = auditAndFixDistrictIntegrity({ ads, pagesState, rejectedState, fix });
+  if (fix) {
+    if (districtAudit.adsChanged) {
+      ads = districtAudit.ads;
+      stateStore.savePublishedAds(ads);
+    }
+    if (districtAudit.pagesChanged) {
+      stateStore.savePages(pagesState);
+    }
+    if (districtAudit.rejectedChanged) {
+      stateStore.saveRejectedAds(rejectedState);
+    }
+    if (districtAudit.purgedAds > 0 || districtAudit.fixedAds > 0 || districtAudit.fixedPages > 0) {
+      console.log(
+        `  [District-Fix] purgedOutsideTaichung=${districtAudit.purgedAds} fixedAds=${districtAudit.fixedAds} syncedPages=${districtAudit.fixedPages}`,
+      );
+    }
+  } else {
+    ads = districtAudit.ads;
+  }
+
   const pages = Object.values(pagesState.pages || {});
   const activeAds = ads.filter((a) => a.status === 'active');
   const endedAds = ads.filter((a) => a.status === 'ended');
@@ -138,6 +161,9 @@ export function runCoverageAudit(config, { fix = false } = {}) {
         }
       }
     }
+  }
+  for (const issue of districtAudit.hardIssues) {
+    issues.push(issue);
   }
 
   // 4. Pending queue & cached media check
@@ -201,6 +227,14 @@ export function runCoverageAudit(config, { fix = false } = {}) {
       covered_districts: coveredDistricts,
       zero_districts: zeroDistricts,
     },
+    district_audit: {
+      purged_outside_taichung: districtAudit.purgedAds,
+      fixed_ads: districtAudit.fixedAds,
+      fixed_pages: districtAudit.fixedPages,
+      hard_issue_count: districtAudit.hardIssues.length,
+      warning_count: districtAudit.warnings.length,
+      warnings: districtAudit.warnings,
+    },
     integrity: {
       passed: issues.length === 0,
       issue_count: issues.length,
@@ -217,6 +251,7 @@ export function runCoverageAudit(config, { fix = false } = {}) {
     moi_coverage_pct: report.moi_reconciliation.coverage_pct,
     districts_covered: report.district_coverage.covered_count,
     districts_total: report.district_coverage.total_districts,
+    district_warnings: report.district_audit.warning_count,
     integrity_passed: report.integrity.passed,
     integrity_issues: report.integrity.issue_count,
   };
@@ -272,9 +307,24 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(
     `  已有投放中廣告：${report.district_coverage.covered_count} / ${report.district_coverage.total_districts} 區`,
   );
+  console.log('\n[行政區一致性與地理把關檢查]');
+  console.log(
+    `  已修正廣告：${report.district_audit.fixed_ads} 筆 | 清除外縣市漏網：${report.district_audit.purged_outside_taichung} 筆 | 同步粉專：${report.district_audit.fixed_pages} 個`,
+  );
+  console.log(
+    `  硬性異常：${report.district_audit.hard_issue_count} 項 | 風險提醒：${report.district_audit.warning_count} 項`,
+  );
+  if (report.district_audit.warnings.length > 0) {
+    for (const w of report.district_audit.warnings.slice(0, 15)) {
+      console.log(`    ⚠ ${w}`);
+    }
+    if (report.district_audit.warnings.length > 15) {
+      console.log(`    ... 另有 ${report.district_audit.warnings.length - 15} 項提醒`);
+    }
+  }
   console.log('\n[資料完整性把關檢查]');
   if (report.integrity.passed) {
-    console.log('  ✓ 100% 通過（全數經 Gemini 審核、無未審廣告、無 {{...}} 佔位符、行政區皆合法）');
+    console.log('  ✓ 100% 通過（全數經 Gemini 審核、無未審廣告、無 {{...}} 佔位符、行政區皆合法且無衝突）');
   } else {
     console.log(`  ✗ 發現 ${report.integrity.issue_count} 項異常：`);
     for (const issue of report.integrity.issues.slice(0, 20)) {
