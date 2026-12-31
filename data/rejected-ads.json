@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-31T17:36:13+08:00",
+  "updated_at": "2026-12-31T18:19:39+08:00",
   "rejected": {
     "2678894099238746": {
       "ad_archive_id": "2678894099238746",
@@ -128171,194 +128171,1337 @@
       "source": "district_integrity_audit",
       "rejected_at": "2026-12-31T17:09:36+08:00"
     },
-    "1797626118253709": {
-      "ad_archive_id": "1797626118253709",
-      "reason": "rejected_page",
-      "details": "Page 321247791062911 (藝臻店長) is rejected",
-      "page_id": "321247791062911",
-      "page_name": "藝臻店長",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "3653134448175434": {
-      "ad_archive_id": "3653134448175434",
-      "reason": "rejected_page",
-      "details": "Page 665190940006550 (仲介帶你看) is rejected",
-      "page_id": "665190940006550",
-      "page_name": "仲介帶你看",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "2038596420163718": {
-      "ad_archive_id": "2038596420163718",
-      "reason": "rejected_page",
-      "details": "Page 105311851663690 (一隅好宅『台中房產擇居誌』) is rejected",
-      "page_id": "105311851663690",
-      "page_name": "一隅好宅『台中房產擇居誌』",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "2442300046541297": {
-      "ad_archive_id": "2442300046541297",
-      "reason": "non_real_estate_portal_promo",
-      "details": "Matched portal self-promotion aggregator ad \"房地王平台聚合建案\"",
-      "page_id": "146471933506",
-      "page_name": "房地王 housetube.tw",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "1452566036846378": {
-      "ad_archive_id": "1452566036846378",
-      "reason": "rejected_page",
-      "details": "Page 321247791062911 (藝臻店長) is rejected",
-      "page_id": "321247791062911",
-      "page_name": "藝臻店長",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "2309331173192435": {
-      "ad_archive_id": "2309331173192435",
-      "reason": "rejected_page",
-      "details": "Page 665190940006550 (仲介帶你看) is rejected",
-      "page_id": "665190940006550",
-      "page_name": "仲介帶你看",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "1557487652514906": {
-      "ad_archive_id": "1557487652514906",
-      "reason": "rejected_page",
-      "details": "Page 809206472266175 (富旺F Plaza森活廣場 台中高鐵站前) is rejected",
-      "page_id": "809206472266175",
-      "page_name": "富旺F Plaza森活廣場 台中高鐵站前",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "1619669623297577": {
-      "ad_archive_id": "1619669623297577",
-      "reason": "rejected_page",
-      "details": "Page 1112401578626622 (安妮姐的那一間房) is rejected",
-      "page_id": "1112401578626622",
-      "page_name": "安妮姐的那一間房",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "894543330348526": {
-      "ad_archive_id": "894543330348526",
-      "reason": "rejected_page",
-      "details": "Page 113135084697819 (STARUP台中國際新創商辦) is rejected",
-      "page_id": "113135084697819",
-      "page_name": "STARUP台中國際新創商辦",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "1399220462123527": {
-      "ad_archive_id": "1399220462123527",
-      "reason": "rejected_page",
-      "details": "Page 809206472266175 (富旺F Plaza森活廣場 台中高鐵站前) is rejected",
-      "page_id": "809206472266175",
-      "page_name": "富旺F Plaza森活廣場 台中高鐵站前",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "1647516463577263": {
-      "ad_archive_id": "1647516463577263",
-      "reason": "rejected_page",
-      "details": "Page 665190940006550 (仲介帶你看) is rejected",
-      "page_id": "665190940006550",
-      "page_name": "仲介帶你看",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "1083453650463714": {
-      "ad_archive_id": "1083453650463714",
-      "reason": "rejected_page",
-      "details": "Page 105155568812472 (專營台中〡曾小語房地產) is rejected",
-      "page_id": "105155568812472",
-      "page_name": "專營台中〡曾小語房地產",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "2064012760954562": {
-      "ad_archive_id": "2064012760954562",
-      "reason": "rejected_page",
-      "details": "Page 809206472266175 (富旺F Plaza森活廣場 台中高鐵站前) is rejected",
-      "page_id": "809206472266175",
-      "page_name": "富旺F Plaza森活廣場 台中高鐵站前",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "1716470093222273": {
-      "ad_archive_id": "1716470093222273",
-      "reason": "rejected_page",
-      "details": "Page 809206472266175 (富旺F Plaza森活廣場 台中高鐵站前) is rejected",
-      "page_id": "809206472266175",
-      "page_name": "富旺F Plaza森活廣場 台中高鐵站前",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "1955134851847135": {
-      "ad_archive_id": "1955134851847135",
+    "1182039044365907": {
+      "ad_archive_id": "1182039044365907",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
       "reason": "outside_taichung",
-      "details": "Verified outside-Taichung project \"鎮源寧境二期\": 新竹縣新豐鄉振興街67巷19號／新庄子生活圈（鎮源建設，非台中市建案）",
-      "page_id": "108556828133810",
-      "page_name": "鎮源建設有限公司",
-      "source": "district_integrity_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
+      "details": "Matched outer-county location \"苓雅\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:38:52+08:00"
     },
-    "2037652213862437": {
-      "ad_archive_id": "2037652213862437",
-      "reason": "non_real_estate_portal_promo",
-      "details": "Matched portal self-promotion aggregator ad \"房地王台中建案聚合\"",
-      "page_id": "146471933506",
-      "page_name": "房地王 housetube.tw",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "30263273023276817": {
-      "ad_archive_id": "30263273023276817",
-      "reason": "non_real_estate_portal_promo",
-      "details": "Matched portal self-promotion aggregator ad \"房地王台中新案總覽\"",
-      "page_id": "146471933506",
-      "page_name": "房地王 housetube.tw",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "1768310031113331": {
-      "ad_archive_id": "1768310031113331",
+    "1584269373545515": {
+      "ad_archive_id": "1584269373545515",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
       "reason": "outside_taichung",
-      "details": "Verified outside-Taichung project \"鎮源寧境二期\": 新竹縣新豐鄉振興街67巷19號／新庄子生活圈（鎮源建設，非台中市建案）",
-      "page_id": "108556828133810",
-      "page_name": "鎮源建設有限公司",
-      "source": "district_integrity_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
+      "details": "Matched outer-county location \"湖口\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:38:52+08:00"
     },
-    "1650652763037744": {
-      "ad_archive_id": "1650652763037744",
-      "reason": "rejected_page",
-      "details": "Page 110759298598492 (幸福地產安定您心) is rejected",
-      "page_id": "110759298598492",
-      "page_name": "幸福地產安定您心",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
-    },
-    "1388261880097774": {
-      "ad_archive_id": "1388261880097774",
+    "1638537171410287": {
+      "ad_archive_id": "1638537171410287",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
       "reason": "outside_taichung",
-      "details": "Verified outside-Taichung project \"鎮源寧境二期\": 新竹縣新豐鄉振興街67巷19號／新庄子生活圈（鎮源建設，非台中市建案）",
-      "page_id": "108556828133810",
-      "page_name": "鎮源建設有限公司",
-      "source": "district_integrity_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
+      "details": "Explicit outer-county site/reception location detected (竹北)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:38:52+08:00"
     },
-    "3177555472584677": {
-      "ad_archive_id": "3177555472584677",
-      "reason": "rejected_page",
-      "details": "Page 102575408767369 (蝦爸私房室) is rejected",
-      "page_id": "102575408767369",
-      "page_name": "蝦爸私房室",
-      "source": "published_gatekeeper_audit",
-      "rejected_at": "2026-12-31T17:36:12+08:00"
+    "4566684753609510": {
+      "ad_archive_id": "4566684753609510",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"苓雅\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:38:52+08:00"
+    },
+    "1756426632569439": {
+      "ad_archive_id": "1756426632569439",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (竹北)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:38:52+08:00"
+    },
+    "3391451041244103": {
+      "ad_archive_id": "3391451041244103",
+      "page_id": "107805318518951",
+      "page_name": "1510 房產一五一十説",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"林口\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:39:56+08:00"
+    },
+    "1748291903663048": {
+      "ad_archive_id": "1748291903663048",
+      "page_id": "100605338848141",
+      "page_name": "樂居Daniel",
+      "reason": "outside_taichung_multi_city",
+      "details": "Matched non-Taichung landmark/transit \"A7體育大學站\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:40:22+08:00"
+    },
+    "1864507024879483": {
+      "ad_archive_id": "1864507024879483",
+      "page_id": "100605338848141",
+      "page_name": "樂居Daniel",
+      "reason": "outside_taichung_multi_city",
+      "details": "Matched non-Taichung landmark/transit \"A7體育大學站\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:40:23+08:00"
+    },
+    "2218373772143538": {
+      "ad_archive_id": "2218373772143538",
+      "page_id": "100605338848141",
+      "page_name": "樂居Daniel",
+      "reason": "outside_taichung_multi_city",
+      "details": "Matched non-Taichung landmark/transit \"A7體育大學站\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:40:23+08:00"
+    },
+    "1205285378533346": {
+      "ad_archive_id": "1205285378533346",
+      "page_id": "493102817210353",
+      "page_name": "宏怡中醫診所 - 針藥並行，一站式中醫減重",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"中醫\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:45:19+08:00"
+    },
+    "4668218170133540": {
+      "ad_archive_id": "4668218170133540",
+      "page_id": "308530449001186",
+      "page_name": "天竹竹車車-嚴選中古車銷售",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"中古車\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:45:19+08:00"
+    },
+    "2405657656847475": {
+      "ad_archive_id": "2405657656847475",
+      "page_id": "308530449001186",
+      "page_name": "天竹竹車車-嚴選中古車銷售",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"中古車\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:45:19+08:00"
+    },
+    "1498761824973182": {
+      "ad_archive_id": "1498761824973182",
+      "page_id": "308530449001186",
+      "page_name": "天竹竹車車-嚴選中古車銷售",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"中古車\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:45:19+08:00"
+    },
+    "2146591096220610": {
+      "ad_archive_id": "2146591096220610",
+      "page_id": "308530449001186",
+      "page_name": "天竹竹車車-嚴選中古車銷售",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"中古車\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:45:19+08:00"
+    },
+    "1252143550527839": {
+      "ad_archive_id": "1252143550527839",
+      "page_id": "773402196343077",
+      "page_name": "DCDC 生髮診所",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"診所\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:45:51+08:00"
+    },
+    "1178141698398571": {
+      "ad_archive_id": "1178141698398571",
+      "page_id": "1697975340431814",
+      "page_name": "澄清醫院柏忕健康管理中心",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"醫院\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:45:51+08:00"
+    },
+    "28705084452522921": {
+      "ad_archive_id": "28705084452522921",
+      "page_id": "471496012708402",
+      "page_name": "༒艾佛森𝒱𝒾𝓉𝑜車隊༒賓士商旅",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"商旅\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:46:57+08:00"
+    },
+    "1956069339146333": {
+      "ad_archive_id": "1956069339146333",
+      "page_id": "1080479705155450",
+      "page_name": "台中賣房仔",
+      "reason": "resale_broker_chain",
+      "details": "page_name matched individual broker/resale portal: \"賣房\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:47:28+08:00"
+    },
+    "1044757508688084": {
+      "ad_archive_id": "1044757508688084",
+      "page_id": "109544632056071",
+      "page_name": "台中房產小姊姊Ada",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"有巢氏房屋\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:49:06+08:00"
+    },
+    "2329205587862975": {
+      "ad_archive_id": "2329205587862975",
+      "page_id": "105139891949501",
+      "page_name": "台中小ㄡ精選好房網",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"好房網\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:49:07+08:00"
+    },
+    "1480679730346192": {
+      "ad_archive_id": "1480679730346192",
+      "page_id": "1603380639880868",
+      "page_name": "地產 豪宅 阿亮",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"大家房屋\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:49:42+08:00"
+    },
+    "1136289709412019": {
+      "ad_archive_id": "1136289709412019",
+      "page_id": "102910644820420",
+      "page_name": "圓桌地產集團-住商不動產台中七期園道加盟店",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"住商不動產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:49:42+08:00"
+    },
+    "1655218342466004": {
+      "ad_archive_id": "1655218342466004",
+      "page_id": "418245978954160",
+      "page_name": "英國藍莎集團 Lansha Property",
+      "reason": "overseas_property",
+      "details": "Matched explicit overseas property term: \"英國置產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:50:50+08:00"
+    },
+    "1630643172080578": {
+      "ad_archive_id": "1630643172080578",
+      "page_id": "418245978954160",
+      "page_name": "英國藍莎集團 Lansha Property",
+      "reason": "overseas_property",
+      "details": "Matched explicit overseas property term: \"英國置產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:50:50+08:00"
+    },
+    "1166984849450982": {
+      "ad_archive_id": "1166984849450982",
+      "page_id": "727532053771367",
+      "page_name": "格睿庭朗",
+      "reason": "outside_taichung_commute_bait",
+      "details": "Outer county \"溪湖\" using Taichung commute-time marketing",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:50:50+08:00"
+    },
+    "2304494680465219": {
+      "ad_archive_id": "2304494680465219",
+      "page_id": "418245978954160",
+      "page_name": "英國藍莎集團 Lansha Property",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (02-7724-8315) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:50:50+08:00"
+    },
+    "1527115112634797": {
+      "ad_archive_id": "1527115112634797",
+      "page_id": "105517964863687",
+      "page_name": "賴達房地產",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"台灣房屋\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:50:51+08:00"
+    },
+    "1075415735594736": {
+      "ad_archive_id": "1075415735594736",
+      "page_id": "418245978954160",
+      "page_name": "英國藍莎集團 Lansha Property",
+      "reason": "overseas_property",
+      "details": "Matched explicit overseas property term: \"英國置產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:50:51+08:00"
+    },
+    "1205689995751121": {
+      "ad_archive_id": "1205689995751121",
+      "page_id": "418245978954160",
+      "page_name": "英國藍莎集團 Lansha Property",
+      "reason": "overseas_property",
+      "details": "Matched explicit overseas property term: \"英國置產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:50:51+08:00"
+    },
+    "1176066422015284": {
+      "ad_archive_id": "1176066422015284",
+      "page_id": "226948930797085",
+      "page_name": "大愛新北市中永和專業搬家公司/新店板橋土城三峽搬家推薦/桃園搬家費用服務",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"搬家\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:50:51+08:00"
+    },
+    "1726724009203711": {
+      "ad_archive_id": "1726724009203711",
+      "page_id": "957485274115826",
+      "page_name": "青弦房事",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"永慶不動產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:50:51+08:00"
+    },
+    "2434999240593397": {
+      "ad_archive_id": "2434999240593397",
+      "page_id": "110012531948066",
+      "page_name": "邱志偉台中南屯房仲",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"21世紀不動產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:50:52+08:00"
+    },
+    "1721937269442065": {
+      "ad_archive_id": "1721937269442065",
+      "page_id": "1141388245714499",
+      "page_name": "員鹿首馥",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (員林)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:53:40+08:00"
+    },
+    "29578996415099207": {
+      "ad_archive_id": "29578996415099207",
+      "page_id": "940130699182480",
+      "page_name": "大樁園６",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (員林)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:53:40+08:00"
+    },
+    "1379400537540642": {
+      "ad_archive_id": "1379400537540642",
+      "page_id": "1107243989128214",
+      "page_name": "喬立timeless・磅礴落成 歡迎鑑賞",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (竹北)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:53:45+08:00"
+    },
+    "2084753345519350": {
+      "ad_archive_id": "2084753345519350",
+      "page_id": "1107243989128214",
+      "page_name": "喬立timeless・磅礴落成 歡迎鑑賞",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (竹北)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:53:45+08:00"
+    },
+    "2630150707453730": {
+      "ad_archive_id": "2630150707453730",
+      "page_id": "103181212167322",
+      "page_name": "貞豬多肉 台灣苔球品牌",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"林口\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:53:46+08:00"
+    },
+    "1677918599873469": {
+      "ad_archive_id": "1677918599873469",
+      "page_id": "107035048634568",
+      "page_name": "君鑑機構-彰化花壇",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (04-7620 866) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:53:48+08:00"
+    },
+    "1917230639720667": {
+      "ad_archive_id": "1917230639720667",
+      "page_id": "107879840772457",
+      "page_name": "君鑑機構-彰化員林",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (員林)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:53:48+08:00"
+    },
+    "1884856966045540": {
+      "ad_archive_id": "1884856966045540",
+      "page_id": "728662180654831",
+      "page_name": "吉的堡美語Kid Castle豐原南陽/瑞穗校/葫蘆墩校-補習班推薦",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"補習班\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:54:00+08:00"
+    },
+    "1866637814546406": {
+      "ad_archive_id": "1866637814546406",
+      "page_id": "101638585161527",
+      "page_name": "台中不動產顧問小楊",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"台灣房屋\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:54:00+08:00"
+    },
+    "1910103016689232": {
+      "ad_archive_id": "1910103016689232",
+      "page_id": "1609067112693090",
+      "page_name": "台中海線好屋 榕抵家",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"有巢氏房屋\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:54:26+08:00"
+    },
+    "1727770648921363": {
+      "ad_archive_id": "1727770648921363",
+      "page_id": "957485274115826",
+      "page_name": "青弦房事",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"永慶不動產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:54:27+08:00"
+    },
+    "1680430427016476": {
+      "ad_archive_id": "1680430427016476",
+      "page_id": "1510960675621380",
+      "page_name": "法吉歐里-藝德勳章5",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (宜蘭縣)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:30+08:00"
+    },
+    "1217295214578837": {
+      "ad_archive_id": "1217295214578837",
+      "page_id": "979248155271977",
+      "page_name": "里港棧2",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (08-775-8685) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:30+08:00"
+    },
+    "1052780310587674": {
+      "ad_archive_id": "1052780310587674",
+      "page_id": "168079683206249",
+      "page_name": "寬野設計公司",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"虎尾\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:30+08:00"
+    },
+    "1556054863035910": {
+      "ad_archive_id": "1556054863035910",
+      "page_id": "416566275425114",
+      "page_name": "閎綸建設有限公司",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (宜蘭縣)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:30+08:00"
+    },
+    "1469154424881321": {
+      "ad_archive_id": "1469154424881321",
+      "page_id": "216958885154200",
+      "page_name": "里歐室內設計",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"室內設計\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:31+08:00"
+    },
+    "1488374320111826": {
+      "ad_archive_id": "1488374320111826",
+      "page_id": "623191424207612",
+      "page_name": "富頂",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((07)891-1955) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:31+08:00"
+    },
+    "2439901586845516": {
+      "ad_archive_id": "2439901586845516",
+      "page_id": "102486082932319",
+      "page_name": "金弘開發－日光里",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (新竹市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:31+08:00"
+    },
+    "2290031375197134": {
+      "ad_archive_id": "2290031375197134",
+      "page_id": "116690771814529",
+      "page_name": "台灣房屋成功團隊台中豐原店",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"台灣房屋\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:31+08:00"
+    },
+    "1620800993404073": {
+      "ad_archive_id": "1620800993404073",
+      "page_id": "113882068275974",
+      "page_name": "耀捷新家園",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (03-498-6611) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:31+08:00"
+    },
+    "1157166980228899": {
+      "ad_archive_id": "1157166980228899",
+      "page_id": "1222661050928975",
+      "page_name": "隆慶滿庭芳 NO.160",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (田中)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:32+08:00"
+    },
+    "2467389964033566": {
+      "ad_archive_id": "2467389964033566",
+      "page_id": "100228218030443",
+      "page_name": "川匯建設",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (虎尾)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:32+08:00"
+    },
+    "1192801036588768": {
+      "ad_archive_id": "1192801036588768",
+      "page_id": "100228218030443",
+      "page_name": "川匯建設",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (虎尾)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:32+08:00"
+    },
+    "1133549193006275": {
+      "ad_archive_id": "1133549193006275",
+      "page_id": "1222661050928975",
+      "page_name": "隆慶滿庭芳 NO.160",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (田中)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:32+08:00"
+    },
+    "1694734585479862": {
+      "ad_archive_id": "1694734585479862",
+      "page_id": "102486082932319",
+      "page_name": "金弘開發－日光里",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (新竹市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:33+08:00"
+    },
+    "30048842674800804": {
+      "ad_archive_id": "30048842674800804",
+      "page_id": "557677984101556",
+      "page_name": "陸江和",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((02)2288-9888) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:33+08:00"
+    },
+    "1514694030800724": {
+      "ad_archive_id": "1514694030800724",
+      "page_id": "557677984101556",
+      "page_name": "陸江和",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((02)2288-9888) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:33+08:00"
+    },
+    "2655671131585572": {
+      "ad_archive_id": "2655671131585572",
+      "page_id": "113882068275974",
+      "page_name": "耀捷新家園",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (03-498-6611) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:33+08:00"
+    },
+    "1542836044361222": {
+      "ad_archive_id": "1542836044361222",
+      "page_id": "113882068275974",
+      "page_name": "耀捷新家園",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (03-498-6611) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:33+08:00"
+    },
+    "1645477493537044": {
+      "ad_archive_id": "1645477493537044",
+      "page_id": "557677984101556",
+      "page_name": "陸江和",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected ((02)2288-9888) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:34+08:00"
+    },
+    "1014501764676838": {
+      "ad_archive_id": "1014501764676838",
+      "page_id": "113882068275974",
+      "page_name": "耀捷新家園",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (03-498-6611) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:34+08:00"
+    },
+    "1157101287147542": {
+      "ad_archive_id": "1157101287147542",
+      "page_id": "227944467400596",
+      "page_name": "迎囍八",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (07-890 2111) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:34+08:00"
+    },
+    "1701801501496433": {
+      "ad_archive_id": "1701801501496433",
+      "page_id": "102486082932319",
+      "page_name": "金弘開發－日光里",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (新竹市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:34+08:00"
+    },
+    "1738489451037797": {
+      "ad_archive_id": "1738489451037797",
+      "page_id": "102486082932319",
+      "page_name": "金弘開發－日光里",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (新竹市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:34+08:00"
+    },
+    "1377798691070887": {
+      "ad_archive_id": "1377798691070887",
+      "page_id": "113882068275974",
+      "page_name": "耀捷新家園",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (03-498-6611) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:35+08:00"
+    },
+    "1061246852901188": {
+      "ad_archive_id": "1061246852901188",
+      "page_id": "113882068275974",
+      "page_name": "耀捷新家園",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (03-498-6611) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:35+08:00"
+    },
+    "1227415776509247": {
+      "ad_archive_id": "1227415776509247",
+      "page_id": "113882068275974",
+      "page_name": "耀捷新家園",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (青埔)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:35+08:00"
+    },
+    "1088903880891356": {
+      "ad_archive_id": "1088903880891356",
+      "page_id": "102486082932319",
+      "page_name": "金弘開發－日光里",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (新竹市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:35+08:00"
+    },
+    "1659452368714936": {
+      "ad_archive_id": "1659452368714936",
+      "page_id": "113882068275974",
+      "page_name": "耀捷新家園",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (青埔)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:36+08:00"
+    },
+    "1623126113182174": {
+      "ad_archive_id": "1623126113182174",
+      "page_id": "113882068275974",
+      "page_name": "耀捷新家園",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (青埔)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:36+08:00"
+    },
+    "998574113335483": {
+      "ad_archive_id": "998574113335483",
+      "page_id": "113882068275974",
+      "page_name": "耀捷新家園",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (青埔)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:36+08:00"
+    },
+    "1685730719912386": {
+      "ad_archive_id": "1685730719912386",
+      "page_id": "113882068275974",
+      "page_name": "耀捷新家園",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (青埔)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:36+08:00"
+    },
+    "1172063355461293": {
+      "ad_archive_id": "1172063355461293",
+      "page_id": "113882068275974",
+      "page_name": "耀捷新家園",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (青埔)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:36+08:00"
+    },
+    "2289325021625897": {
+      "ad_archive_id": "2289325021625897",
+      "page_id": "101483879489294",
+      "page_name": "御果園",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (高雄市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:37+08:00"
+    },
+    "1761785865521869": {
+      "ad_archive_id": "1761785865521869",
+      "page_id": "1077073892165764",
+      "page_name": "啟匠-新能源維修中心",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (新北市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:37+08:00"
+    },
+    "1038806345296324": {
+      "ad_archive_id": "1038806345296324",
+      "page_id": "417050501493637",
+      "page_name": "乾爹速派",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"松山\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:37+08:00"
+    },
+    "1795321184900701": {
+      "ad_archive_id": "1795321184900701",
+      "page_id": "417050501493637",
+      "page_name": "乾爹速派",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"松山\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:37+08:00"
+    },
+    "2471784503629652": {
+      "ad_archive_id": "2471784503629652",
+      "page_id": "1480556745135668",
+      "page_name": "BapuRead - Great Novels Every Day",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Novel\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:38+08:00"
+    },
+    "2348978695888271": {
+      "ad_archive_id": "2348978695888271",
+      "page_id": "467933563234921",
+      "page_name": "南門書局",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"書局\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:38+08:00"
+    },
+    "1985256752444673": {
+      "ad_archive_id": "1985256752444673",
+      "page_id": "152591531526",
+      "page_name": "104人力銀行",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"銀行\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:38+08:00"
+    },
+    "4645134182412427": {
+      "ad_archive_id": "4645134182412427",
+      "page_id": "105909868763424",
+      "page_name": "福興花牌承租",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"福興\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:38+08:00"
+    },
+    "2367775610458836": {
+      "ad_archive_id": "2367775610458836",
+      "page_id": "105938674557194",
+      "page_name": "吾貳印記 52letterpress / 凸版印刷 精緻名片",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (05-2279965) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:38+08:00"
+    },
+    "1156234607278189": {
+      "ad_archive_id": "1156234607278189",
+      "page_id": "485546814635035",
+      "page_name": "樂澄牙醫診所",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"牙醫\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:38+08:00"
+    },
+    "1033310202532994": {
+      "ad_archive_id": "1033310202532994",
+      "page_id": "120279568161300",
+      "page_name": "聯翔餅店-豐原名產伴手禮",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"伴手禮\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:39+08:00"
+    },
+    "1383239377166007": {
+      "ad_archive_id": "1383239377166007",
+      "page_id": "144251245727953",
+      "page_name": "寶樂旅遊",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"旅遊\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:39+08:00"
+    },
+    "30349299521377584": {
+      "ad_archive_id": "30349299521377584",
+      "page_id": "152591531526",
+      "page_name": "104人力銀行",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"銀行\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:39+08:00"
+    },
+    "1927801122004479": {
+      "ad_archive_id": "1927801122004479",
+      "page_id": "152591531526",
+      "page_name": "104人力銀行",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"銀行\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:39+08:00"
+    },
+    "2262935964253659": {
+      "ad_archive_id": "2262935964253659",
+      "page_id": "1155651177635539",
+      "page_name": "神將旺餃巡迴-彰化以北",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"卓蘭\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:39+08:00"
+    },
+    "2145050559477672": {
+      "ad_archive_id": "2145050559477672",
+      "page_id": "152591531526",
+      "page_name": "104人力銀行",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"銀行\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:39+08:00"
+    },
+    "2353668908758839": {
+      "ad_archive_id": "2353668908758839",
+      "page_id": "159278628151024",
+      "page_name": "視之鑲光學-大甲門市",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"苑裡\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:40+08:00"
+    },
+    "29612629351722891": {
+      "ad_archive_id": "29612629351722891",
+      "page_id": "104807562589065",
+      "page_name": "視之鑲光學-后里門市",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"苑裡\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:40+08:00"
+    },
+    "1770916867928143": {
+      "ad_archive_id": "1770916867928143",
+      "page_id": "2145560422197755",
+      "page_name": "視之鑲光學-苑裡門市",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"苑裡\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:40+08:00"
+    },
+    "30440615902188976": {
+      "ad_archive_id": "30440615902188976",
+      "page_id": "1503997089455762",
+      "page_name": "煙雨小說",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"小說\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:40+08:00"
+    },
+    "1474045768212434": {
+      "ad_archive_id": "1474045768212434",
+      "page_id": "1530063956856956",
+      "page_name": "精選小說閱讀",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"小說\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:40+08:00"
+    },
+    "1209716801526516": {
+      "ad_archive_id": "1209716801526516",
+      "page_id": "570017779841842",
+      "page_name": "房產家傑",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"永慶不動產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:43+08:00"
+    },
+    "1040933355118312": {
+      "ad_archive_id": "1040933355118312",
+      "page_id": "1988823218006373",
+      "page_name": "大雅房仲丫豐",
+      "reason": "resale_broker_chain",
+      "details": "page_name matched individual broker/resale portal: \"房仲\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:43+08:00"
+    },
+    "1245113621172535": {
+      "ad_archive_id": "1245113621172535",
+      "page_id": "105517964863687",
+      "page_name": "賴達房地產",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"台灣房屋\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:46+08:00"
+    },
+    "30594447096823105": {
+      "ad_archive_id": "30594447096823105",
+      "page_id": "101544301283941",
+      "page_name": "柏宏不動產開發有限公司",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (和美)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:46+08:00"
+    },
+    "1777175563978957": {
+      "ad_archive_id": "1777175563978957",
+      "page_id": "1453369994533711",
+      "page_name": "築佳居建設",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (善化)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:54+08:00"
+    },
+    "1662432301603693": {
+      "ad_archive_id": "1662432301603693",
+      "page_id": "149272108562026",
+      "page_name": "好房網買屋",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"好房網\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:58+08:00"
+    },
+    "1912997293213796": {
+      "ad_archive_id": "1912997293213796",
+      "page_id": "1034649366399306",
+      "page_name": "Travis Young",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"內湖\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:58+08:00"
+    },
+    "1857078858774628": {
+      "ad_archive_id": "1857078858774628",
+      "page_id": "585979497927085",
+      "page_name": "李子綺",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"太平洋房屋\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:58+08:00"
+    },
+    "4573489769581098": {
+      "ad_archive_id": "4573489769581098",
+      "page_id": "453535421881065",
+      "page_name": "青庭—宜蘭新生活",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (宜蘭市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:58+08:00"
+    },
+    "1051317417362482": {
+      "ad_archive_id": "1051317417362482",
+      "page_id": "453535421881065",
+      "page_name": "青庭—宜蘭新生活",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (宜蘭市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:58+08:00"
+    },
+    "1419532253440954": {
+      "ad_archive_id": "1419532253440954",
+      "page_id": "453535421881065",
+      "page_name": "青庭—宜蘭新生活",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (宜蘭市)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:59+08:00"
+    },
+    "2217190343007009": {
+      "ad_archive_id": "2217190343007009",
+      "page_id": "582239905789934",
+      "page_name": "甲山林市政帝寶",
+      "reason": "outside_taichung",
+      "details": "Explicit outer-county site/reception location detected (新北市三重區)",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:59+08:00"
+    },
+    "1197157579430316": {
+      "ad_archive_id": "1197157579430316",
+      "page_id": "837347219464205",
+      "page_name": "The Drama Hub",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Drama\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:55:59+08:00"
+    },
+    "1904194047446179": {
+      "ad_archive_id": "1904194047446179",
+      "page_id": "62620674913",
+      "page_name": "樂屋網",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"樂屋網\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:56:01+08:00"
+    },
+    "1199951166055055": {
+      "ad_archive_id": "1199951166055055",
+      "page_id": "1210444015495293",
+      "page_name": "大阪Q's Mall百貨商店",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"淡水\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:56:03+08:00"
+    },
+    "1829120448380631": {
+      "ad_archive_id": "1829120448380631",
+      "page_id": "234967423189472",
+      "page_name": "High Line惠霖精品 車身動態平衡制震桿",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"制震桿\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:56:24+08:00"
+    },
+    "1694888372361825": {
+      "ad_archive_id": "1694888372361825",
+      "page_id": "114780234925139",
+      "page_name": "DramaBox-new drama&movies23",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Drama\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:56:24+08:00"
+    },
+    "1896459371549199": {
+      "ad_archive_id": "1896459371549199",
+      "page_id": "478342795368278",
+      "page_name": "稻草熊旅游",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"景美\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:56:24+08:00"
+    },
+    "1886773999018046": {
+      "ad_archive_id": "1886773999018046",
+      "page_id": "478300282754675",
+      "page_name": "旅遊最前線",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"旅遊\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:56:24+08:00"
+    },
+    "4596447517278116": {
+      "ad_archive_id": "4596447517278116",
+      "page_id": "478300282754675",
+      "page_name": "旅遊最前線",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"旅遊\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:56:24+08:00"
+    },
+    "1949288142727554": {
+      "ad_archive_id": "1949288142727554",
+      "page_id": "101036896354801",
+      "page_name": "台中房產首選 房仲先生-永慶益祥",
+      "reason": "resale_broker_chain",
+      "details": "page_name matched individual broker/resale portal: \"房仲\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:56:25+08:00"
+    },
+    "1219265937228337": {
+      "ad_archive_id": "1219265937228337",
+      "page_id": "250673504804470",
+      "page_name": "小吳房仲日常",
+      "reason": "resale_broker_chain",
+      "details": "page_name matched individual broker/resale portal: \"房仲\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:56:25+08:00"
+    },
+    "1207582938393229": {
+      "ad_archive_id": "1207582938393229",
+      "page_id": "101036896354801",
+      "page_name": "台中房產首選 房仲先生-永慶益祥",
+      "reason": "resale_broker_chain",
+      "details": "page_name matched individual broker/resale portal: \"房仲\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:56:30+08:00"
+    },
+    "1175349571919314": {
+      "ad_archive_id": "1175349571919314",
+      "page_id": "367412789797053",
+      "page_name": "喬治的粉專",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"住商不動產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:56:31+08:00"
+    },
+    "2441269710036386": {
+      "ad_archive_id": "2441269710036386",
+      "page_id": "927560810444644",
+      "page_name": "承煥不動產筆記｜台中房仲・不動產買賣",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"永慶不動產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:56:41+08:00"
+    },
+    "1506339518295919": {
+      "ad_archive_id": "1506339518295919",
+      "page_id": "927560810444644",
+      "page_name": "承煥不動產筆記｜台中房仲・不動產買賣",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"永慶不動產\"",
+      "source": "prefilter",
+      "rejected_at": "2026-12-31T17:56:41+08:00"
+    },
+    "4684827851763835": {
+      "ad_archive_id": "4684827851763835",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本廣告推案位於高雄市大寮區，主打捷運OT1生活圈與888萬起總價優勢，因不屬於台中市範圍，故判定不符合資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:02:44+08:00"
+    },
+    "29703203039289056": {
+      "ad_archive_id": "29703203039289056",
+      "page_id": "993824997140184",
+      "page_name": "良豪建設 吉祥琢悅",
+      "reason": "outside_taichung",
+      "details": "本則廣告推案位於彰化縣埤頭鄉（埤頭文鄉菜市場、合興國小、埤頭交流道等），實體基地不在台中市29行政區內，故判定不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:06:39+08:00"
+    },
+    "1736241178057225": {
+      "ad_archive_id": "1736241178057225",
+      "page_id": "109249609124014",
+      "page_name": "Yahoo!奇摩新聞",
+      "reason": "non_real_estate",
+      "details": "本則廣告為台中市政府舉辦之市民野餐日活動新聞宣傳，屬於市政建設與活動推廣，並非房地產新建案廣告。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:06:43+08:00"
+    },
+    "1239328002108329": {
+      "ad_archive_id": "1239328002108329",
+      "page_id": "896544383545290",
+      "page_name": "Abia亞太品牌發展協會",
+      "reason": "non_real_estate",
+      "details": "本廣告為亞太品牌發展協會主辦之營建產業跨域講座活動宣傳，並非台中市新建案推案，故不符合資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:07:03+08:00"
+    },
+    "1744159100374712": {
+      "ad_archive_id": "1744159100374712",
+      "page_id": "675883745612989",
+      "page_name": "鑫通建設",
+      "reason": "outside_taichung",
+      "details": "本廣告推案位於高雄市北高榮總生活圈，主打雙車電梯透天與早鳥優惠，因實體基地不在台中市29行政區內故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:07:09+08:00"
+    },
+    "1659387028714981": {
+      "ad_archive_id": "1659387028714981",
+      "page_id": "815867608270593",
+      "page_name": "遠見房屋｜世顯有好房",
+      "reason": "resale_broker",
+      "details": "本則廣告為個人房仲轉售已完工之豐原區新成屋，主打次頂樓無限視野與雙衛浴開窗的兩房平車物件，對象為尋求質感首購成家族群。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:07:26+08:00"
+    },
+    "2266453104264542": {
+      "ad_archive_id": "2266453104264542",
+      "page_id": "289936381690250",
+      "page_name": "君鑑機構-南投市",
+      "reason": "outside_taichung",
+      "details": "本廣告宣傳位於南投中興新村之建案，主打中科中興園區與中興大學南投分部之科技文教核心，雖接待中心設於台中霧峰，但建案基地不在台中市內，故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:07:41+08:00"
+    },
+    "1213893327774617": {
+      "ad_archive_id": "1213893327774617",
+      "page_id": "544048188789833",
+      "page_name": "蘿蔔滾地球 Robert Global Go",
+      "reason": "overseas_property",
+      "details": "本則廣告宣傳歐洲半自助旅遊行程與早鳥預售優惠，與台中市房地產新建案無關，故判定不合格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:07:59+08:00"
+    },
+    "1706649534327834": {
+      "ad_archive_id": "1706649534327834",
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "reason": "outside_taichung",
+      "details": "本則廣告推案基地位於高雄市大寮區，主打捷運OT1生活圈與垂直森林宅特色，因不屬於台中市範圍，故不符合台中新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:09:25+08:00"
+    },
+    "4742564562681493": {
+      "ad_archive_id": "4742564562681493",
+      "page_id": "335120123340348",
+      "page_name": "AJ2 愛家概念",
+      "reason": "non_real_estate",
+      "details": "本則廣告為家具品牌AJ2愛家概念的年前沙發出貨促銷，屬於非房地產產業之家具類廣告，故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:16:23+08:00"
+    },
+    "1656588565660405": {
+      "ad_archive_id": "1656588565660405",
+      "page_id": "1227308470463747",
+      "page_name": "珠海賀哥選房｜張賀",
+      "reason": "overseas_property",
+      "details": "本廣告推廣位於中國大陸珠海市之海外置產建案，主打低單價與自然景觀訴求，因不屬於台中市新案故判定排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:16:29+08:00"
+    },
+    "1605658687351575": {
+      "ad_archive_id": "1605658687351575",
+      "page_id": "723873144332173",
+      "page_name": "拼圖喵中途之家",
+      "reason": "non_real_estate",
+      "details": "本廣告為非房地產建案產業，內容宣傳拼圖喵中途之家與林立青合作之貓與街友相癒基地公益募款活動，不屬於台中市新建案廣告。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:16:36+08:00"
+    },
+    "1201963792261222": {
+      "ad_archive_id": "1201963792261222",
+      "page_id": "341046829084633",
+      "page_name": "淨水器-水精靈淨水系統",
+      "reason": "non_real_estate",
+      "details": "本則廣告推廣全屋不鏽鋼濾水器設備，屬於居家淨水設備與居家生活產業範疇，非台中市新建案房地產廣告，故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:17:12+08:00"
+    },
+    "1730326328742455": {
+      "ad_archive_id": "1730326328742455",
+      "page_id": "109316438735187",
+      "page_name": "吉時好屋 北區透天套房",
+      "reason": "resale_broker",
+      "details": "本則廣告為仲介銷售位於台中市東勢區之二手獨棟花園別墅，主打266坪大地坪、田園舒活與離塵不離城之清幽環境，屬中古屋仲介銷售物件。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:17:51+08:00"
+    },
+    "1580797870762410": {
+      "ad_archive_id": "1580797870762410",
+      "page_id": "1543999402127052",
+      "page_name": "Rentwithyuan",
+      "reason": "resale_broker",
+      "details": "本則廣告為太平區長弘街「基創悅美」物件之租屋／轉售仲介廣告，非建商一手新建案推案，故不符合台中市新建案審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:18:03+08:00"
+    },
+    "1556122683025847": {
+      "ad_archive_id": "1556122683025847",
+      "page_id": "1444041718803689",
+      "page_name": "台中太平好房",
+      "reason": "resale_broker",
+      "details": "本廣告推銷太平區中古屋名人山水社區大四房物件，主打低於社區均價的高CP值總價與新高國小學區，屬於個人房仲轉售案而非新建案。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:18:08+08:00"
+    },
+    "30283485694570393": {
+      "ad_archive_id": "30283485694570393",
+      "page_id": "101177178579702",
+      "page_name": "鑫垚鑫有限公司",
+      "reason": "resale_broker",
+      "details": "本則廣告為中古屋仲介銷售物件，主打太平樹孝商圈、三房平車與近74快速道路，屬於個人房仲轉售案件而非台中新建案。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:18:24+08:00"
+    },
+    "30362760166652999": {
+      "ad_archive_id": "30362760166652999",
+      "page_id": "359612010578327",
+      "page_name": "Andy Li",
+      "reason": "resale_broker",
+      "details": "本廣告為個人房仲推銷太平區屋齡5年中古屋櫻花群雄會三房物件，主打質感裝潢、雙車位與明星學區，因屬於中古屋仲介轉售故不符合新建案資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:18:30+08:00"
+    },
+    "1734965308325436": {
+      "ad_archive_id": "1734965308325436",
+      "page_id": "385093862234082",
+      "page_name": "台中房地產繁星計畫",
+      "reason": "resale_broker",
+      "details": "本廣告為仲介針對大里區中古屋三房之個人出售物件，主打低總價與近大里運動公園生活機能，屬於二手房屋仲介案件而非台中新建案。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:18:48+08:00"
+    },
+    "2522101378199634": {
+      "ad_archive_id": "2522101378199634",
+      "page_id": "1371233096074781",
+      "page_name": "棠沁系統規劃設計",
+      "reason": "non_real_estate",
+      "details": "此廣告為室內裝潢與系統家具設計服務，非台中市新建案推案，故不符合資格判定。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:18:52+08:00"
+    },
+    "1738959880990659": {
+      "ad_archive_id": "1738959880990659",
+      "page_id": "341046829084633",
+      "page_name": "淨水器-水精靈淨水系統",
+      "reason": "non_real_estate",
+      "details": "本則廣告推廣全屋白鐵過濾器淨水系統，屬於居家淨水設備與家電產業，並非台中市新建案房地產廣告，故予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:19:01+08:00"
+    },
+    "2726847601165832": {
+      "ad_archive_id": "2726847601165832",
+      "page_id": "101177178579702",
+      "page_name": "鑫垚鑫有限公司",
+      "reason": "resale_broker",
+      "details": "本廣告為永慶房仲銷售北區中古屋「新御馥御」10年屋三房車位，強調商圈機能、明星學區與捷運便利性，因屬中古屋仲介案件故不符合資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:19:08+08:00"
+    },
+    "1193929956332699": {
+      "ad_archive_id": "1193929956332699",
+      "page_id": "341046829084633",
+      "page_name": "淨水器-水精靈淨水系統",
+      "reason": "non_real_estate",
+      "details": "本則廣告推廣全屋白鐵過濾器淨水設備，屬於淨水器與家電產業，與台中市新建案房地產無關，因此判定為非房地產建案產業。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:19:20+08:00"
+    },
+    "1151781237896863": {
+      "ad_archive_id": "1151781237896863",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本則廣告推案為位於外縣市之建案齊興緻，主打承德路首排與洲美平原景觀，因基地不在台中市故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:19:30+08:00"
+    },
+    "2406025490197993": {
+      "ad_archive_id": "2406025490197993",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本則廣告推案「齊興緻」基地位於台北市承德路洲美平原一帶，非屬台中市建案，故判定不符合台中市新建案資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:19:34+08:00"
+    },
+    "1060002286392681": {
+      "ad_archive_id": "1060002286392681",
+      "page_id": "137384896417744",
+      "page_name": "遠雄房地產",
+      "reason": "outside_taichung",
+      "details": "本則廣告推案位於外縣市（承德路、洲美平原），主打高樓層景觀、大坪數純住宅與限量壓軸席次，因不符合台中市轄區而被嚴格排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2026-12-31T18:19:39+08:00"
     }
   }
 }
