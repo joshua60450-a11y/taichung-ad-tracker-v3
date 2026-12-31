@@ -171,9 +171,25 @@ export function reclassifyKnownMultiCityPages(stateStore, logger = console) {
   const pagesState = stateStore.loadPages();
   let changed = 0;
   for (const pageRec of Object.values(pagesState.pages || {})) {
+    if (pageRec.category === 'multi_city_developer') {
+      if (pageRec.project_name || pageRec.district || pageRec.zone) {
+        pageRec.project_name = '';
+        pageRec.district = '';
+        pageRec.zone = '';
+        pageRec.updated_at = formatTaipeiISO();
+        changed += 1;
+        logger.log?.(
+          `  [Auto-Classify] Cleared stale single-project fields on multi_city_developer "${pageRec.page_name}" (${pageRec.page_id})`,
+        );
+      }
+      continue;
+    }
     if (pageRec.category !== 'taichung_project') continue;
     if (isMultiCityDeveloperPage(pageRec.page_name)) {
       pageRec.category = 'multi_city_developer';
+      pageRec.project_name = '';
+      pageRec.district = '';
+      pageRec.zone = '';
       pageRec.updated_at = formatTaipeiISO();
       changed += 1;
       logger.log?.(

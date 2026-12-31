@@ -1,6 +1,11 @@
 import { QuotaExhaustedError } from '../ai/errors.js';
 import { learnDeveloperToRoster } from '../discovery/track-b-developers.js';
 import {
+  isGenericProjectName,
+  normalizeProjectKey,
+  reconcileAdDistrict,
+} from '../filters/district-integrity.js';
+import {
   ALLOWED_SALES_AGENCIES_RE,
   STRONG_HOUSING_SIGNAL_RE,
   hasExplicitTaichungSignal,
@@ -388,12 +393,14 @@ export async function processPendingQueue({
           pageSpamStreaks.set(pageKey, 0);
         }
 
-        // Approved! Publish media to R2 or local web/media/
-        const publishedMedia = await mediaStore.publishAdMedia(adId, cachedMedia);
+        const isSingleTaichungPage =
+          pageInfo?.category === 'taichung_project' && pageInfo?.multi_project !== true;
+
+        // Approved! Build candidate ad before running district integrity guard (so blocked leaks don't publish media)
         const startDate = item.start_date || formatTaipeiDate(now);
         const nowIso = formatTaipeiISO(now);
 
-        const finalAd = {
+        const candidateAd = {
           ad_archive_id: adId,
           page_id: String(item.page_id || ''),
           page_name: item.page_name || '',
@@ -408,11 +415,11 @@ export async function processPendingQueue({
           ),
           collation_count: Math.max(1, Number(item.collation_count) || 1),
           platforms: Array.isArray(item.platforms) ? item.platforms : [],
-          media_type: item.media_type || (publishedMedia.video_url ? 'video' : 'image'),
-          images: publishedMedia.images,
-          video_url: publishedMedia.video_url,
-          video_poster_url: publishedMedia.video_poster_url,
-          media_storage: publishedMedia.storage_mode,
+          media_type: item.media_type || 'image',
+          images: [],
+          video_url: null,
+          video_poster_url: null,
+          media_storage: 'local',
           body: stripMetaPlaceholders(item.body || ''),
           link_title: stripMetaPlaceholders(item.link_title || ''),
           link_caption: stripMetaPlaceholders(item.link_caption || ''),
@@ -427,23 +434,23 @@ export async function processPendingQueue({
             (item.page_id
               ? `https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=TW&view_all_page_id=${encodeURIComponent(item.page_id)}`
               : ''),
-          // Gemini structured fields (inherit verified district/zone for known single-project pages if omitted in a teaser)
+          // Gemini structured fields (inherit verified district/zone ONLY for single-project Taichung pages)
           is_taichung_new_project: true,
           gemini_audited: true,
           gemini_model: auditResult.gemini_model,
           audited_at: nowIso,
           project_name: auditResult.project_name,
-          developer: auditResult.developer || (pageInfo?.category === 'taichung_project' ? pageInfo.developer || '' : ''),
+          developer: auditResult.developer || (isSingleTaichungPage ? pageInfo.developer || '' : ''),
           district:
             auditResult.district === '全區/未指定' &&
-            pageInfo?.category === 'taichung_project' &&
+            isSingleTaichungPage &&
             pageInfo.district &&
             pageInfo.district !== '全區/未指定'
               ? pageInfo.district
               : auditResult.district,
           zone:
             auditResult.zone ||
-            (pageInfo?.category === 'taichung_project' ? pageInfo.zone || '' : ''),
+            (isSingleTaichungPage ? pageInfo.zone || '' : ''),
           primary_appeal: auditResult.primary_appeal,
           secondary_appeals: auditResult.secondary_appeals,
           room_types: auditResult.room_types,
@@ -452,6 +459,43 @@ export async function processPendingQueue({
           ai_summary: auditResult.ai_summary,
           first_seen_at: item.queued_at || nowIso,
           last_seen_at: nowIso,
+        };
+
+        const reconciled = reconcileAdDistrict(candidateAd);
+        if (reconciled.blocked) {
+          stateStore.markAdPermanentlyRejected(adId, {
+            reason: reconciled.reason,
+            details: reconciled.details,
+            pageId: item.page_id,
+            pageName: item.page_name || '',
+            source: 'district_integrity_guard',
+          });
+          rejectedState.rejected[adId] = { ad_archive_id: adId };
+          delete pendingState.items[adId];
+          mediaStore.cleanupAdCache(adId);
+          stats.rejected += 1;
+          logger.log?.(
+            `  [District-Guard] Blocked outside-Taichung ad ${adId} (${candidateAd.project_name || item.page_name}): ${reconciled.details}`,
+          );
+          stateStore.savePending(pendingState);
+          pendingDirty = false;
+          continue;
+        }
+        if (reconciled.changed) {
+          logger.log?.(
+            `  [District-Guard] Adjusted ad ${adId}: ${reconciled.changes.join('; ')}`,
+          );
+        }
+
+        // Publish media to R2 or local web/media/
+        const publishedMedia = await mediaStore.publishAdMedia(adId, cachedMedia);
+        const finalAd = {
+          ...reconciled.ad,
+          media_type: item.media_type || (publishedMedia.video_url ? 'video' : 'image'),
+          images: publishedMedia.images,
+          video_url: publishedMedia.video_url,
+          video_poster_url: publishedMedia.video_poster_url,
+          media_storage: publishedMedia.storage_mode,
         };
 
         publishedById.set(adId, finalAd);
@@ -520,17 +564,40 @@ export async function processPendingQueue({
             existingPage.last_reached_end = false;
             pageDirty = true;
           }
-          if (
-            existingPage.category === 'taichung_project' &&
-            finalAd.district &&
-            finalAd.district !== '全區/未指定' &&
-            (!existingPage.district || existingPage.district === '全區/未指定')
-          ) {
-            existingPage.district = finalAd.district;
-            if (finalAd.zone && !existingPage.zone) {
-              existingPage.zone = finalAd.zone;
+          if (existingPage.category === 'taichung_project' && existingPage.multi_project !== true) {
+            const hasDistinctProject =
+              existingPage.project_name &&
+              !isGenericProjectName(existingPage.project_name) &&
+              finalAd.project_name &&
+              !isGenericProjectName(finalAd.project_name) &&
+              normalizeProjectKey(existingPage.project_name) !== normalizeProjectKey(finalAd.project_name);
+            const hasDistinctDistrict =
+              existingPage.district &&
+              existingPage.district !== '全區/未指定' &&
+              finalAd.district &&
+              finalAd.district !== '全區/未指定' &&
+              existingPage.district !== finalAd.district;
+
+            if (hasDistinctProject && hasDistinctDistrict) {
+              existingPage.multi_project = true;
+              existingPage.project_name = '';
+              existingPage.district = '';
+              existingPage.zone = '';
+              pageDirty = true;
+              logger.log?.(
+                `  [Auto-Classify] Marked "${existingPage.page_name || item.page_id}" (${item.page_id}) as multi_project and cleared single-district hint`,
+              );
+            } else if (
+              finalAd.district &&
+              finalAd.district !== '全區/未指定' &&
+              (!existingPage.district || existingPage.district === '全區/未指定')
+            ) {
+              existingPage.district = finalAd.district;
+              if (finalAd.zone && !existingPage.zone) {
+                existingPage.zone = finalAd.zone;
+              }
+              pageDirty = true;
             }
-            pageDirty = true;
           }
           if (pageDirty) {
             existingPage.updated_at = nowIso;

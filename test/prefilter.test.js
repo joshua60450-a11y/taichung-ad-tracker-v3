@@ -277,6 +277,8 @@ describe('Zero False-Positive Prefilter', () => {
       }
 
       assert.equal(isMultiCityDeveloperPage('興富發 品味生活誌'), true);
+      assert.equal(isMultiCityDeveloperPage('海悅廣告 Hiyes.tw'), true);
+      assert.equal(isMultiCityDeveloperPage('海悅國際'), true);
 
       const allowedPages = [
         { page_name: '寶唐植未來', body: '台中品牌建商新案預約鑑賞 04-2310-7288' },

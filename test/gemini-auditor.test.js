@@ -6,6 +6,7 @@ import path from 'node:path';
 import {
   GeminiAuditor,
   QuotaExhaustedError,
+  SYSTEM_INSTRUCTION,
   buildMultimodalInput,
   normalizeAuditResult,
   sanitizeProjectName,
@@ -212,5 +213,37 @@ describe('Layer 3 Gemini Multimodal Auditor & Pending Queue', () => {
       discovery_hint: { project_name: '大城吾界', district: '北屯區' },
     });
     assert.ok(!unmatchedInput[0].text.includes('內政部臺中市預售屋備查清冊比對提示'));
+  });
+
+  it('omits single-district hints for multi_city_developer and multi_project pages and disambiguates reception halls in SYSTEM_INSTRUCTION', () => {
+    const multiCityInput = buildMultimodalInput(
+      { page_id: '162575637149600', page_name: '海悅廣告 Hiyes.tw', body: '德億御邸' },
+      null,
+      { category: 'multi_city_developer', project_name: '舊案', district: '北屯區' },
+    );
+    assert.ok(!multiCityInput[0].text.includes('已知建案提示'));
+    assert.ok(!multiCityInput[0].text.includes('已知行政區提示'));
+    assert.ok(multiCityInput[0].text.includes('跨區或多案粉專'));
+
+    const multiProjectInput = buildMultimodalInput(
+      { page_id: '2191547097738803', page_name: '寶輝建設', body: '寶輝VILLAGE' },
+      null,
+      { category: 'taichung_project', multi_project: true, project_name: '寶輝PARK', district: '北屯區' },
+    );
+    assert.ok(!multiProjectInput[0].text.includes('已知建案提示'));
+    assert.ok(!multiProjectInput[0].text.includes('已知行政區提示'));
+    assert.ok(multiProjectInput[0].text.includes('跨區或多案粉專'));
+
+    const singleProjectInput = buildMultimodalInput(
+      { page_id: '996665746870924', page_name: '惠田好日子', body: '歡迎賞屋' },
+      null,
+      { category: 'taichung_project', project_name: '惠田好日子', district: '北屯區' },
+    );
+    assert.ok(singleProjectInput[0].text.includes('已知建案提示: 惠田好日子'));
+    assert.ok(singleProjectInput[0].text.includes('已知行政區提示: 北屯區'));
+
+    assert.ok(SYSTEM_INSTRUCTION.includes('接待會館'));
+    assert.ok(SYSTEM_INSTRUCTION.includes('海悅廣告'));
+    assert.ok(SYSTEM_INSTRUCTION.includes('實體建築基地所在行政區'));
   });
 });

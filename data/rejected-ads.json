@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2026-12-31T11:34:16+08:00",
+  "updated_at": "2026-12-31T17:09:37+08:00",
   "rejected": {
     "2678894099238746": {
       "ad_archive_id": "2678894099238746",
@@ -127954,6 +127954,222 @@
       "details": "本則廣告推案基地位於高雄市大寮區，屬於外縣市新建案，不符合台中市新建案審核資格。",
       "source": "gemini:gemini-3.5-flash-lite",
       "rejected_at": "2026-12-31T11:34:16+08:00"
+    },
+    "1466179205580654": {
+      "ad_archive_id": "1466179205580654",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"德億御邸\": 桃園市八德區茄苳路（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1192342830400353": {
+      "ad_archive_id": "1192342830400353",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"達麗吾同\": 新竹市東區忠孝路（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1443662930828127": {
+      "ad_archive_id": "1443662930828127",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"邦瓏雍玥\": 新北市新莊區天祥街（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1909156133407066": {
+      "ad_archive_id": "1909156133407066",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"邦瓏雍玥\": 新北市新莊區天祥街（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1930095741700293": {
+      "ad_archive_id": "1930095741700293",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"德億御邸\": 桃園市八德區茄苳路（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1562147149066718": {
+      "ad_archive_id": "1562147149066718",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"忠泰築明\": 新竹縣竹東鎮龍鳳路（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1042331624850150": {
+      "ad_archive_id": "1042331624850150",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"德億御邸\": 桃園市八德區茄苳路（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1888388335677046": {
+      "ad_archive_id": "1888388335677046",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"忠泰築明\": 新竹縣竹東鎮龍鳳路（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1006344722555476": {
+      "ad_archive_id": "1006344722555476",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"寶亞世界公舘\": 新北市中和區中和路（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "29985603847737721": {
+      "ad_archive_id": "29985603847737721",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"寶亞世界公舘\": 新北市中和區中和路（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1146134788297241": {
+      "ad_archive_id": "1146134788297241",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"宏築天玉街\": 臺北市士林區天玉街（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1667897041445323": {
+      "ad_archive_id": "1667897041445323",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"忠泰築明\": 新竹縣竹東鎮龍鳳路（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1411052917594215": {
+      "ad_archive_id": "1411052917594215",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"德億御邸\": 桃園市八德區茄苳路（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1946432616326946": {
+      "ad_archive_id": "1946432616326946",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"邦瓏雍玥\": 新北市新莊區天祥街（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1210147908138090": {
+      "ad_archive_id": "1210147908138090",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"寶亞世界公舘\": 新北市中和區中和路（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1895790154755051": {
+      "ad_archive_id": "1895790154755051",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"邦瓏雍玥\": 新北市新莊區天祥街（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1159246620354618": {
+      "ad_archive_id": "1159246620354618",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"邦瓏雍玥\": 新北市新莊區天祥街（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1228905023052393": {
+      "ad_archive_id": "1228905023052393",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"宏築天玉街\": 臺北市士林區天玉街（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1489241520069581": {
+      "ad_archive_id": "1489241520069581",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"寶石敦岳\": 新北市三重區重新路五段（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "2279105249619892": {
+      "ad_archive_id": "2279105249619892",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"邦瓏雍玥\": 新北市新莊區天祥街（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1515466217202144": {
+      "ad_archive_id": "1515466217202144",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"邦瓏雍玥\": 新北市新莊區天祥街（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1722994416202181": {
+      "ad_archive_id": "1722994416202181",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"寶亞世界公舘\": 新北市中和區中和路（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1031537149517368": {
+      "ad_archive_id": "1031537149517368",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"寶亞世界公舘\": 新北市中和區中和路（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
+    },
+    "1171933648896842": {
+      "ad_archive_id": "1171933648896842",
+      "reason": "outside_taichung",
+      "details": "Verified outside-Taichung project \"寶亞世界公舘\": 新北市中和區中和路（非台中市建案）",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "source": "district_integrity_audit",
+      "rejected_at": "2026-12-31T17:09:36+08:00"
     }
   }
 }
