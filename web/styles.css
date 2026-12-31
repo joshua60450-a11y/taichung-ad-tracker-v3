@@ -883,6 +883,19 @@ textarea {
   color: var(--accent-teal);
 }
 
+.top-item__ended-badge {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 5px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1.25;
+  border-radius: 4px;
+  background: rgba(155, 107, 67, 0.12);
+  color: #8b5a2b;
+  vertical-align: middle;
+}
+
 /* --- Toolbar --- */
 .library-section {
   display: flex;

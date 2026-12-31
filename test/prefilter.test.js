@@ -249,14 +249,78 @@ describe('Zero False-Positive Prefilter', () => {
       assert.equal(isMultiCityDeveloperPage('樂居Daniel'), true);
       assert.equal(isMultiCityDeveloperPage('1510 房產一五一十説'), true);
 
-      for (const brokerPage of ['仲介帶你看', '藝臻店長', '安妮姐的那一間房', '一隅好宅『台中房產擇居誌』']) {
-        const res = prefilterAd({
-          page_name: brokerPage,
-          body: '北屯區精選三房熱銷中 04-2255-1234',
-        });
-        assert.equal(res.pass, false, `Expected ${brokerPage} to be rejected`);
+      for (const brokerPage of [
+        '仲介帶你看',
+        '藝臻店長',
+        '安妮姐的那一間房',
+        '一隅好宅『台中房產擇居誌』',
+        '專營台中〡曾小語房地產',
+        '幸福地產安定您心',
+        '蝦爸私房室',
+        '富旺F Plaza森活廣場 台中高鐵站前',
+      ]) {
+        const res = prefilterAd(
+          {
+            page_name: brokerPage,
+            body: '北屯區精選三房熱銷中 04-2255-1234',
+          },
+          { pageCategory: 'taichung_project' },
+        );
+        assert.equal(res.pass, false, `Expected ${brokerPage} to be rejected even if taichung_project`);
         assert.equal(res.reason, 'resale_broker_chain');
       }
+
+      // Personal agent license ((NNN)登字第XXXXXX號) rejected even on taichung_project
+      const personalLicense = prefilterAd(
+        {
+          page_name: '某台中好宅分享',
+          body: '喬立IDO一樓露臺戶1388萬 雅君 0983-631-727（111）登字第430628號',
+        },
+        { pageCategory: 'taichung_project' },
+      );
+      assert.equal(personalLicense.pass, false);
+      assert.equal(personalLicense.reason, 'resale_property');
+
+      // Statutory primary-sales-agency license (中市經紀字第...) MUST remain allowed
+      const statutoryAgency = prefilterAd(
+        {
+          page_name: '麗晨語山簷',
+          body: '西屯區七期新成屋 接待會館 04-2255-8888 經紀業：OO廣告 中市經紀字第00123號',
+        },
+        { pageCategory: 'taichung_project' },
+      );
+      assert.equal(statutoryAgency.pass, true, `Statutory agency copy falsely rejected: ${statutoryAgency.details}`);
+
+      // Pure commercial mall/office leasing rejected even on taichung_project
+      const pureOfficeLease = prefilterAd(
+        {
+          page_name: 'STARUP台中國際新創商辦',
+          body: '#西屯商辦招租 #多元化商辦空間 歡迎進駐',
+        },
+        { pageCategory: 'taichung_project' },
+      );
+      assert.equal(pureOfficeLease.pass, false);
+      assert.equal(pureOfficeLease.reason, 'non_real_estate_leasing');
+
+      const pureMallLease = prefilterAd(
+        {
+          page_name: '台中高鐵站前廣場',
+          body: '🔥火熱招商中🔥 複合式商場招商不限業種 0902-068-800',
+        },
+        { pageCategory: 'taichung_project' },
+      );
+      assert.equal(pureMallLease.pass, false);
+      assert.equal(pureMallLease.reason, 'non_real_estate_leasing');
+
+      // Mixed sale + lease commercial building ad MUST remain allowed
+      const mixedSaleLease = prefilterAd(
+        {
+          page_name: '麗寶ACE 鵬程台中智匯總部',
+          body: '台中東區新成屋旗艦商辦 建案租售雙贏 預約賞屋 04-2222-1234',
+        },
+        { pageCategory: 'taichung_project' },
+      );
+      assert.equal(mixedSaleLease.pass, true, `Mixed sale+lease commercial ad falsely rejected: ${mixedSaleLease.details}`);
     });
 
     it('rejects non-real-estate junk (even when containing developer brand substrings) and 新莊 ads while allowing genuine Taichung pages', async () => {
