@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2027-01-01T18:22:49+08:00",
+  "updated_at": "2027-01-02T01:19:34+08:00",
   "rejected": {
     "2678894099238746": {
       "ad_archive_id": "2678894099238746",
@@ -133669,6 +133669,42 @@
       "details": "本則廣告為良茂KING ONE建案推案宣傳，經辨識其基地實際位於台北市大直（大直傳世富域），非屬台中市轄區，故予以排除。",
       "source": "gemini:gemini-3.5-flash-lite",
       "rejected_at": "2027-01-01T18:22:49+08:00"
+    },
+    "1172173228875696": {
+      "ad_archive_id": "1172173228875696",
+      "page_id": "472361049303961",
+      "page_name": "日常女子開箱",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"五股\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2027-01-01T22:43:17+08:00"
+    },
+    "1835434244201409": {
+      "ad_archive_id": "1835434244201409",
+      "page_id": "472361049303961",
+      "page_name": "日常女子開箱",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"五股\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2027-01-01T22:43:18+08:00"
+    },
+    "1472073591576166": {
+      "ad_archive_id": "1472073591576166",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (03-378-9688) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T01:19:34+08:00"
+    },
+    "1163858652915512": {
+      "ad_archive_id": "1163858652915512",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (03-378-9688) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T01:19:34+08:00"
     }
   }
 }

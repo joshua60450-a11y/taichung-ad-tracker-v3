@@ -1,7 +1,7 @@
 {
   "version": "3.0.0",
   "timezone": "Asia/Taipei",
-  "last_updated": "2027-01-01T18:22:56+08:00",
+  "last_updated": "2027-01-02T06:23:44+08:00",
   "media_storage_mode": "r2",
   "fb_auth_mode": "gated_only",
   "gemini_models": {
@@ -10,12 +10,12 @@
   },
   "counts": {
     "total_ads": 6374,
-    "active_ads": 1904,
-    "ended_ads": 4470,
-    "active_variants": 3596,
+    "active_ads": 1881,
+    "ended_ads": 4493,
+    "active_variants": 3567,
     "unique_projects": 669,
-    "pending_queue": 0,
-    "rejected_ads_forever": 14852,
+    "pending_queue": 45,
+    "rejected_ads_forever": 14856,
     "pages": {
       "taichung_project": 452,
       "multi_city_developer": 13,
@@ -25,7 +25,134 @@
       "total_tracked": 466
     }
   },
-  "pending_pages": [],
+  "pending_pages": [
+    {
+      "page_id": "343407312198429",
+      "page_name": "遠雄洄山行",
+      "project_name": "遠雄洄山行",
+      "count": 13
+    },
+    {
+      "page_id": "101412042225619",
+      "page_name": "大陸建設・豐蒔",
+      "project_name": "豐蒔",
+      "count": 4
+    },
+    {
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "project_name": "",
+      "count": 4
+    },
+    {
+      "page_id": "545868478611003",
+      "page_name": "亞昕織御",
+      "project_name": "亞昕織御",
+      "count": 3
+    },
+    {
+      "page_id": "105312790924216",
+      "page_name": "大錸秋紅谷之森",
+      "project_name": "秋紅谷之森",
+      "count": 2
+    },
+    {
+      "page_id": "366726684110100",
+      "page_name": "大陸建設・丽格",
+      "project_name": "寶格",
+      "count": 2
+    },
+    {
+      "page_id": "472361049303961",
+      "page_name": "日常女子開箱",
+      "project_name": "合揚錸特莊園",
+      "count": 2
+    },
+    {
+      "page_id": "772665399271145",
+      "page_name": "大陸建設・秴楓",
+      "project_name": "秴楓",
+      "count": 2
+    },
+    {
+      "page_id": "100605338848141",
+      "page_name": "樂居Daniel",
+      "project_name": "",
+      "count": 1
+    },
+    {
+      "page_id": "104460494573162",
+      "page_name": "惠宇秋紅谷",
+      "project_name": "惠宇秋紅谷",
+      "count": 1
+    },
+    {
+      "page_id": "1047871248609007",
+      "page_name": "樂居",
+      "project_name": "",
+      "count": 1
+    },
+    {
+      "page_id": "105906575906587",
+      "page_name": "新高鐵 台中高鐵地王",
+      "project_name": "新高鐵",
+      "count": 1
+    },
+    {
+      "page_id": "106749125208959",
+      "page_name": "新竣建設有限公司",
+      "project_name": "",
+      "count": 1
+    },
+    {
+      "page_id": "107957781841650",
+      "page_name": "鉅邑建設",
+      "project_name": "宜居森島二期",
+      "count": 1
+    },
+    {
+      "page_id": "108317004359321",
+      "page_name": "御墅家系列",
+      "project_name": "",
+      "count": 1
+    },
+    {
+      "page_id": "1173192395879692",
+      "page_name": "勝興豐川 - 水岸生活主場．新市鎮she獨家代言",
+      "project_name": "勝興豐川",
+      "count": 1
+    },
+    {
+      "page_id": "229766846881582",
+      "page_name": "鉅虹蒔荃蒔美 十三期新案",
+      "project_name": "蒔荃蒔美",
+      "count": 1
+    },
+    {
+      "page_id": "307310360090711",
+      "page_name": "老佛爺 - 忠泰建設 X 卡爾拉格斐",
+      "project_name": "忠泰老佛爺",
+      "count": 1
+    },
+    {
+      "page_id": "448651958334291",
+      "page_name": "富騰建設/漾house",
+      "project_name": "漾HOUSE",
+      "count": 1
+    },
+    {
+      "page_id": "551630618027181",
+      "page_name": "松承開發．盛承建設",
+      "project_name": "松承一閱",
+      "count": 1
+    },
+    {
+      "page_id": "792830314066655",
+      "page_name": "同興協記建設",
+      "project_name": "",
+      "count": 1
+    }
+  ],
   "last_run": {
     "started_at": "2027-01-01T17:30:06+08:00",
     "finished_at": "2027-01-01T18:22:50+08:00",
@@ -59,7 +186,7 @@
     }
   },
   "audit_summary": {
-    "audited_at": "2027-01-01T18:22:56+08:00",
+    "audited_at": "2027-01-02T06:23:43+08:00",
     "moi_bound": 34,
     "moi_total": 74,
     "moi_coverage_pct": 46,
