@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2027-01-02T01:19:34+08:00",
+  "updated_at": "2027-01-02T10:42:03+08:00",
   "rejected": {
     "2678894099238746": {
       "ad_archive_id": "2678894099238746",
@@ -133705,6 +133705,60 @@
       "details": "Non-Taichung landline detected (03-378-9688) without Taichung 04-2/04-3 phone",
       "source": "prefilter",
       "rejected_at": "2027-01-02T01:19:34+08:00"
+    },
+    "29920539050911897": {
+      "ad_archive_id": "29920539050911897",
+      "page_id": "472361049303961",
+      "page_name": "日常女子開箱",
+      "reason": "outside_taichung",
+      "details": "本則廣告推廣位於新北市三重區的新建案瓏山林上城苑，主打挑高3米6、高效零虛坪的精品3房格局，並強調便利的商圈機能與親民總價。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2027-01-02T10:38:52+08:00"
+    },
+    "3718731451620529": {
+      "ad_archive_id": "3718731451620529",
+      "page_id": "472361049303961",
+      "page_name": "日常女子開箱",
+      "reason": "outside_taichung",
+      "details": "本廣告推案位於新北市三重區，主打挑高三米六零虛坪高效三房與便利生活圈，因不屬於台中市新建案故依法排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2027-01-02T10:39:42+08:00"
+    },
+    "1206344271758057": {
+      "ad_archive_id": "1206344271758057",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "reason": "uncertain_location",
+      "details": "本則廣告僅提及德億御邸建案名稱，圖文未提供明確之台中市基地位置或詳細特色，無法確認是否為台中新建案。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2027-01-02T10:41:49+08:00"
+    },
+    "1545940947379045": {
+      "ad_archive_id": "1545940947379045",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "reason": "uncertain_location",
+      "details": "本則廣告僅提及「德億御邸」案名與海悅廣告粉專，由於圖文內容過於簡略且缺乏明確區位與基地地址，無法確認其實際是否位於台中市，故判定為未確認地點。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2027-01-02T10:41:54+08:00"
+    },
+    "1713550350184600": {
+      "ad_archive_id": "1713550350184600",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "reason": "uncertain_location",
+      "details": "本則廣告僅提及建案名稱「德億御邸」，圖文內容完全無法確認其實體基地是否位於台中市，故判定為位置不明而予以排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2027-01-02T10:41:58+08:00"
+    },
+    "29619024967720488": {
+      "ad_archive_id": "29619024967720488",
+      "page_id": "162575637149600",
+      "page_name": "海悅廣告 Hiyes.tw",
+      "reason": "outside_taichung",
+      "details": "本則廣告推案為位於桃園市之德億御邸，主打千坪基地、訂簽3%低付款及頂級全齡公設，因基地不在台中市故排除。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2027-01-02T10:42:03+08:00"
     }
   }
 }
