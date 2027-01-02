@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "updated_at": "2027-01-02T11:49:47+08:00",
+  "updated_at": "2027-01-02T18:11:46+08:00",
   "rejected": {
     "2678894099238746": {
       "ad_archive_id": "2678894099238746",
@@ -136621,6 +136621,312 @@
       "details": "本則廣告文案僅提及「德億御邸」案名，但圖文內容完全無法確認其實體建築基地是否位於台中市，故依規定判定為位置不明。",
       "source": "gemini:gemini-3.5-flash-lite",
       "rejected_at": "2027-01-02T11:49:47+08:00"
+    },
+    "1505531724239751": {
+      "ad_archive_id": "1505531724239751",
+      "page_id": "1563202460662073",
+      "page_name": "ViviDay Salon 貝貝日 美甲美睫",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"美甲\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T17:54:01+08:00"
+    },
+    "979928054875740": {
+      "ad_archive_id": "979928054875740",
+      "page_id": "552725767929396",
+      "page_name": "台中房屋買賣-周峻玄",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"中信房屋\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T17:55:44+08:00"
+    },
+    "1089067097486423": {
+      "ad_archive_id": "1089067097486423",
+      "page_id": "552725767929396",
+      "page_name": "台中房屋買賣-周峻玄",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"中信房屋\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T17:55:44+08:00"
+    },
+    "1906421783702723": {
+      "ad_archive_id": "1906421783702723",
+      "page_id": "290480084139213",
+      "page_name": "八田伴伴 手作禮服婚物所 - 台中單租禮服/訂製婚紗/婚紗攝影",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"婚紗\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T17:55:44+08:00"
+    },
+    "1494698245541990": {
+      "ad_archive_id": "1494698245541990",
+      "page_id": "840371542838052",
+      "page_name": "永慶不動產台中大里園區加盟店",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"永慶不動產\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T17:55:45+08:00"
+    },
+    "1696163218665538": {
+      "ad_archive_id": "1696163218665538",
+      "page_id": "1507068662484330",
+      "page_name": "格爾空間設計-台北店",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"空間設計\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T17:56:21+08:00"
+    },
+    "1907664950230620": {
+      "ad_archive_id": "1907664950230620",
+      "page_id": "696184676911428",
+      "page_name": "墨曜設計 Moyao Design",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"Design\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T17:56:55+08:00"
+    },
+    "2135875737046908": {
+      "ad_archive_id": "2135875737046908",
+      "page_id": "104063571913715",
+      "page_name": "種籽團隊｜永慶機捷敦富春賞店",
+      "reason": "resale_broker_chain",
+      "details": "page_name matched individual broker/resale portal: \"永慶\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T17:57:28+08:00"
+    },
+    "1719590836497471": {
+      "ad_archive_id": "1719590836497471",
+      "page_id": "534778093048010",
+      "page_name": "台灣永旭珠寶實業",
+      "reason": "outside_taichung",
+      "details": "Matched outer-county location \"苓雅區\" with no Taichung site evidence",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T17:58:32+08:00"
+    },
+    "2931924777164212": {
+      "ad_archive_id": "2931924777164212",
+      "page_id": "552725767929396",
+      "page_name": "台中房屋買賣-周峻玄",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"中信房屋\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T17:59:04+08:00"
+    },
+    "1453579646946585": {
+      "ad_archive_id": "1453579646946585",
+      "page_id": "552725767929396",
+      "page_name": "台中房屋買賣-周峻玄",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"中信房屋\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T17:59:04+08:00"
+    },
+    "1154944886921041": {
+      "ad_archive_id": "1154944886921041",
+      "page_id": "126661607344285",
+      "page_name": "鼎隆國際商旅Hotel Dion in Taichung",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"商旅\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:00:17+08:00"
+    },
+    "2373328416855275": {
+      "ad_archive_id": "2373328416855275",
+      "page_id": "1389218797601736",
+      "page_name": "水湳生態公園達人",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"永義房屋\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:01:23+08:00"
+    },
+    "1914133119944180": {
+      "ad_archive_id": "1914133119944180",
+      "page_id": "103481828623303",
+      "page_name": "不動產買賣】小彤幸福+",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"台灣房屋\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:02:10+08:00"
+    },
+    "4664985680382718": {
+      "ad_archive_id": "4664985680382718",
+      "page_id": "102258135248524",
+      "page_name": "力二帝王蟹鍋物專賣店 桃園店",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"鍋物\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:02:20+08:00"
+    },
+    "1572735301575729": {
+      "ad_archive_id": "1572735301575729",
+      "page_id": "184613718246744",
+      "page_name": "五福旅遊 LIFE TOUR",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"旅遊\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:02:44+08:00"
+    },
+    "2106188973248067": {
+      "ad_archive_id": "2106188973248067",
+      "page_id": "184613718246744",
+      "page_name": "五福旅遊 LIFE TOUR",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"旅遊\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:02:44+08:00"
+    },
+    "1564150345532338": {
+      "ad_archive_id": "1564150345532338",
+      "page_id": "184613718246744",
+      "page_name": "五福旅遊 LIFE TOUR",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"旅遊\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:02:44+08:00"
+    },
+    "1634677815095554": {
+      "ad_archive_id": "1634677815095554",
+      "page_id": "184613718246744",
+      "page_name": "五福旅遊 LIFE TOUR",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"旅遊\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:02:44+08:00"
+    },
+    "1826500315945070": {
+      "ad_archive_id": "1826500315945070",
+      "page_id": "184613718246744",
+      "page_name": "五福旅遊 LIFE TOUR",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"旅遊\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:02:45+08:00"
+    },
+    "1721974039380130": {
+      "ad_archive_id": "1721974039380130",
+      "page_id": "184613718246744",
+      "page_name": "五福旅遊 LIFE TOUR",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"旅遊\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:02:45+08:00"
+    },
+    "1486786529660760": {
+      "ad_archive_id": "1486786529660760",
+      "page_id": "184613718246744",
+      "page_name": "五福旅遊 LIFE TOUR",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"旅遊\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:02:45+08:00"
+    },
+    "2705639943191852": {
+      "ad_archive_id": "2705639943191852",
+      "page_id": "184613718246744",
+      "page_name": "五福旅遊 LIFE TOUR",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"旅遊\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:02:45+08:00"
+    },
+    "1720261136179136": {
+      "ad_archive_id": "1720261136179136",
+      "page_id": "184613718246744",
+      "page_name": "五福旅遊 LIFE TOUR",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"旅遊\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:02:45+08:00"
+    },
+    "1533787855309605": {
+      "ad_archive_id": "1533787855309605",
+      "page_id": "184613718246744",
+      "page_name": "五福旅遊 LIFE TOUR",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"旅遊\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:02:46+08:00"
+    },
+    "1730777272082820": {
+      "ad_archive_id": "1730777272082820",
+      "page_id": "184613718246744",
+      "page_name": "五福旅遊 LIFE TOUR",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"旅遊\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:02:46+08:00"
+    },
+    "1849191016368573": {
+      "ad_archive_id": "1849191016368573",
+      "page_id": "780091095190548",
+      "page_name": "台中凱莉-買賣房屋",
+      "reason": "resale_broker_chain",
+      "details": "Matched resale brokerage chain: \"永慶不動產\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:03:05+08:00"
+    },
+    "2496580024504824": {
+      "ad_archive_id": "2496580024504824",
+      "page_id": "1127628667102600",
+      "page_name": "竑鈦晶賀",
+      "reason": "outside_taichung_phone",
+      "details": "Non-Taichung landline detected (03-483-6233) without Taichung 04-2/04-3 phone",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:03:20+08:00"
+    },
+    "1738463271193400": {
+      "ad_archive_id": "1738463271193400",
+      "page_id": "692300243972589",
+      "page_name": "僑德嚴選認證中古車",
+      "reason": "non_real_estate_industry",
+      "details": "page_name matched industry blacklist: \"中古車\"",
+      "source": "prefilter",
+      "rejected_at": "2027-01-02T18:03:55+08:00"
+    },
+    "2726755697785850": {
+      "ad_archive_id": "2726755697785850",
+      "page_id": "117150794644312",
+      "page_name": "Ming Jewelry",
+      "reason": "non_real_estate",
+      "details": "本廣告為珠寶訂製與鑑賞服務，非台中市房地產新建案推案，故不符合審核資格。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2027-01-02T18:09:55+08:00"
+    },
+    "3300122196843782": {
+      "ad_archive_id": "3300122196843782",
+      "page_id": "2064691913755440",
+      "page_name": "Bon Maison 栢悅國際",
+      "reason": "non_real_estate",
+      "details": "本廣告推廣澳洲進口 EcoSmart 酒精火爐產品與新年促銷活動，屬於室內家具裝飾與建材周邊範疇，非台中新建房地產銷售廣告。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2027-01-02T18:10:06+08:00"
+    },
+    "1207703685114064": {
+      "ad_archive_id": "1207703685114064",
+      "page_id": "1555862577606724",
+      "page_name": "杰元居家",
+      "reason": "non_real_estate",
+      "details": "本則廣告為室內裝潢與系統櫃等居家服務宣傳，屬於室內設計裝修產業，非台中市新建案房地產銷售廣告。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2027-01-02T18:10:16+08:00"
+    },
+    "1168047939180857": {
+      "ad_archive_id": "1168047939180857",
+      "page_id": "450666684803540",
+      "page_name": "吃瓜紳士-柚山蕭翔",
+      "reason": "non_real_estate",
+      "details": "本則廣告為服裝訂製品牌舉辦的快閃特展與講座活動宣傳，雖借用建案接待中心場地，但本質屬於非房地產產業之商業活動，故不予放行。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2027-01-02T18:10:45+08:00"
+    },
+    "1196350939451881": {
+      "ad_archive_id": "1196350939451881",
+      "page_id": "2064691913755440",
+      "page_name": "Bon Maison 栢悅國際",
+      "reason": "non_real_estate",
+      "details": "本廣告推廣澳洲進口酒精火爐品牌栢悅國際的新年火焰美學活動，屬於室內設計與高端家具飾品範疇，並非台中新建案。",
+      "source": "gemini:gemini-3.5-flash-lite",
+      "rejected_at": "2027-01-02T18:11:46+08:00"
     }
   }
 }
